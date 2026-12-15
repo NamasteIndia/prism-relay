@@ -22,10 +22,8 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 
 ## Open items: check these at the next update
 
-- [ ] **macOS builds.** In the v1.3.5 release run, both macOS jobs (`macos-15`) were never given a
-      runner and were cancelled after 15 minutes, so the release has no macOS files and the run
-      shows as failed. Find out why (runner availability or plan limits) and either fix it or drop
-      macOS from the matrix in `.github/workflows/release.yml`.
+- [x] **macOS builds.** GitHub never gives this fork's jobs a `macos-15` runner, so macOS is out of
+      the matrices in `ci.yml` and `release.yml` (comments there say how to bring it back).
 - [ ] **Release page text.** Right after publishing, the v1.3.5 page showed only "Full Changelog"
       until the workflow finished. Check that the notes appear on the next release; if they
       don't, set them with `gh release edit --notes-file release-body.md` in the publish job.
