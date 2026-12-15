@@ -8,6 +8,12 @@
  * Every request (each download segment) follows the link's redirects again, so expiring
  * signed CDN links never go stale when a download resumes.
  *
+ * Speed checks, to find which leg is slow when the relay is slower than a direct download:
+ *   GET /?key=<KEY>&url=<link>&test=1   Cloudflare → file host: the Worker downloads up to
+ *                                       32 MB of the link for up to 8 s and reports the speed
+ *   GET /?key=<KEY>&test=down           Cloudflare → you: a 100 MB file of zeros to download
+ * Every answer also carries x-relay-colo, the Cloudflare data centre that served it.
+ *
  * Beta, torrents: a WebSocket to /tcp?host=<host>&port=<port> becomes a TCP connection to
  * that host (Prism's "Torrents too" setting). The Worker sends "ok" once it is open, then
  * passes the bytes both ways. Off unless TCP_TUNNEL is "on".
@@ -61,6 +67,8 @@ async function handle(req, env) {
       return tunnel(u);
     }
 
+    if (u.searchParams.get("test") === "down") return downTest(req, u);
+
     let target;
     try {
       target = new URL(u.searchParams.get("url") ?? "");
@@ -78,6 +86,9 @@ async function handle(req, env) {
     // Raw bytes only: a compressed body breaks Content-Length and byte ranges.
     fwd.set("accept-encoding", "identity");
 
+    if (u.searchParams.get("test") === "1") return upTest(req, target, fwd);
+
+    const started = Date.now();
     let up;
     try {
       up = await fetch(target.toString(), { method: req.method, headers: fwd, redirect: "follow" });
@@ -101,10 +112,82 @@ async function handle(req, env) {
     // no-transform stops Cloudflare from compressing the body on the way out.
     out.set("cache-control", "private, no-store, no-transform");
     out.set("x-upstream-host", finalUrl.hostname);
+    out.set("x-relay-colo", colo(req));
+    // Time until the file host answered (redirects included).
+    out.set("server-timing", `upstream;dur=${Date.now() - started}`);
 
     // Streamed straight through: nothing is buffered, so the file's size doesn't matter.
     return new Response(req.method === "HEAD" ? null : up.body, { status: up.status, headers: out });
   }
+}
+
+function colo(req) {
+  return String(req.cf?.colo ?? "?");
+}
+
+/** Cloudflare → file host: download part of the link inside the Worker and time it. */
+async function upTest(req, target, fwd) {
+  const LIMIT_BYTES = 32 * 1024 * 1024;
+  const LIMIT_MS = 8000;
+  const t0 = Date.now();
+  let up;
+  try {
+    up = await fetch(target.toString(), { headers: fwd, redirect: "follow" });
+  } catch (e) {
+    return text(502, `upstream fetch failed: ${e.message}`, { "x-relay-error": "upstream" });
+  }
+  const ttfb = Date.now() - t0;
+  let bytes = 0;
+  const t1 = Date.now();
+  if (up.body) {
+    const reader = up.body.getReader();
+    try {
+      while (bytes < LIMIT_BYTES && Date.now() - t1 < LIMIT_MS) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+      }
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+  }
+  const secs = Math.max((Date.now() - t1) / 1000, 0.001);
+  const mbps = bytes / secs / (1024 * 1024);
+  const cf = req.cf ?? {};
+  const lines = [
+    `Cloudflare -> file host: ${mbps.toFixed(2)} MB/s (${(mbps * 8.39).toFixed(1)} Mbit/s)`,
+    `  ${(bytes / 1048576).toFixed(1)} MB in ${secs.toFixed(1)} s on one connection; first answer after ${ttfb} ms`,
+    `  upstream status ${up.status}, host ${new URL(up.url || target).hostname}, server "${up.headers.get("server") ?? "?"}"`,
+    `  size ${up.headers.get("content-length") ?? "unknown"}, ranges "${up.headers.get("accept-ranges") ?? "not advertised"}"`,
+    `Worker ran in data centre ${colo(req)}`,
+    `You reached it from ${cf.country ?? "?"}, network ${cf.asOrganization ?? "?"} (AS${cf.asn ?? "?"})`,
+    ``,
+    `Now open the same Worker with ?key=...&test=down and note the browser's download speed.`,
+  ];
+  return text(200, lines.join("\n"), { "cache-control": "no-store", "x-relay-colo": colo(req) });
+}
+
+/** Cloudflare → you: zeros, so the file host plays no part. */
+function downTest(req, u) {
+  const MB = 1024 * 1024;
+  const total = Math.min(Math.max(Number(u.searchParams.get("mb")) || 100, 1), 1024);
+  let sent = 0;
+  const body = new ReadableStream({
+    pull(c) {
+      if (sent >= total) return c.close();
+      sent++;
+      c.enqueue(new Uint8Array(MB));
+    },
+  });
+  return new Response(req.method === "HEAD" ? null : body, {
+    headers: {
+      "content-type": "application/octet-stream",
+      "content-length": String(total * MB),
+      "content-disposition": `attachment; filename="relay-speed-${total}MB.bin"`,
+      "cache-control": "private, no-store, no-transform",
+      "x-relay-colo": colo(req),
+    },
+  });
 }
 
 /** One TCP connection carried over a WebSocket. */

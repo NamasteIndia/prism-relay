@@ -57,6 +57,28 @@ code. On the free plan, the 10 ms CPU limit per request can cut off busy connect
 1102); the paid plan allows up to 5 minutes. Cloudflare may also object to heavy proxy
 traffic on an account, so treat this as an experiment.
 
+## Slower through the Worker than directly?
+
+The relay has two legs: Cloudflare to the file host, then Cloudflare to you. Test each one
+(replace `<worker>`, `<KEY>` and the link; encode the link if it contains `&`):
+
+1. **Cloudflare → file host:** open `https://<worker>/?key=<KEY>&test=1&url=<link>` in a
+   browser. The Worker downloads part of the file and shows the speed, the Cloudflare data
+   centre it ran in (`colo`) and your network.
+2. **Cloudflare → you:** open `https://<worker>/?key=<KEY>&test=down` and watch the browser's
+   download speed for this 100 MB file of zeros.
+
+What the numbers mean:
+
+| Test 1 (to the host) | Test 2 (to you) | Cause | What helps |
+|---|---|---|---|
+| Slow | Fast | The file host limits Cloudflare's addresses, or each connection | More connections per download in Prism; otherwise download that host directly |
+| Fast | Slow | Your ISP's route to Cloudflare, often a distant data centre (check `colo`) | Nothing in the Worker can fix this; try another network, or skip the relay |
+| Fast | Fast | — | Compare Prism's connection count with and without the relay |
+
+The test runs on one connection, while Prism uses several, so the relay can reach a multiple of
+test 1's speed when the host allows it.
+
 ## Limits
 
 - Cloudflare's free plan allows 100,000 Worker requests a day. Every connection and retry
