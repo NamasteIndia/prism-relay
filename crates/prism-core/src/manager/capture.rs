@@ -1633,7 +1633,7 @@ impl Core {
                 };
                 // A name the browser gave without an extension gets the type's (#121).
                 let mime = s("mime");
-                let n = NewItem {
+                let mut n = NewItem {
                     url,
                     file_name: s("filename")
                         .map(|f| f.rsplit(['/', '\\']).next().unwrap_or(&f).to_string())
@@ -1669,7 +1669,23 @@ impl Core {
                 // Sites behind a bot check (Cloudflare's "Just a moment...", e.g. softpedia.com)
                 // answer Prism with a page only the browser gets past. Try the link first, briefly
                 // so the browser's download isn't held up, and leave such downloads to the browser.
-                let probed = self.try_link(&n, &settings).await;
+                let mut probed = self.try_link(&n, &settings).await;
+                // Some file hosts (upfilesgo.com) answer the browser's own request, replayed with
+                // its cookies, headers and redirect target, with a web page, but send the file for
+                // the plain link, as when it is pasted into Add URL. Try that before giving up.
+                if let Some(Err(f)) = &probed
+                    && f.browser_only
+                {
+                    let plain = as_pasted(&n, s("url"));
+                    if plain != n {
+                        let retried = self.try_link(&plain, &settings).await;
+                        if let Some(Ok(_)) = &retried {
+                            tracing::info!("the plain link works: downloading it as if pasted");
+                            n = plain;
+                            probed = retried;
+                        }
+                    }
+                }
                 if let Some(Err(f)) = &probed
                     && f.browser_only
                 {
@@ -2046,6 +2062,20 @@ impl Core {
             }
             _ => fail("bad_request", format!("unknown message type '{ty}'")),
         }
+    }
+}
+
+/// A captured download as if its link had been pasted into Add URL: the address the page linked
+/// to (not where the browser was redirected), without the browser's cookies, Referer, Origin and
+/// user agent.
+fn as_pasted(n: &NewItem, linked: Option<String>) -> NewItem {
+    NewItem {
+        url: linked.filter(|u| !u.is_empty()).unwrap_or_else(|| n.url.clone()),
+        referer: None,
+        cookies: None,
+        user_agent: None,
+        headers: Vec::new(),
+        ..n.clone()
     }
 }
 
@@ -3425,5 +3455,35 @@ mod file_name_tests {
             .unwrap();
         assert!(!core.session_allowed(&at("https://cdn.example.com/f")));
         core.shutdown().await;
+    }
+}
+
+#[cfg(test)]
+mod as_pasted_tests {
+    use super::*;
+
+    #[test]
+    fn drops_what_the_browser_sent() {
+        let n = NewItem {
+            url: "https://dl.host.example/t0k3n/file.apk".into(),
+            file_name: Some("file.apk".into()),
+            referer: Some("https://host.example/f/abc".into()),
+            cookies: Some("sid=1".into()),
+            user_agent: Some("Mozilla/5.0".into()),
+            headers: vec![("Origin".into(), "https://host.example".into())],
+            method: Some("GET".into()),
+            size: Some(42),
+            ..Default::default()
+        };
+        let p = as_pasted(&n, Some("https://host.example/d/abc/file.apk".into()));
+        assert_eq!(p.url, "https://host.example/d/abc/file.apk");
+        assert_eq!((p.referer, p.cookies, p.user_agent), (None, None, None));
+        assert!(p.headers.is_empty());
+        // What the download is stays.
+        assert_eq!(p.file_name.as_deref(), Some("file.apk"));
+        assert_eq!((p.method.as_deref(), p.size), (Some("GET"), Some(42)));
+        // No link from the page: the captured address.
+        assert_eq!(as_pasted(&n, None).url, n.url);
+        assert_eq!(as_pasted(&n, Some(String::new())).url, n.url);
     }
 }
