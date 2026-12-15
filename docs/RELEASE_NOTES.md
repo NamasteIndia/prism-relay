@@ -7,10 +7,13 @@ and video downloads.
 
 ### Fixes
 
-* **upfilesgo.com and similar file hosts, take two.** 1.3.6 retried the link on the page, which
-  only leads to the site's download page. Prism now first retries the address the browser was
-  sent to (the one in the browser's download list, which works when pasted), without the
-  browser's cookies and headers, and only then the page's link.
+* **Browser downloads stay in Prism on more file hosts** (upfilesgo.com and others). Before
+  leaving a download to the browser ("Downloading in the browser"), Prism now tries the other
+  ways the request can be made, all at once: the address the browser was sent to, with and
+  without the browser's cookies and Origin; as if pasted into *Add URL*; as the browser's own
+  click on a link (its `Sec-Fetch` headers); and the link on the page. The first one that gets
+  the file is downloaded. The log names each one and what the site answered
+  (`retried (…): …`), so a new site's quirk shows up there.
 
 ## What's new in 1.3.6
 

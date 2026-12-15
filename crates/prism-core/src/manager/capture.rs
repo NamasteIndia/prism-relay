@@ -1670,29 +1670,35 @@ impl Core {
                 // answer Prism with a page only the browser gets past. Try the link first, briefly
                 // so the browser's download isn't held up, and leave such downloads to the browser.
                 let mut probed = self.try_link(&n, &settings).await;
-                // Some file hosts (upfilesgo.com) answer the browser's own request, replayed with
-                // its cookies, headers and redirect target, with a web page, but send the file for
-                // the plain link, as when it is pasted into Add URL. Try that before giving up.
-                // The address the browser was redirected to comes first: it is the one in the
-                // browser's download list, the one people copy and paste (a signed link such as
-                // s26.upfiles.download/…?md5=…&expires=…); then the link on the page.
+                // The browser got the file, so the site does let something other than a person
+                // through; what Prism replays of the browser's request is what it objects to (a
+                // cookie, the Origin, the redirect target or the page link). upfilesgo.com, for
+                // one, sends a web page for the replayed request but the file for the plain
+                // redirect target, as when it is pasted into Add URL. Every variant is tried at
+                // once, and the first one in order that gets the file is downloaded.
                 if let Some(Err(f)) = &probed
                     && f.browser_only
                 {
-                    let mut tried: Vec<NewItem> = vec![n.clone()];
-                    for linked in [s("finalUrl"), s("url")] {
-                        let plain = as_pasted(&n, linked);
-                        if tried.contains(&plain) {
-                            continue;
+                    let variants = request_variants(&n, s("finalUrl"), s("url"), s("cookies"));
+                    let results = futures_util::future::join_all(
+                        variants.iter().map(|(_, v)| self.try_link(v, &settings)),
+                    )
+                    .await;
+                    for ((label, _), r) in variants.iter().zip(&results) {
+                        match r {
+                            Some(Ok(_)) => tracing::info!("retried ({label}): works"),
+                            Some(Err(f)) => tracing::info!("retried ({label}): {}", f.message),
+                            None => tracing::info!("retried ({label}): no answer in time"),
                         }
-                        let retried = self.try_link(&plain, &settings).await;
-                        if let Some(Ok(_)) = &retried {
-                            tracing::info!("the plain link works: downloading it as if pasted");
-                            n = plain;
-                            probed = retried;
-                            break;
-                        }
-                        tried.push(plain);
+                    }
+                    if let Some(((label, v), r)) = variants
+                        .into_iter()
+                        .zip(results)
+                        .find(|(_, r)| matches!(r, Some(Ok(_))))
+                    {
+                        tracing::info!("downloading it as retried ({label})");
+                        n = v;
+                        probed = r;
                     }
                 }
                 if let Some(Err(f)) = &probed
@@ -2074,17 +2080,103 @@ impl Core {
     }
 }
 
-/// A captured download as if its link had been pasted into Add URL: the address the page linked
-/// to (not where the browser was redirected), without the browser's cookies, Referer, Origin and
-/// user agent.
-fn as_pasted(n: &NewItem, linked: Option<String>) -> NewItem {
-    NewItem {
-        url: linked.filter(|u| !u.is_empty()).unwrap_or_else(|| n.url.clone()),
-        referer: None,
-        cookies: None,
-        user_agent: None,
-        headers: Vec::new(),
+/// Other forms of a captured download's request, tried when the browser's own request, replayed,
+/// is refused: in order, the first that gets the file is used. The address the browser was
+/// redirected to comes first (it is the one in the browser's download list, the one people copy
+/// and paste), then the link on the page; each with less of what the browser sent, down to the
+/// bare address, as when it is pasted into Add URL. Variants equal to `n` or to an earlier one
+/// are left out.
+fn request_variants(
+    n: &NewItem,
+    final_url: Option<String>,
+    page_url: Option<String>,
+    page_cookies: Option<String>,
+) -> Vec<(&'static str, NewItem)> {
+    let some = |u: Option<String>| u.filter(|u| !u.is_empty());
+    let variant = |url: &str, cookies: Option<String>, browser: bool, headers: bool| NewItem {
+        url: url.to_string(),
+        cookies,
+        referer: n.referer.clone().filter(|_| browser),
+        user_agent: n.user_agent.clone().filter(|_| browser),
+        headers: if headers {
+            n.headers.clone()
+        } else {
+            Vec::new()
+        },
         ..n.clone()
+    };
+    let target = some(final_url).unwrap_or_else(|| n.url.clone());
+    // Cookies are only known for the address `n` was built for.
+    let target_cookies = (target == n.url).then(|| n.cookies.clone()).flatten();
+    // As the browser's own click on a download link: a navigation, with the `Sec-Fetch-*`
+    // headers some servers check before they send a file.
+    let mut navigation = variant(&target, target_cookies.clone(), true, false);
+    navigation.headers.extend(
+        [
+            ("Sec-Fetch-Dest", "document"),
+            ("Sec-Fetch-Mode", "navigate"),
+            (
+                "Sec-Fetch-Site",
+                sec_fetch_site(n.referer.as_deref(), &target),
+            ),
+            ("Sec-Fetch-User", "?1"),
+            ("Upgrade-Insecure-Requests", "1"),
+        ]
+        .map(|(k, v)| (k.to_string(), v.to_string())),
+    );
+    let mut out = vec![
+        (
+            "redirect target, without Origin",
+            variant(&target, target_cookies, true, false),
+        ),
+        (
+            "redirect target, without cookies",
+            variant(&target, None, true, false),
+        ),
+        (
+            "redirect target, as pasted",
+            variant(&target, None, false, false),
+        ),
+        ("redirect target, as a browser navigation", navigation),
+    ];
+    if let Some(page) = some(page_url).filter(|p| *p != target) {
+        out.push((
+            "page link, with the browser's cookies",
+            variant(&page, some(page_cookies), true, true),
+        ));
+        out.push(("page link, as pasted", variant(&page, None, false, false)));
+    }
+    let mut kept: Vec<(&'static str, NewItem)> = Vec::new();
+    for (label, v) in out {
+        if v != *n && !kept.iter().any(|(_, k)| *k == v) {
+            kept.push((label, v));
+        }
+    }
+    kept
+}
+
+/// `Sec-Fetch-Site` for a request to `target` started from the page `from`: "none" without one,
+/// "same-origin", "same-site" (the same last two host labels, as s26.files.example and
+/// files.example) or "cross-site".
+fn sec_fetch_site(from: Option<&str>, target: &str) -> &'static str {
+    let (Some(from), Ok(to)) = (
+        from.and_then(|f| url::Url::parse(f).ok()),
+        url::Url::parse(target),
+    ) else {
+        return "none";
+    };
+    if from.origin() == to.origin() {
+        return "same-origin";
+    }
+    let site = |u: &url::Url| {
+        let h = u.host_str().unwrap_or("").to_ascii_lowercase();
+        let labels: Vec<String> = h.rsplitn(3, '.').take(2).map(str::to_string).collect();
+        (u.scheme().to_string(), labels)
+    };
+    if site(&from) == site(&to) {
+        "same-site"
+    } else {
+        "cross-site"
     }
 }
 
@@ -3468,13 +3560,12 @@ mod file_name_tests {
 }
 
 #[cfg(test)]
-mod as_pasted_tests {
+mod request_variant_tests {
     use super::*;
 
-    #[test]
-    fn drops_what_the_browser_sent() {
-        let n = NewItem {
-            url: "https://dl.host.example/t0k3n/file.apk".into(),
+    fn captured() -> NewItem {
+        NewItem {
+            url: "https://s26.files.example/abc?md5=x&expires=1".into(),
             file_name: Some("file.apk".into()),
             referer: Some("https://host.example/f/abc".into()),
             cookies: Some("sid=1".into()),
@@ -3483,16 +3574,99 @@ mod as_pasted_tests {
             method: Some("GET".into()),
             size: Some(42),
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn redirect_target_first_then_the_page_link() {
+        let n = captured();
+        let v = request_variants(
+            &n,
+            Some(n.url.clone()),
+            Some("https://host.example/d/abc".into()),
+            Some("page=1".into()),
+        );
+        let labels: Vec<_> = v.iter().map(|(l, _)| *l).collect();
+        assert_eq!(
+            labels,
+            [
+                "redirect target, without Origin",
+                "redirect target, without cookies",
+                "redirect target, as pasted",
+                "redirect target, as a browser navigation",
+                "page link, with the browser's cookies",
+                "page link, as pasted",
+            ]
+        );
+        let (_, no_origin) = &v[0];
+        assert_eq!(no_origin.cookies.as_deref(), Some("sid=1"));
+        assert!(no_origin.headers.is_empty());
+        let (_, pasted) = &v[2];
+        assert_eq!(pasted.url, n.url);
+        assert_eq!(
+            (
+                pasted.referer.as_deref(),
+                pasted.cookies.as_deref(),
+                pasted.user_agent.as_deref()
+            ),
+            (None, None, None)
+        );
+        let (_, nav) = &v[3];
+        assert!(
+            nav.headers
+                .contains(&("Sec-Fetch-Mode".into(), "navigate".into()))
+        );
+        assert!(
+            nav.headers
+                .contains(&("Sec-Fetch-Site".into(), "cross-site".into()))
+        );
+        assert_eq!(nav.cookies.as_deref(), Some("sid=1"));
+        let (_, page) = &v[4];
+        assert_eq!(
+            (page.url.as_str(), page.cookies.as_deref()),
+            ("https://host.example/d/abc", Some("page=1"))
+        );
+        assert_eq!(page.headers, n.headers);
+        // What the download is stays in every variant.
+        assert!(
+            v.iter().all(|(_, i)| i.file_name == n.file_name
+                && i.size == n.size
+                && i.method == n.method)
+        );
+    }
+
+    #[test]
+    fn no_duplicates_and_not_the_request_already_tried() {
+        // Nothing beyond the address: only the navigation adds something.
+        let n = NewItem {
+            url: "https://a.example/f.zip".into(),
+            ..Default::default()
         };
-        let p = as_pasted(&n, Some("https://host.example/d/abc/file.apk".into()));
-        assert_eq!(p.url, "https://host.example/d/abc/file.apk");
-        assert_eq!((p.referer, p.cookies, p.user_agent), (None, None, None));
-        assert!(p.headers.is_empty());
-        // What the download is stays.
-        assert_eq!(p.file_name.as_deref(), Some("file.apk"));
-        assert_eq!((p.method.as_deref(), p.size), (Some("GET"), Some(42)));
-        // No link from the page: the captured address.
-        assert_eq!(as_pasted(&n, None).url, n.url);
-        assert_eq!(as_pasted(&n, Some(String::new())).url, n.url);
+        let v = request_variants(&n, None, Some(n.url.clone()), None);
+        let labels: Vec<_> = v.iter().map(|(l, _)| *l).collect();
+        assert_eq!(labels, ["redirect target, as a browser navigation"]);
+        // No redirect: the page link is the target, and is not listed twice.
+        let n = captured();
+        let v = request_variants(&n, None, Some(n.url.clone()), None);
+        assert_eq!(v.len(), 4);
+        assert!(v.iter().all(|(l, _)| l.starts_with("redirect target")));
+    }
+
+    #[test]
+    fn sec_fetch_site_compares_the_page_and_the_file() {
+        let to = "https://s26.files.example/a.apk";
+        assert_eq!(sec_fetch_site(None, to), "none");
+        assert_eq!(
+            sec_fetch_site(Some("https://s26.files.example/p"), to),
+            "same-origin"
+        );
+        assert_eq!(
+            sec_fetch_site(Some("https://files.example/f/abc"), to),
+            "same-site"
+        );
+        assert_eq!(
+            sec_fetch_site(Some("https://host.example/f/abc"), to),
+            "cross-site"
+        );
     }
 }
