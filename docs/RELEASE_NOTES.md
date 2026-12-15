@@ -1,7 +1,24 @@
-# Prism 1.3.4 — One beam. Many rays.
+# Prism 1.3.5 — One beam. Many rays.
 
 A fast, open-source download manager for Windows, Linux and macOS, with browser integration
 and video downloads.
+
+## What's new in 1.3.5
+
+This build comes from the NamasteIndia fork, and its in-app updates come from the fork's releases.
+
+* **Download through your own Cloudflare Worker.** Settings → *Proxy* → *Cloudflare Worker
+  relay* sends every HTTP(S) download through a Worker you control, with all its connections and
+  resume. The Worker code and setup steps are in [`relay/`](https://github.com/NamasteIndia/prism-download-manager/tree/main/relay).
+  The Worker also has speed checks (`?test=1` and `?test=down`) that show which leg is slow.
+* **Torrents through the Worker (beta).** *Torrents too (beta)* tunnels peer connections through
+  the Worker when its `TCP_TUNNEL` variable is `on`.
+* **Glass and motion.** The download list is now frosted glass over a slowly moving aurora, with
+  livelier buttons, sidebar, rows, menus and dialogs. *Reduce transparency* and *Reduce motion*
+  in Settings → *Appearance* turn the effects off.
+* **Updates from this fork.** Prism now checks
+  [NamasteIndia/prism-download-manager](https://github.com/NamasteIndia/prism-download-manager/releases)
+  for updates.
 
 ## What's new in 1.3.4
 

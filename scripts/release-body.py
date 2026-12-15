@@ -6,7 +6,7 @@
 import pathlib
 import sys
 
-NOTES_URL = "https://github.com/FortoGraphy/prism-download-manager/blob/main/docs/RELEASE_NOTES.md"
+NOTES_URL = "https://github.com/NamasteIndia/prism-download-manager/blob/main/docs/RELEASE_NOTES.md"
 
 notes = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").replace("\r\n", "\n")
 version = sys.argv[2].lstrip("v")
