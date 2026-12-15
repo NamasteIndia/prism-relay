@@ -302,6 +302,8 @@ mod tests {
     }
 
     /// A stand-in for the Worker: checks nothing, connects where asked, says "ok", pipes.
+    // The handshake callback's error type is tungstenite's (a whole HTTP response).
+    #[allow(clippy::result_large_err)]
     async fn fake_worker(seen: Arc<Mutex<Seen>>) -> SocketAddr {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let addr = listener.local_addr().unwrap();
