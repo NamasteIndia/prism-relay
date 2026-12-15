@@ -23,8 +23,8 @@ export default function DropzoneWindow() {
         data-tauri-drag-region
         role="button"
         tabIndex={0}
-        aria-label={t("Drop links here to download. Double-click to open Prism.")}
-        data-tip={t("Drop links here · double-click opens Prism")}
+        aria-label={t("Drop links here to download. Double-click to open Prism Relay.")}
+        data-tip={t("Drop links here · double-click opens Prism Relay")}
         onDoubleClick={() => void attempt(api.showMain())}
         onDragOver={(e) => {
           e.preventDefault();

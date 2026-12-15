@@ -97,7 +97,7 @@ fn main() {
                 prism_core::geo::init(dir.join("geo").join("dbip-country.mmdb"));
             }
             let core = tauri::async_runtime::block_on(Core::start(CoreOptions::default()))
-                .map_err(|e| format!("Prism failed to start: {e:#}"))?;
+                .map_err(|e| format!("Prism Relay failed to start: {e:#}"))?;
             app.manage(core.clone());
             tray::create(&handle)?;
             #[cfg(target_os = "macos")]
@@ -358,7 +358,7 @@ fn mac_menu(app: &AppHandle) -> tauri::Result<()> {
     if let Some(first) = menu.items()?.into_iter().next()
         && let Some(sub) = first.as_submenu()
     {
-        let show = MenuItem::with_id(app, "show-main", "Show Prism", true, Some("CmdOrCtrl+0"))?;
+        let show = MenuItem::with_id(app, "show-main", "Show Prism Relay", true, Some("CmdOrCtrl+0"))?;
         sub.insert(&show, 1)?;
         sub.insert(&PredefinedMenuItem::separator(app)?, 2)?;
     }
@@ -377,7 +377,7 @@ pub async fn quit(app: &AppHandle) {
         return;
     }
     if let Some(core) = app.try_state::<Core>() {
-        // "Continue downloads when Prism starts" (#213): remember what is running, as an update does.
+        // "Continue downloads when Prism Relay starts" (#213): remember what is running, as an update does.
         if core.settings().downloads.continue_on_start {
             core.shutdown_for_restart().await;
         } else {

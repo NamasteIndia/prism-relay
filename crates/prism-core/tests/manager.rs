@@ -791,7 +791,7 @@ async fn close_with_one_waiting(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn waiting_downloads_continue_on_start_only_when_asked() {
-    // #213: "Continue downloads when Prism starts".
+    // #213: "Continue downloads when Prism Relay starts".
     let server = TestServer::start(ServerConfig::default()).await.unwrap();
     // Off (the default): the waiting one starts paused, like everything else.
     let tmp = tempfile::tempdir().unwrap();

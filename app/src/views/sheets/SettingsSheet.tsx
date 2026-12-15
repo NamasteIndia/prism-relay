@@ -48,7 +48,7 @@ export const SECTIONS: Section[] = (
     { id: "advanced", label: tk("Advanced"), icon: "options" },
     { id: "shortcuts", label: tk("Keyboard shortcuts"), icon: "list" },
     { id: "statistics", label: tk("Statistics"), icon: "stats" },
-    { id: "about", label: tk("About Prism"), icon: "info" },
+    { id: "about", label: tk("About Prism Relay"), icon: "info" },
   ] as Section[]
 ).filter((x) => !(x.id === "browser" && demoHost())); // the website's live demo has no browser to connect
 
@@ -237,9 +237,9 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       const noTray = s.general.hideTrayIcon;
       return (
         <>
-          <p className="lead">{t("How Prism starts and behaves in the background.")}</p>
+          <p className="lead">{t("How Prism Relay starts and behaves in the background.")}</p>
           <Group title={t("Language")}>
-            <Row title={t("Language")} hint={t("Prism follows your system's language unless you pick one here")}>
+            <Row title={t("Language")} hint={t("Prism Relay follows your system's language unless you pick one here")}>
               <Select
                 label={t("Language")}
                 value={s.general.language}
@@ -261,8 +261,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             />
             <Toggle title={t("Start minimized")} value={s.general.startMinimized} onChange={(v) => save({ general: { startMinimized: v } })} />
             <Toggle
-              title={t("Continue downloads when Prism starts")}
-              hint={t("What was downloading or waiting in a queue when Prism closed starts again")}
+              title={t("Continue downloads when Prism Relay starts")}
+              hint={t("What was downloading or waiting in a queue when Prism Relay closed starts again")}
               value={s.downloads.continueOnStart ?? false}
               onChange={(v) => save({ downloads: { continueOnStart: v } })}
             />
@@ -279,23 +279,23 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               />
             </Row>
             <Toggle
-              title={mac ? t("Close button keeps Prism in the menu bar") : t("Close button hides to the tray")}
+              title={mac ? t("Close button keeps Prism Relay in the menu bar") : t("Close button hides to the tray")}
               hint={noTray ? t("Downloads keep running; quit with the power button in the toolbar") : mac ? t("Downloads keep running; quit from the menu bar icon") : t("Downloads keep running; quit from the tray menu")}
               value={s.general.closeToTray}
               onChange={(v) => save({ general: { closeToTray: v } })}
             />
             <Toggle
               title={mac ? t("Hide the menu bar icon") : t("Hide the tray icon")}
-              hint={mac ? t("No menu bar icon; start Prism again to open its window.") : t("No tray icon; start Prism again to open its window.")}
+              hint={mac ? t("No menu bar icon; start Prism Relay again to open its window.") : t("No tray icon; start Prism Relay again to open its window.")}
               value={s.general.hideTrayIcon}
               onChange={(v) => save({ general: { hideTrayIcon: v } })}
             />
             {mac && (
-              <Toggle title={t("Hide the Dock icon")} hint={t("While Prism waits in the menu bar. The icon is back while its window is open")} value={s.general.hideDockIcon} onChange={(v) => save({ general: { hideDockIcon: v } })} />
+              <Toggle title={t("Hide the Dock icon")} hint={t("While Prism Relay waits in the menu bar. The icon is back while its window is open")} value={s.general.hideDockIcon} onChange={(v) => save({ general: { hideDockIcon: v } })} />
             )}
           </Group>
           <Group title={t("Updates")}>
-            <Toggle title={t("Check for updates automatically")} hint={t("Prism asks before installing; it restarts by itself and your downloads continue")} value={s.general.checkUpdates} onChange={(v) => save({ general: { checkUpdates: v } })} />
+            <Toggle title={t("Check for updates automatically")} hint={t("Prism Relay asks before installing; it restarts by itself and your downloads continue")} value={s.general.checkUpdates} onChange={(v) => save({ general: { checkUpdates: v } })} />
           </Group>
           <Group title={t("Windows")}>
             <Toggle title={t("Show the Download File dialog")} hint={t("Off = new downloads start immediately with default settings")} value={s.general.showCaptureDialog} onChange={(v) => save({ general: { showCaptureDialog: v } })} />
@@ -377,7 +377,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             </Row>
           </Group>
           <Group title={t("Engine")}>
-            <Row title={t("Connections per download")} hint={t("Prism splits files into this many segments (work-stealing keeps all busy)")}>
+            <Row title={t("Connections per download")} hint={t("Prism Relay splits files into this many segments (work-stealing keeps all busy)")}>
               <NumberField value={s.downloads.defaultConnections} min={1} max={s.downloads.maxConnections} label={t("Connections per download")} onCommit={(v) => save({ downloads: { defaultConnections: v } })} width={90} />
             </Row>
             <Row title={t("Maximum connections")}>
@@ -418,7 +418,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
           <Row title={t("Read timeout")}>
             <NumberField value={s.connection.readTimeoutSecs} min={1} max={600} suffix="s" label={t("Read timeout")} onCommit={(v) => save({ connection: { readTimeoutSecs: v } })} width={90} />
           </Row>
-          <Row title={t("Connections per server")} hint={t("0 = no limit; Prism also learns limits servers enforce")}>
+          <Row title={t("Connections per server")} hint={t("0 = no limit; Prism Relay also learns limits servers enforce")}>
             <NumberField value={s.connection.maxConnectionsPerHost} min={0} max={64} label={t("Connections per server")} onCommit={(v) => save({ connection: { maxConnectionsPerHost: v } })} width={90} />
           </Row>
           <Row title={t("User agent")} hint={t("Empty = a current Chrome user agent")}>
@@ -561,7 +561,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       return (
         <>
           <Group title={t("Notifications")}>
-            <Toggle title={t("System notifications")} hint={t("When downloads finish or fail while Prism is in the background")} value={s.general.notifications} onChange={(v) => save({ general: { notifications: v } })} />
+            <Toggle title={t("System notifications")} hint={t("When downloads finish or fail while Prism Relay is in the background")} value={s.general.notifications} onChange={(v) => save({ general: { notifications: v } })} />
           </Group>
           <Group title={t("Sounds")}>
             <Toggle title={t("Play sounds")} value={s.sounds.enabled} onChange={(v) => save({ sounds: { enabled: v } })} />
@@ -788,7 +788,7 @@ function VideoButtonLook({ s }: { s: Settings }) {
   const style = s.capture.videoButtonStyle === "compact" ? "compact" : "full";
   const cards = [
     ["full", t("Download button")],
-    ["compact", t("Small Prism icon")],
+    ["compact", t("Small Prism Relay icon")],
   ] as const;
   return (
     <Group title={t("Button on videos")}>
@@ -841,7 +841,7 @@ function Appearance({ s }: { s: Settings }) {
   ] as const;
   return (
     <>
-      <p className="lead">{t("Changes apply instantly. Prism follows your system theme unless you pick one.")}</p>
+      <p className="lead">{t("Changes apply instantly. Prism Relay follows your system theme unless you pick one.")}</p>
       <Group title={t("Theme")}>
         <div className="themes">
           {themes.map(([v, label, cls]) => (
@@ -908,7 +908,7 @@ function Appearance({ s }: { s: Settings }) {
         <Group title={t("Materials & motion")}>
           <Toggle title={t("Liquid glass")} hint={t("Frosted, translucent sidebar & toolbars")} value={!s.appearance.reduceTransparency} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
           <Toggle title={t("Window material")} hint={IS_MAC ? t("Vibrancy behind the window (restart window)") : t("Mica / vibrancy behind the window (restart window)")} value={s.appearance.windowMaterial} onChange={(v) => save({ appearance: { windowMaterial: v } })} />
-          <Toggle title={t("System title bar")} hint={t("The system's own title bar and window frame instead of Prism's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />
+          <Toggle title={t("System title bar")} hint={t("The system's own title bar and window frame instead of Prism Relay's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />
           <Row title={t("Motion")}>
             <Segmented
               size="sm"
@@ -924,7 +924,7 @@ function Appearance({ s }: { s: Settings }) {
           </Row>
         </Group>
         <Group title={t("Layout")}>
-          <Row title={t("Interface size")} hint={t("Zooms all of Prism's windows, apart from the system's display scaling")}>
+          <Row title={t("Interface size")} hint={t("Zooms all of Prism Relay's windows, apart from the system's display scaling")}>
             <Select
               label={t("Interface size")}
               value={s.appearance.uiScale ?? 100}
@@ -1093,7 +1093,7 @@ export function IntegrationList({ status }: { status: IntegrationStatus | null }
               <Icon name="browser" size={18} className="text-tertiary" />
               <div className="srow__txt">
                 <div className="srow__t1">{b.name ?? b.browser}</div>
-                <div className="srow__t2">{b.note?.startsWith("Snap") ? t("The Snap version can't reach Prism. Install the browser's .deb or .rpm package.") : t("The Flatpak version can't reach Prism. Install the browser's .deb or .rpm package.")}</div>
+                <div className="srow__t2">{b.note?.startsWith("Snap") ? t("The Snap version can't reach Prism Relay. Install the browser's .deb or .rpm package.") : t("The Flatpak version can't reach Prism Relay. Install the browser's .deb or .rpm package.")}</div>
               </div>
               <span className="badge">{t("Not supported")}</span>
             </div>
@@ -1104,7 +1104,7 @@ export function IntegrationList({ status }: { status: IntegrationStatus | null }
             <Icon name="browser" size={18} className={b.installed ? "" : "text-tertiary"} />
             <div className="srow__txt">
               <div className="srow__t1">{b.name ?? b.browser}</div>
-              <div className="srow__t2">{!b.installed ? t("Not installed") : ok ? t("Native messaging host registered") : b.registered ? t("Registered for another Prism copy") : t("Not registered")}</div>
+              <div className="srow__t2">{!b.installed ? t("Not installed") : ok ? t("Native messaging host registered") : b.registered ? t("Registered for another Prism Relay copy") : t("Not registered")}</div>
             </div>
             {b.installed && (
               <span className={`badge ${ok ? "badge--success" : "badge--warning"}`}>
@@ -1139,7 +1139,7 @@ function BrowserIntegration() {
         <div>
           <b>
             {status?.extensionOutdated
-              ? t("The browser runs an older extension ({version}, Prism is {appVersion})", { version: status.extensionVersion ?? "", appVersion: status.appVersion ?? "" })
+              ? t("The browser runs an older extension ({version}, Prism Relay is {appVersion})", { version: status.extensionVersion ?? "", appVersion: status.appVersion ?? "" })
               : status?.extensionConnected
                 ? `${t("Extension connected")}${status.extensionVersion ? ` · ${status.extensionVersion}` : ""}`
                 : t("Extension not seen recently")}
@@ -1190,7 +1190,7 @@ function Models({ s }: { s: Settings }) {
   return (
     <>
       <Group title={t("Hugging Face")}>
-        <Row title={t("Download a model")} hint={t("Find a model by its name, a link or a search. Prism picks the files worth downloading and they download one after another, each over many connections.")}>
+        <Row title={t("Download a model")} hint={t("Find a model by its name, a link or a search. Prism Relay picks the files worth downloading and they download one after another, each over many connections.")}>
           <button type="button" className="btn" onClick={() => void attempt(api.openWindow("model"))}>
             <Icon name="model" size={15} /> {t("Open…")}
           </button>
@@ -1346,7 +1346,7 @@ function Video({ s }: { s: Settings }) {
             ]}
           />
         </Row>
-        <Toggle title={t("Accelerate with Prism’s engine")} hint={t("Multi-connection download of direct formats, then merge with ffmpeg")} value={s.video.accelerate} onChange={(v) => save({ video: { accelerate: v } })} />
+        <Toggle title={t("Accelerate with Prism Relay’s engine")} hint={t("Multi-connection download of direct formats, then merge with ffmpeg")} value={s.video.accelerate} onChange={(v) => save({ video: { accelerate: v } })} />
         <Row title={t("Cookies from browser")} hint={t("Lets yt-dlp access age-restricted / member videos. On Windows, Chrome and Edge lock their cookies while open: Firefox works best")}>
           <Select
             label={t("Cookies from browser")}
@@ -1362,7 +1362,7 @@ function Video({ s }: { s: Settings }) {
         <Toggle title={t("Number playlist videos")} hint={t("Starts each file name with the video's position in the playlist: 01 - Title")} value={s.video.numberPlaylistVideos} onChange={(v) => save({ video: { numberPlaylistVideos: v } })} />
       </Group>
       <Group title={t("Custom tool paths")}>
-        <Row title="yt-dlp" hint={t("Empty = managed by Prism")}>
+        <Row title="yt-dlp" hint={t("Empty = managed by Prism Relay")}>
           <TextField value={s.video.ytdlpPath} onCommit={(v) => save({ video: { ytdlpPath: v } })} label={t("yt-dlp path")} mono placeholder={t("Managed")} />
         </Row>
         <Row title="ffmpeg" hint={t("Empty = managed / system")}>
@@ -1521,7 +1521,7 @@ function Automation({ s }: { s: Settings }) {
     <>
       <Group>
         <Toggle
-          title={t("Let AI agents and scripts use Prism")}
+          title={t("Let AI agents and scripts use Prism Relay")}
           hint={t("They can add downloads, follow them, and pause, resume or take them off the list. Files are never deleted.")}
           value={!!s.automation?.enabled}
           onChange={(v) => save({ automation: { enabled: v } })}
@@ -1533,7 +1533,7 @@ function Automation({ s }: { s: Settings }) {
         <Row title={t("What agents can do")} hint={t("Download files, videos and magnet links, follow downloads and wait for them, pause, resume, take them off the list, start queues, set a speed limit and read statistics.")} />
       </Group>
       <Group title={t("Command line")}>
-        <CodeRow title={t("Program")} hint={t("Prism's helper program, also used by the browser extension")} code={path} />
+        <CodeRow title={t("Program")} hint={t("Prism Relay's helper program, also used by the browser extension")} code={path} />
         <CodeRow title={t("Examples")} hint={t("Run them with the program's full path, or from its folder.")} code={examples} />
       </Group>
     </>
@@ -1596,7 +1596,7 @@ function About() {
       </div>
       <p className="lead">{t("One beam, many rays. A fast multi-connection download manager with browser integration, video downloading, queues, a scheduler and a site grabber.")}</p>
       <button type="button" className="linkbtn about__star" onClick={() => void openUrl(REPO_URL)}>
-        {t("Prism is open source. Star it on GitHub")}
+        {t("Prism Relay is open source. Star it on GitHub")}
       </button>
       <button type="button" className="linkbtn" onClick={() => void openUrl(UPSTREAM_URL)}>
         {t("Based on Prism by Jan Sechovec")}

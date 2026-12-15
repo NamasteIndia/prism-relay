@@ -126,7 +126,7 @@ pub struct TrayState {
 
 pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, tr(text, &[]), true, None::<&str>);
-    let show = item("show", "Open Prism")?;
+    let show = item("show", "Open Prism Relay")?;
     let add = item("add", "Add URL…")?;
     let pause = item("pause_all", "Pause all")?;
     let resume = item("resume_all", "Resume all")?;
@@ -146,7 +146,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     let mini = item("mini", "Mini window")?;
     let drop = item("dropzone", "Drop zone")?;
     let hide = item("hide_tray", HIDE_LABEL)?;
-    let quit = item("quit", "Quit Prism")?;
+    let quit = item("quit", "Quit Prism Relay")?;
     let sep = || PredefinedMenuItem::separator(app);
     let menu = Menu::with_items(
         app,
@@ -168,14 +168,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     app.manage(TrayState {
         limiter: limiter.clone(),
         items: vec![
-            (show.clone(), "Open Prism"),
+            (show.clone(), "Open Prism Relay"),
             (add.clone(), "Add URL…"),
             (pause.clone(), "Pause all"),
             (resume.clone(), "Resume all"),
             (mini.clone(), "Mini window"),
             (drop.clone(), "Drop zone"),
             (hide.clone(), HIDE_LABEL),
-            (quit.clone(), "Quit Prism"),
+            (quit.clone(), "Quit Prism Relay"),
         ],
     });
 
@@ -283,10 +283,10 @@ pub fn update(app: &AppHandle, active: usize, speed: u64, icon_changed: bool) {
         return;
     };
     let tooltip = if active == 0 {
-        tr("Prism — idle", &[])
+        tr("Prism Relay — idle", &[])
     } else {
         tr(
-            "Prism — {count} downloading · {speed}",
+            "Prism Relay — {count} downloading · {speed}",
             &[
                 ("count", &active.to_string()),
                 ("speed", &human_speed(speed)),

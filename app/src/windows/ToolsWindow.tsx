@@ -289,7 +289,7 @@ export default function ToolsWindow({ request }: { request: ToolsRequest }) {
               <Icon name={tab === "convert" ? "convert" : "shrink"} size={26} />
             </span>
             <b>{t("Drop pictures, music or videos here")}</b>
-            <span className="t-small text-tertiary">{tab === "convert" ? t("Or choose files. Several at once get the same format.") : t("Or choose files. Prism fits each one under the size you pick.")}</span>
+            <span className="t-small text-tertiary">{tab === "convert" ? t("Or choose files. Several at once get the same format.") : t("Or choose files. Prism Relay fits each one under the size you pick.")}</span>
             <span className="btn btn--sm">
               <Icon name="folder-open" size={14} /> {t("Choose files…")}
             </span>
@@ -491,7 +491,7 @@ export default function ToolsWindow({ request }: { request: ToolsRequest }) {
       </div>
 
       <footer className="dialog__footer">
-        {ffmpegMissing && !fetching && <span className="t-small text-tertiary tools__note">{t("The first time, Prism downloads the converter (FFmpeg).")}</span>}
+        {ffmpegMissing && !fetching && <span className="t-small text-tertiary tools__note">{t("The first time, Prism Relay downloads the converter (FFmpeg).")}</span>}
         <span className="spacer" />
         <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
           {t("Close")}

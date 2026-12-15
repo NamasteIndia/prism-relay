@@ -43,7 +43,7 @@ const CHANGES: Change[] = [
     since: "1.3.4",
     icon: "globe",
     title: tk("Bangla"),
-    body: tk("Prism speaks Bangla."),
+    body: tk("Prism Relay speaks Bangla."),
     credit: "abid112",
     action: "language",
   },
@@ -58,7 +58,7 @@ const CHANGES: Change[] = [
     since: "1.3.3",
     icon: "torrent",
     title: tk("Faster torrents"),
-    body: tk("Peers can now connect to Prism too, and a torrent that stands still starts again by itself."),
+    body: tk("Peers can now connect to Prism Relay too, and a torrent that stands still starts again by itself."),
     credit: "MrBlizo",
   },
   {
@@ -73,7 +73,7 @@ const CHANGES: Change[] = [
     since: "1.3.3",
     icon: "monitor",
     title: tk("System title bar"),
-    body: tk("Prism's windows can have the system's own title bar and frame."),
+    body: tk("Prism Relay's windows can have the system's own title bar and frame."),
     credit: "limburatorul",
     action: "appearance",
   },
@@ -81,14 +81,14 @@ const CHANGES: Change[] = [
     since: "1.3.3",
     icon: "lock",
     title: tk("Browser sign-in"),
-    body: tk("Choose the sites whose browser sign-in Prism may use for downloads."),
+    body: tk("Choose the sites whose browser sign-in Prism Relay may use for downloads."),
     credit: "limburatorul",
   },
   {
     since: "1.3.3",
     icon: "globe",
     title: tk("Persian"),
-    body: tk("Prism speaks Persian."),
+    body: tk("Prism Relay speaks Persian."),
     credit: "EbiDevSharp",
     action: "language",
   },
@@ -115,7 +115,7 @@ export function WhatsNewSheet() {
       <header className="whatsnew__head">
         <BrandTile size={52} />
         <div>
-          <h2>{t("Prism {version} is here", { version })}</h2>
+          <h2>{t("Prism Relay {version} is here", { version })}</h2>
           <p className="text-secondary">{t("Audio in more formats, faster torrents, a system title bar and Persian.")}</p>
         </div>
       </header>
@@ -126,7 +126,7 @@ export function WhatsNewSheet() {
           <div>
             <b>{t("Add Prism to your browser in one click")}</b>
             <div className="t-small text-secondary">
-              {t("From the Chrome Web Store, for Chrome, Edge, Brave, Opera, Vivaldi and Helium. It updates by itself, so there's nothing to reload after a Prism update.")}
+              {t("From the Chrome Web Store, for Chrome, Edge, Brave, Opera, Vivaldi and Helium. It updates by itself, so there's nothing to reload after a Prism Relay update.")}
             </div>
           </div>
         </div>
@@ -154,7 +154,7 @@ export function WhatsNewSheet() {
       <p className="whatsnew__star t-small text-secondary">
         <Icon name="star" size={14} className="text-accent" />
         <span>
-          {t("Enjoying Prism? A star on GitHub helps more people find it.")}{" "}
+          {t("Enjoying Prism Relay? A star on GitHub helps more people find it.")}{" "}
           <button type="button" className="linkbtn" onClick={() => void openUrl(REPO_URL)}>
             {t("Star on GitHub")}
           </button>

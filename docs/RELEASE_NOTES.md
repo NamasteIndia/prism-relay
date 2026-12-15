@@ -5,6 +5,9 @@ and video downloads.
 
 ## What's new in 1.3.9
 
+- **Prism Relay everywhere.** The sidebar, menus, tray, window titles, update messages and Settings
+  now use the name Prism Relay in every language ("Prism R" where space is tight). The browser
+  extension is still called Prism, as the browser and the extension stores show it.
 - **The server flag in the progress window too.** Next to "Downloading" and "Resumable", a small
   badge shows the flag and country code of the server your file comes from; hover it for the
   country and address. Through the Cloudflare relay it shows the relay's data centre.

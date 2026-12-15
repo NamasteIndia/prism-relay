@@ -175,3 +175,9 @@
 .win > .sheet .statusbar {
   --_tint: color-mix(in srgb, var(--sheet-tint) 12%, var(--surface-base));
 }
+
+/* "Prism Relay" in the sidebar: the second word in the spectrum. */
+.brand__relay {
+  background: linear-gradient(90deg, #ff6b8b, #ffb547, #4be0a0, #3fb8ff, #8b7bff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}

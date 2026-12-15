@@ -271,8 +271,8 @@ export default function ModelWindow({ source }: { source: string }) {
           <div className="hf-token card">
             <div className="t-small text-secondary">
               {repo?.gated && !problem
-                ? t("This model is gated: accept its terms on its Hugging Face page, then add an access token so Prism can download it.")
-                : t("An access token lets Prism download gated and private models. Read access is enough.")}{" "}
+                ? t("This model is gated: accept its terms on its Hugging Face page, then add an access token so Prism Relay can download it.")
+                : t("An access token lets Prism Relay download gated and private models. Read access is enough.")}{" "}
               <button type="button" className="linkbtn" onClick={() => void openUrl("https://huggingface.co/settings/tokens")}>
                 {t("Create a token")}
               </button>

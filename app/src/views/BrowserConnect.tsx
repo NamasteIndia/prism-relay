@@ -250,7 +250,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
               <Icon name="check" size={16} strokeWidth={2.4} />
             </span>
             <div>
-              <b>{t("Connected!")}</b> {t("Downloads and videos from your browser now open in Prism.")}
+              <b>{t("Connected!")}</b> {t("Downloads and videos from your browser now open in Prism Relay.")}
               <div className="bstatus__sub">{t("Tip: pin the Prism icon next to the address bar (puzzle icon → pin).")}</div>
             </div>
           </motion.div>
@@ -326,7 +326,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
         {byHand && !firefox && (
           <>
             <p className="t-small text-tertiary">
-              {t("Without the store: load the folder Prism keeps up to date. A copy added this way doesn't update by itself — after a Prism update, click ↻ next to Prism on the extensions page.")}
+              {t("Without the store: load the folder Prism Relay keeps up to date. A copy added this way doesn't update by itself — after a Prism Relay update, click ↻ next to Prism on the extensions page.")}
             </p>
             <ol className="bsteps">
               <li className="bstep">
@@ -466,7 +466,7 @@ export function ConnectBanner({ onOpen }: { onOpen: () => void }) {
                   </span>
                 ) : (
                   <span className="cbanner__txt">
-                    {tr("{older} ({version}, Prism is {appVersion}).", {
+                    {tr("{older} ({version}, Prism Relay is {appVersion}).", {
                       older: <b>{t("Your browser still runs an older Prism extension")}</b>,
                       version: status?.extensionVersion,
                       appVersion: status?.appVersion,

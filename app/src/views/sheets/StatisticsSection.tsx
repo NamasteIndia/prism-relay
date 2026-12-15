@@ -81,7 +81,7 @@ export function StatisticsSection() {
 
   return (
     <>
-      <p className="lead">{t("How much Prism downloaded, when, and from where. Counted on this computer only.")}</p>
+      <p className="lead">{t("How much Prism Relay downloaded, when, and from where. Counted on this computer only.")}</p>
       <div className="stiles">
         {tiles.map(([label, v]) => (
           <div key={label} className="stile card">

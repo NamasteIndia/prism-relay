@@ -53,7 +53,7 @@ export function Onboarding() {
           </button>
         ) : (
           <button type="button" className="btn btn--primary" onClick={finish} data-autofocus>
-            {t("Start using Prism")}
+            {t("Start using Prism Relay")}
           </button>
         )}
       </footer>
@@ -68,7 +68,7 @@ function Welcome() {
       <h1>
         {t("One beam.")} <span className="prism-text">{t("Many rays.")}</span>
       </h1>
-      <p>{t("Prism splits every download into parallel segments, resumes where it stopped and grabs videos from the pages you visit. Three quick steps and you are ready.")}</p>
+      <p>{t("Prism Relay splits every download into parallel segments, resumes where it stopped and grabs videos from the pages you visit. Three quick steps and you are ready.")}</p>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function Browser() {
     <>
       <h2>{t("Connect your browser")}</h2>
       <p className="text-secondary">
-        {t("Add the Prism extension to your browser once — then clicking a download link, or the “{button}” button on a page, sends it straight to Prism. It takes about a minute.", {
+        {t("Add the Prism extension to your browser once — then clicking a download link, or the “{button}” button on a page, sends it straight to Prism Relay. It takes about a minute.", {
           button: "Download video",
         })}
       </p>
@@ -171,7 +171,7 @@ function StarCard() {
         <Icon name="star" size={18} />
       </span>
       <div className="onboard__startxt">
-        <b>{thanks ? t("Thank you!") : t("Like Prism?")}</b>
+        <b>{thanks ? t("Thank you!") : t("Like Prism Relay?")}</b>
         <span className="t-small text-secondary">{t("It’s free and open source. A star on GitHub helps more people find it.")}</span>
       </div>
       <button

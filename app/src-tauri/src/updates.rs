@@ -73,7 +73,7 @@ pub async fn install_update(app: AppHandle) -> CmdResult<()> {
         .check()
         .await
         .map_err(|e| e.to_string())?
-        .ok_or("Prism is up to date.")?;
+        .ok_or("Prism Relay is up to date.")?;
     tracing::info!("downloading update {}", update.version);
     let mut received = 0u64;
     let bytes = update

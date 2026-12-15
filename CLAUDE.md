@@ -18,6 +18,9 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Name: this edition is **Prism Relay** (window title, tray, About, README, website). `productName`,
   the identifier and the installer file names stay "Prism" so installed copies update in place.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
+  Interface texts say "Prism Relay" ("Prism R" in the Mini and Drop Zone window titles); texts about
+  the browser extension keep "Prism", the name the browser and the stores show. The "Prism" sound
+  and accent colour keep their names.
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
   https://namasteindia.github.io/prism-relay/). `site/` is upstream's site, not deployed.
 - Torrents through the relay are experimental and likely against Cloudflare's terms: keep the

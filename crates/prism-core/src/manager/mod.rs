@@ -288,7 +288,7 @@ impl Core {
         }
         // After an in-app update: continue what was running before the restart.
         core.resume_after_restart();
-        // Closed with downloads running and "Continue downloads when Prism starts" on (#213).
+        // Closed with downloads running and "Continue downloads when Prism Relay starts" on (#213).
         if core.settings().downloads.continue_on_start {
             core.continue_items(interrupted);
         }
