@@ -61,6 +61,20 @@ export interface DownloadItem {
   mirrors: string[];
   grabberProject?: string | null;
   media?: MediaInfo | null;
+  /** The server that answered, for the flag in the details. */
+  server?: ServerInfo | null;
+}
+
+/** Where a download comes from: the address that answered and its country (DB-IP Lite). */
+export interface ServerInfo {
+  ip?: string;
+  /** Two-letter country code. */
+  country?: string;
+  /** A proxy or the Cloudflare relay carried the request, so `ip` is not the file server's. */
+  viaProxy?: boolean;
+  /** Through the relay: the Cloudflare data centre (airport code). */
+  relayColo?: string;
+  host?: string;
 }
 
 export interface Progress {

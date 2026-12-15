@@ -837,6 +837,9 @@ async fn run_inner(
         last_modified: None,
         accept_ranges: false,
         content_encoding: None,
+        server_ip: None,
+        via_proxy: false,
+        relay_colo: None,
     }));
     job.set_state(DownloadState::Downloading);
 

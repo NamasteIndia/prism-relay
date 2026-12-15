@@ -176,6 +176,9 @@ async fn no_range_server_uses_single_connection() {
     let p = probed.expect("probed event");
     assert!(!p.resumable && !p.accept_ranges);
     assert_eq!(p.size, Some(size));
+    // The address that answered, for the server's country in the details.
+    assert!(p.server_ip.is_some_and(|ip| ip.is_loopback()), "{:?}", p.server_ip);
+    assert!(!p.via_proxy && p.relay_colo.is_none());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

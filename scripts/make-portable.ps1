@@ -22,6 +22,8 @@ if (Test-Path $ext) {
   Copy-Item -Recurse (Join-Path $ext "firefox") (Join-Path $stage "extension\firefox")
 }
 Copy-Item (Join-Path $root "packaging\windows\PORTABLE-README.txt") $stage
+# Server countries (DB-IP Lite), found next to prism.exe as geo\dbip-country.mmdb.
+Copy-Item -Recurse (Join-Path $root "packaging\geo") (Join-Path $stage "geo")
 Remove-Item -Force $zip -ErrorAction SilentlyContinue
 # tar.exe (Windows 10+) writes portable forward-slash paths; Compress-Archive on PS 5.1 does not.
 $bsdtar = Join-Path $env:SystemRoot "System32\tar.exe"   # not Git's GNU tar, which can't write zips

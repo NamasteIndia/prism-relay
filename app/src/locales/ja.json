@@ -1312,5 +1312,9 @@
   "Worker URL": "Worker の URL",
   "Worker key": "Worker のキー",
   "Torrents too (beta)": "トレントも (ベータ)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "ピア接続と HTTP トラッカーはあなたの Worker を経由します (Worker 側で TCP_TUNNEL を on に)。DHT と UDP トラッカーは直接接続します。再起動後に有効になります。"
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "ピア接続と HTTP トラッカーはあなたの Worker を経由します (Worker 側で TCP_TUNNEL を on に)。DHT と UDP トラッカーは直接接続します。再起動後に有効になります。",
+  "Cloudflare relay ({colo})": "Cloudflare リレー ({colo})",
+  "Through a proxy": "プロキシ経由",
+  "IP Geolocation by DB-IP": "IP 位置情報: DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "サーバーの国: DB-IP (db-ip.com) による IP 位置情報、CC BY 4.0 ライセンス。国旗は flag-icons より。"
 }

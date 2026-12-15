@@ -1336,5 +1336,9 @@
   "Worker URL": "Worker URL'si",
   "Worker key": "Worker anahtarı",
   "Torrents too (beta)": "Torrentler de (beta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Eş bağlantıları ve HTTP izleyicileri Worker'ınızdan geçer (orada TCP_TUNNEL'ı on yapın). DHT ve UDP izleyicileri doğrudan bağlanır. Yeniden başlatınca geçerli olur."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Eş bağlantıları ve HTTP izleyicileri Worker'ınızdan geçer (orada TCP_TUNNEL'ı on yapın). DHT ve UDP izleyicileri doğrudan bağlanır. Yeniden başlatınca geçerli olur.",
+  "Cloudflare relay ({colo})": "Cloudflare aktarıcısı ({colo})",
+  "Through a proxy": "Bir proxy üzerinden",
+  "IP Geolocation by DB-IP": "DB-IP ile IP konum belirleme",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Sunucu ülkeleri: DB-IP (db-ip.com) ile IP konum belirleme, CC BY 4.0 lisansıyla. Bayraklar flag-icons'tan."
 }

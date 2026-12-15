@@ -1432,5 +1432,9 @@
   "Worker URL": "عنوان الـ Worker",
   "Worker key": "مفتاح الـ Worker",
   "Torrents too (beta)": "التورنت أيضًا (تجريبي)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "اتصالات الأقران ومتتبعات HTTP تمر عبر الـ Worker (اضبط TCP_TUNNEL على on هناك). شبكة DHT ومتتبعات UDP تتصل مباشرة. يسري بعد إعادة التشغيل."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "اتصالات الأقران ومتتبعات HTTP تمر عبر الـ Worker (اضبط TCP_TUNNEL على on هناك). شبكة DHT ومتتبعات UDP تتصل مباشرة. يسري بعد إعادة التشغيل.",
+  "Cloudflare relay ({colo})": "مُرحِّل Cloudflare ({colo})",
+  "Through a proxy": "عبر وكيل",
+  "IP Geolocation by DB-IP": "تحديد الموقع الجغرافي لعناوين IP بواسطة DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "بلدان الخوادم: تحديد الموقع الجغرافي لعناوين IP بواسطة DB-IP ‏(db-ip.com)، بموجب ترخيص CC BY 4.0. الأعلام من flag-icons."
 }

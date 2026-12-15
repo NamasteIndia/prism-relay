@@ -1312,5 +1312,9 @@
   "Worker URL": "Worker 地址",
   "Worker key": "Worker 密钥",
   "Torrents too (beta)": "种子也走 Worker（测试版）",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "与 peer 的连接和 HTTP tracker 经过你的 Worker（需在那里把 TCP_TUNNEL 设为 on）。DHT 和 UDP tracker 仍直接连接。重启后生效。"
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "与 peer 的连接和 HTTP tracker 经过你的 Worker（需在那里把 TCP_TUNNEL 设为 on）。DHT 和 UDP tracker 仍直接连接。重启后生效。",
+  "Cloudflare relay ({colo})": "Cloudflare 中继 ({colo})",
+  "Through a proxy": "通过代理",
+  "IP Geolocation by DB-IP": "IP 地理位置由 DB-IP 提供",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "服务器所在国家/地区：IP 地理位置由 DB-IP (db-ip.com) 提供，采用 CC BY 4.0 许可。国旗来自 flag-icons。"
 }

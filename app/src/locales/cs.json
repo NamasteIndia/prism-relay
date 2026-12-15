@@ -1384,5 +1384,9 @@
   "Worker URL": "Adresa Workeru",
   "Worker key": "Klíč Workeru",
   "Torrents too (beta)": "I torrenty (beta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Spojení s peery a HTTP trackery jdou přes váš Worker (nastavte tam TCP_TUNNEL na on). DHT a UDP trackery se připojují přímo. Projeví se po restartu."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Spojení s peery a HTTP trackery jdou přes váš Worker (nastavte tam TCP_TUNNEL na on). DHT a UDP trackery se připojují přímo. Projeví se po restartu.",
+  "Cloudflare relay ({colo})": "Relay Cloudflare ({colo})",
+  "Through a proxy": "Přes proxy",
+  "IP Geolocation by DB-IP": "Geolokace IP od DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Země serverů: geolokace IP od DB-IP (db-ip.com) pod licencí CC BY 4.0. Vlajky z flag-icons."
 }

@@ -166,6 +166,51 @@ pub struct DownloadItem {
     /// Kept in the list: "Remove completed" leaves it (#217).
     #[serde(default)]
     pub pinned: bool,
+    /// The server that answered: its address and country, for the flag in the details.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<ServerInfo>,
+}
+
+/// Where a download comes from, as its first answer showed.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerInfo {
+    /// The address that answered (the proxy's when `via_proxy`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ip: Option<String>,
+    /// Two-letter country code of `ip`, from the bundled DB-IP database.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    /// A proxy or the Cloudflare relay carried the request, so `ip` is not the file server's.
+    #[serde(default)]
+    pub via_proxy: bool,
+    /// Through the relay: the Cloudflare data centre (airport code) that fetched the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay_colo: Option<String>,
+    /// Host name of the address the file came from (after redirects).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+}
+
+impl ServerInfo {
+    /// From the engine's first answer; looks the country up on this computer.
+    pub fn from_probe(p: &prism_engine::ProbeInfo) -> Option<Self> {
+        let host = p.final_url.host_str().map(str::to_owned);
+        if p.server_ip.is_none() && p.relay_colo.is_none() {
+            return None;
+        }
+        Some(Self {
+            ip: p.server_ip.map(|ip| ip.to_string()),
+            country: if p.via_proxy {
+                None
+            } else {
+                p.server_ip.and_then(crate::geo::country)
+            },
+            via_proxy: p.via_proxy,
+            relay_colo: p.relay_colo.clone(),
+            host,
+        })
+    }
 }
 
 impl DownloadItem {

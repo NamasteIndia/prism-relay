@@ -1336,5 +1336,9 @@
   "Worker URL": "نشانی Worker",
   "Worker key": "کلید Worker",
   "Torrents too (beta)": "تورنت‌ها هم (آزمایشی)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "اتصال به همتاها و ردیاب‌های HTTP از Worker شما عبور می‌کنند (آنجا TCP_TUNNEL را on کنید). DHT و ردیاب‌های UDP مستقیم وصل می‌شوند. پس از راه‌اندازی دوباره اعمال می‌شود."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "اتصال به همتاها و ردیاب‌های HTTP از Worker شما عبور می‌کنند (آنجا TCP_TUNNEL را on کنید). DHT و ردیاب‌های UDP مستقیم وصل می‌شوند. پس از راه‌اندازی دوباره اعمال می‌شود.",
+  "Cloudflare relay ({colo})": "رله Cloudflare ({colo})",
+  "Through a proxy": "از طریق پراکسی",
+  "IP Geolocation by DB-IP": "مکان‌یابی IP توسط DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "کشور سرورها: مکان‌یابی IP توسط DB-IP ‏(db-ip.com)، تحت مجوز CC BY 4.0. پرچم‌ها از flag-icons."
 }

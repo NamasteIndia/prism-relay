@@ -92,6 +92,10 @@ fn main() {
         })
         .setup(move |app| {
             let handle = app.handle().clone();
+            // Server countries for the flag in a download's details (bundled DB-IP Lite).
+            if let Ok(dir) = app.path().resource_dir() {
+                prism_core::geo::init(dir.join("geo").join("dbip-country.mmdb"));
+            }
             let core = tauri::async_runtime::block_on(Core::start(CoreOptions::default()))
                 .map_err(|e| format!("Prism failed to start: {e:#}"))?;
             app.manage(core.clone());

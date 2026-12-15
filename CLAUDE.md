@@ -9,6 +9,12 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Cloudflare Worker relay for downloads, and torrents through it (beta): `crates/prism-engine/src/http/relay.rs`,
   `crates/prism-engine/src/tunnel.rs`, Worker in `relay/cloudflare-worker.js`, guide in `relay/README.md`.
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
+- Server country flags: the engine records the answering address (`ProbeInfo::server_ip`), core
+  looks up its country in the bundled DB-IP Lite database (`crates/prism-core/src/geo.rs`,
+  stored on the item as `server`), and the details pane shows it (`app/src/components/ServerFlag.tsx`).
+  The database is not committed: `node scripts/fetch-geo.mjs` puts it in `packaging/geo/` before
+  every build (both workflows do this). DB-IP's CC BY 4.0 licence needs the "IP Geolocation by
+  DB-IP" credit, shown in the flag's tooltip and in Settings › About.
 - `release.yml` publishes without signing secrets and Authenticode-signs Windows builds when
   `WINDOWS_CERTIFICATE` is set (`scripts/sign-windows.ps1`).
 

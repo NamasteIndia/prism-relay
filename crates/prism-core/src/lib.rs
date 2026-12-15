@@ -10,6 +10,7 @@ pub mod categories;
 pub mod clipboard;
 pub mod db;
 pub mod events;
+pub mod geo;
 pub mod grabber;
 pub mod huggingface;
 pub mod ipc;

@@ -1384,5 +1384,9 @@
   "Worker URL": "URL Worker",
   "Worker key": "Ключ Worker",
   "Torrents too (beta)": "Торренты тоже (бета)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Соединения с пирами и HTTP-трекеры идут через ваш Worker (включите там TCP_TUNNEL = on). DHT и UDP-трекеры подключаются напрямую. Вступает в силу после перезапуска."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Соединения с пирами и HTTP-трекеры идут через ваш Worker (включите там TCP_TUNNEL = on). DHT и UDP-трекеры подключаются напрямую. Вступает в силу после перезапуска.",
+  "Cloudflare relay ({colo})": "Ретранслятор Cloudflare ({colo})",
+  "Through a proxy": "Через прокси",
+  "IP Geolocation by DB-IP": "Геолокация IP от DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Страны серверов: геолокация IP от DB-IP (db-ip.com) по лицензии CC BY 4.0. Флаги из flag-icons."
 }

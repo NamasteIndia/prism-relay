@@ -306,3 +306,7 @@ html[data-window="main"][data-maximized] { --win-radius: 0px; }
 [dir="rtl"] :is(.name__t, .name__m) { direction: ltr; text-align: right; }
 /* Charts and the file map run left to right (time, position in the file). */
 .chart, .segbar { direction: ltr; }
+
+/* A download's server in its details: flag, country and address. */
+.server-line { display: inline-flex; align-items: center; gap: 6px; }
+.server-flag { width: 20px; height: 15px; flex: none; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px var(--divider); }

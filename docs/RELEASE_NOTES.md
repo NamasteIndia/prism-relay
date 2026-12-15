@@ -1,7 +1,15 @@
-# Prism 1.3.7 — One beam. Many rays.
+# Prism 1.3.8 — One beam. Many rays.
 
 A fast, open-source download manager for Windows, Linux and macOS, with browser integration
 and video downloads.
+
+## What's new in 1.3.8
+
+- **Where your file comes from.** A download's details now show its server: the country's flag and
+  name, and the address that answered. Through the Cloudflare relay they show the Cloudflare data
+  centre that fetched the file; through a proxy, that a proxy carried it. The country is looked up
+  on your computer in a bundled database (IP Geolocation by DB-IP, CC BY 4.0): no address is sent
+  anywhere.
 
 ## What's new in 1.3.7
 

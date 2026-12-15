@@ -1312,5 +1312,9 @@
   "Worker URL": "URL của Worker",
   "Worker key": "Khóa của Worker",
   "Torrents too (beta)": "Cả torrent (beta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Kết nối tới peer và tracker HTTP đi qua Worker của bạn (đặt TCP_TUNNEL thành on ở đó). DHT và tracker UDP kết nối trực tiếp. Có hiệu lực sau khi khởi động lại."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Kết nối tới peer và tracker HTTP đi qua Worker của bạn (đặt TCP_TUNNEL thành on ở đó). DHT và tracker UDP kết nối trực tiếp. Có hiệu lực sau khi khởi động lại.",
+  "Cloudflare relay ({colo})": "Chuyển tiếp Cloudflare ({colo})",
+  "Through a proxy": "Qua proxy",
+  "IP Geolocation by DB-IP": "Định vị IP bởi DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Quốc gia của máy chủ: định vị IP bởi DB-IP (db-ip.com), theo giấy phép CC BY 4.0. Cờ từ flag-icons."
 }

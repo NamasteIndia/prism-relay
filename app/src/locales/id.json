@@ -1312,5 +1312,9 @@
   "Worker URL": "URL Worker",
   "Worker key": "Kunci Worker",
   "Torrents too (beta)": "Torrent juga (beta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Koneksi peer dan tracker HTTP melewati Worker Anda (atur TCP_TUNNEL ke on di sana). DHT dan tracker UDP terhubung langsung. Berlaku setelah dimulai ulang."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Koneksi peer dan tracker HTTP melewati Worker Anda (atur TCP_TUNNEL ke on di sana). DHT dan tracker UDP terhubung langsung. Berlaku setelah dimulai ulang.",
+  "Cloudflare relay ({colo})": "Relai Cloudflare ({colo})",
+  "Through a proxy": "Melalui proxy",
+  "IP Geolocation by DB-IP": "Geolokasi IP oleh DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Negara server: geolokasi IP oleh DB-IP (db-ip.com), di bawah CC BY 4.0. Bendera dari flag-icons."
 }

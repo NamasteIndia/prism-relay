@@ -1360,5 +1360,9 @@
   "Worker URL": "URL du Worker",
   "Worker key": "Clé du Worker",
   "Torrents too (beta)": "Les torrents aussi (bêta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Les connexions aux pairs et les trackers HTTP passent par votre Worker (réglez-y TCP_TUNNEL sur on). La DHT et les trackers UDP se connectent directement. Prend effet après un redémarrage."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Les connexions aux pairs et les trackers HTTP passent par votre Worker (réglez-y TCP_TUNNEL sur on). La DHT et les trackers UDP se connectent directement. Prend effet après un redémarrage.",
+  "Cloudflare relay ({colo})": "Relais Cloudflare ({colo})",
+  "Through a proxy": "Via un proxy",
+  "IP Geolocation by DB-IP": "Géolocalisation IP par DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Pays des serveurs : géolocalisation IP par DB-IP (db-ip.com), sous licence CC BY 4.0. Drapeaux de flag-icons."
 }

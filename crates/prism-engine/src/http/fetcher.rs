@@ -17,7 +17,7 @@ use super::{
 use crate::error::EngineError;
 use crate::filename;
 use crate::progress::ProbeInfo;
-use crate::request::HttpMethod;
+use crate::request::{HttpMethod, ProxyConfig};
 use crate::segmented::table::WorkerId;
 use crate::segmented::{ChunkStream, FailKind, FetchError, FetcherFactory, RangeFetcher};
 
@@ -691,5 +691,13 @@ pub(crate) fn probe_info(
             .is_some_and(|v| v.to_ascii_lowercase().contains("bytes")),
         content_encoding: header_string(h, header::CONTENT_ENCODING)
             .filter(|v| !v.trim().is_empty() && !v.trim().eq_ignore_ascii_case("identity")),
+        server_ip: resp.remote_addr().map(|a| a.ip().to_canonical()),
+        via_proxy: ctx.relay.is_some()
+            || !matches!(ctx.spec.proxy, ProxyConfig::None | ProxyConfig::System),
+        relay_colo: ctx
+            .relay
+            .as_ref()
+            .and_then(|_| header_string(h, header::HeaderName::from_static("x-relay-colo")))
+            .filter(|c| !c.is_empty() && c.len() <= 8),
     }
 }

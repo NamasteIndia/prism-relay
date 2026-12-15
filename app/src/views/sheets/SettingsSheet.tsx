@@ -1599,6 +1599,7 @@ function About() {
         {t("Prism is open source. Star it on GitHub")}
       </button>
       <p className="t-small text-tertiary">{t("Inter and JetBrains Mono are used under the SIL Open Font License. yt-dlp, ffmpeg and librqbit are separate projects under their own licenses.")}</p>
+      <p className="t-small text-tertiary">{t("Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.")}</p>
     </div>
   );
 }

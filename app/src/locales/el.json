@@ -1336,5 +1336,9 @@
   "Worker URL": "URL του Worker",
   "Worker key": "Κλειδί του Worker",
   "Torrents too (beta)": "Και τα torrent (beta)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Οι συνδέσεις με peers και οι HTTP trackers περνούν από τον Worker σας (ορίστε εκεί TCP_TUNNEL σε on). Το DHT και οι UDP trackers συνδέονται απευθείας. Ισχύει μετά από επανεκκίνηση."
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Οι συνδέσεις με peers και οι HTTP trackers περνούν από τον Worker σας (ορίστε εκεί TCP_TUNNEL σε on). Το DHT και οι UDP trackers συνδέονται απευθείας. Ισχύει μετά από επανεκκίνηση.",
+  "Cloudflare relay ({colo})": "Αναμεταδότης Cloudflare ({colo})",
+  "Through a proxy": "Μέσω διακομιστή μεσολάβησης",
+  "IP Geolocation by DB-IP": "Γεωεντοπισμός IP από το DB-IP",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Χώρες διακομιστών: γεωεντοπισμός IP από το DB-IP (db-ip.com), με άδεια CC BY 4.0. Σημαίες από το flag-icons."
 }

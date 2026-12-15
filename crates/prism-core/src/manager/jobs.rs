@@ -770,6 +770,9 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
                         i.final_url = Some(p.final_url.to_string());
                         i.size = p.size.or(i.size);
                         i.resumable = Some(p.resumable);
+                        if let Some(server) = crate::model::ServerInfo::from_probe(&p) {
+                            i.server = Some(server);
+                        }
                     });
                 }
                 DownloadEvent::Retrying { reason, delay, .. } => {

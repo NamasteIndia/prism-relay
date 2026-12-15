@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
+import { ServerLine } from "../components/ServerFlag";
 import { useItemDetails } from "../components/useItemDetails";
 import { ConnectionLanes, FileMap, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
 import { Icon } from "../design/icons";
@@ -170,6 +171,8 @@ function InfoTab({ id }: { id: string }) {
     ...(item.finalUrl && item.finalUrl !== item.url ? ([[t("Final address"), item.finalUrl, item.finalUrl]] as [string, ReactNode, string][]) : []),
     // The page the download came from (#224).
     ...(item.referer && item.referer !== item.url ? ([[t("Source page"), item.referer, item.referer, true]] as [string, ReactNode, string, boolean][]) : []),
+    // The server that answered: flag, country and address
+    ...(item.server ? ([[t("Server"), <ServerLine key="server" server={item.server} />, item.server.ip]] as [string, ReactNode, string?][]) : []),
     [t("Saved to"), fullPath(item.saveDir, item.fileName), fullPath(item.saveDir, item.fileName)],
     ...(item.media?.section
       ? ([[t("Part of the video"), `${ltr(formatRange(item.media.section))} · ${formatClock(item.media.section.end - item.media.section.start)}`]] as [string, ReactNode][])

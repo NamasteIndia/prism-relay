@@ -63,6 +63,8 @@ jobs:
         run: npm run build --prefix extension
       - name: Build sidecar
         run: node scripts/build-sidecar.mjs --target ${{ matrix.target }}
+      - name: Server country database (DB-IP Lite, for the flags in a download's details)
+        run: node scripts/fetch-geo.mjs
       - name: Build app
         working-directory: app
         env:

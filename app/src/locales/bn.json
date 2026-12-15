@@ -1336,5 +1336,9 @@
   "Worker URL": "Worker-এর URL",
   "Worker key": "Worker-এর কী",
   "Torrents too (beta)": "টরেন্টও (বেটা)",
-  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "পিয়ার সংযোগ ও HTTP ট্র্যাকার আপনার Worker দিয়ে যায় (সেখানে TCP_TUNNEL on করুন)। DHT ও UDP ট্র্যাকার সরাসরি সংযোগ করে। রিস্টার্টের পরে কার্যকর হয়।"
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "পিয়ার সংযোগ ও HTTP ট্র্যাকার আপনার Worker দিয়ে যায় (সেখানে TCP_TUNNEL on করুন)। DHT ও UDP ট্র্যাকার সরাসরি সংযোগ করে। রিস্টার্টের পরে কার্যকর হয়।",
+  "Cloudflare relay ({colo})": "Cloudflare রিলে ({colo})",
+  "Through a proxy": "একটি প্রক্সির মাধ্যমে",
+  "IP Geolocation by DB-IP": "DB-IP দ্বারা IP অবস্থান নির্ণয়",
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "সার্ভারের দেশ: DB-IP (db-ip.com) দ্বারা IP অবস্থান নির্ণয়, CC BY 4.0 লাইসেন্সে। পতাকা flag-icons থেকে।"
 }

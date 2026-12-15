@@ -128,6 +128,17 @@ pub struct ProbeInfo {
     /// file is decoded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_encoding: Option<String>,
+    /// The address that answered: the file server's, or the proxy's when one carried the request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_ip: Option<std::net::IpAddr>,
+    /// `true` when a configured proxy or the relay carried the request, so `server_ip` is not
+    /// the file server's.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub via_proxy: bool,
+    /// Through the Cloudflare Worker relay: the Cloudflare data centre that fetched the file
+    /// (its `x-relay-colo` header, an airport code such as "FRA").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay_colo: Option<String>,
 }
 
 /// Successful completion.
