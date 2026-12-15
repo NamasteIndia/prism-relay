@@ -1673,17 +1673,26 @@ impl Core {
                 // Some file hosts (upfilesgo.com) answer the browser's own request, replayed with
                 // its cookies, headers and redirect target, with a web page, but send the file for
                 // the plain link, as when it is pasted into Add URL. Try that before giving up.
+                // The address the browser was redirected to comes first: it is the one in the
+                // browser's download list, the one people copy and paste (a signed link such as
+                // s26.upfiles.download/…?md5=…&expires=…); then the link on the page.
                 if let Some(Err(f)) = &probed
                     && f.browser_only
                 {
-                    let plain = as_pasted(&n, s("url"));
-                    if plain != n {
+                    let mut tried: Vec<NewItem> = vec![n.clone()];
+                    for linked in [s("finalUrl"), s("url")] {
+                        let plain = as_pasted(&n, linked);
+                        if tried.contains(&plain) {
+                            continue;
+                        }
                         let retried = self.try_link(&plain, &settings).await;
                         if let Some(Ok(_)) = &retried {
                             tracing::info!("the plain link works: downloading it as if pasted");
                             n = plain;
                             probed = retried;
+                            break;
                         }
+                        tried.push(plain);
                     }
                 }
                 if let Some(Err(f)) = &probed
