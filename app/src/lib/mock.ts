@@ -139,6 +139,16 @@ seeds.forEach(([fileName, url, size, status, frac, category, extra], idx) => {
   };
 });
 
+// Where the demo's files come from: the server flag in a download's details.
+const SERVERS: Record<string, DownloadItem["server"]> = {
+  demo0: { ip: "185.125.190.40", country: "GB", host: "releases.ubuntu.com" },
+  demo1: { ip: "82.94.213.5", country: "NL", host: "download.blender.org" },
+  demo4: { ip: "104.20.22.46", country: "US", host: "nodejs.org" },
+  demo5: { ip: "104.16.12.34", viaProxy: true, relayColo: "BOM", host: "cdn.example.com" },
+  demo6: { ip: "49.44.79.12", country: "IN", host: "data.example.org" },
+}
+for (const [id, server] of Object.entries(SERVERS)) if (items[id]) items[id].server = server;
+
 /** Abstract "video frame" thumbnails as SVG data URIs (no network in the demo). */
 function demoThumb(a: string, b: string, c: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="r" cx=".65" cy=".35" r=".5"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="160" height="90" fill="url(#g)"/><rect width="160" height="90" fill="url(#r)"/><path d="M0 70 Q40 55 80 66 T160 60 V90 H0Z" fill="#000" fill-opacity=".35"/></svg>`;
