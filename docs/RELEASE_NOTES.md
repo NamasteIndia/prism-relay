@@ -1,7 +1,16 @@
-# Prism 1.3.5 — One beam. Many rays.
+# Prism 1.3.6 — One beam. Many rays.
 
 A fast, open-source download manager for Windows, Linux and macOS, with browser integration
 and video downloads.
+
+## What's new in 1.3.6
+
+### Fixes
+
+* **Downloads from file hosts like upfilesgo.com stay in Prism.** Some hosts answer the
+  browser's own request, repeated by Prism, with a web page instead of the file, and Prism
+  left the download to the browser ("Downloading in the browser"). Prism now first tries the
+  link as if it were pasted into *Add URL*, and keeps the download when that works.
 
 ## What's new in 1.3.5
 
