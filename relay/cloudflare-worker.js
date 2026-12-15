@@ -33,13 +33,25 @@ const FORWARD_RES = [
 
 export default {
   async fetch(req, env) {
+    try {
+      return await handle(req, env);
+    } catch (e) {
+      // Say what went wrong instead of Cloudflare's bare "Error 1101".
+      return text(500, `worker error: ${e && e.stack ? e.stack : e}`, { "x-relay-error": "exception" });
+    }
+  },
+};
+
+async function handle(req, env) {
+  {
     if (req.method !== "GET" && req.method !== "HEAD") {
       return text(405, "method not allowed", { allow: "GET, HEAD" });
     }
 
     const u = new URL(req.url);
     const key = u.searchParams.get("key") ?? req.headers.get("x-proxy-key") ?? "";
-    if (!env.KEY || !safeEqual(key, env.KEY)) return text(403, "forbidden", { "x-relay-error": "key" });
+    const expected = await secret(env.KEY);
+    if (!expected || !safeEqual(key, expected)) return text(403, "forbidden", { "x-relay-error": "key" });
 
     if ((req.headers.get("upgrade") ?? "").toLowerCase() === "websocket") {
       if (!u.pathname.endsWith("/tcp")) return text(404, "not found");
@@ -92,8 +104,8 @@ export default {
 
     // Streamed straight through: nothing is buffered, so the file's size doesn't matter.
     return new Response(req.method === "HEAD" ? null : up.body, { status: up.status, headers: out });
-  },
-};
+  }
+}
 
 /** One TCP connection carried over a WebSocket. */
 function tunnel(u) {
@@ -148,6 +160,12 @@ function tunnel(u) {
     safeClose(server, 1000, "closed");
   })();
   return new Response(null, { status: 101, webSocket: client });
+}
+
+/** A plain secret or text variable is a string; a Secrets Store binding has an async get(). */
+async function secret(v) {
+  if (v && typeof v === "object" && typeof v.get === "function") v = await v.get();
+  return v == null ? "" : String(v).trim();
 }
 
 function safeClose(ws, code, reason) {
