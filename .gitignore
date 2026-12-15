@@ -19,3 +19,4 @@ Thumbs.db
 
 # Server country database, fetched at build time (scripts/fetch-geo.mjs)
 /packaging/geo/*.mmdb
+/_site/

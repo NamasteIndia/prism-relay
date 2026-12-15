@@ -1,39 +1,48 @@
 <p align="center">
-  <img src="assets/brand/png/app-icon-256.png" width="120" alt="Prism">
+  <img src="assets/brand/png/app-icon-256.png" width="120" alt="Prism Relay">
 </p>
 
-<h1 align="center">Prism</h1>
+<h1 align="center">Prism Relay</h1>
 
 <p align="center">
-  <b>One beam. Many rays.</b><br>
-  The fast, beautiful, open-source download manager for Windows, macOS and Linux.
+  <b>One beam. Many rays. Any route.</b><br>
+  The fast, open-source download manager, with your own Cloudflare relay built in.<br>
+  <sub>An edition of <a href="https://github.com/FortoGraphy/prism-download-manager">Prism</a> by Jan Sechovec.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FortoGraphy/prism-download-manager/releases/latest"><img alt="Latest release" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fprismdl.site%2Frelease.json&style=flat-square&cacheSeconds=300"></a>
-  <a href="https://github.com/FortoGraphy/prism-download-manager/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fprismdl.site%2Fdownloads.json&style=flat-square&cacheSeconds=300"></a>
-  <a href="https://github.com/FortoGraphy/prism-download-manager/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fprismdl.site%2Ftests.json&style=flat-square&cacheSeconds=300"></a>
-  <a href="https://chromewebstore.google.com/detail/prism-download-manager/mmcdeiglkbfbicdjboocmhehodogilfl"><img alt="Chrome Web Store" src="https://img.shields.io/chrome-web-store/v/mmcdeiglkbfbicdjboocmhehodogilfl?style=flat-square&label=Chrome%20Web%20Store&color=4285f4"></a>
+  <a href="https://github.com/NamasteIndia/prism-download-manager/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NamasteIndia/prism-download-manager?style=flat-square&label=release&color=6461f2"></a>
+  <a href="https://github.com/NamasteIndia/prism-download-manager/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NamasteIndia/prism-download-manager/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ecc71?style=flat-square"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-555?style=flat-square">
+  <img alt="Platforms" src="https://img.shields.io/badge/Windows%20·%20Linux-555?style=flat-square">
+  <a href="https://github.com/FortoGraphy/prism-download-manager"><img alt="Based on Prism" src="https://img.shields.io/badge/based%20on-Prism%20by%20Jan%20Sechovec-8a5cf6?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FortoGraphy/prism-download-manager/releases/latest"><b>⬇&nbsp;Download</b></a> ·
-  <a href="https://prismdl.site/"><b>Website</b></a> ·
-  <a href="https://prismdl.site/demo/"><b>🖱&nbsp;Try&nbsp;the&nbsp;live&nbsp;demo</b></a> ·
-  <a href="https://youtu.be/IkZu0XN2lLQ"><b>▶&nbsp;Watch&nbsp;the&nbsp;film</b></a> ·
+  <a href="https://github.com/NamasteIndia/prism-download-manager/releases/latest"><b>⬇&nbsp;Download</b></a> ·
+  <a href="https://namasteindia.github.io/prism-download-manager/"><b>Website</b></a> ·
+  <a href="relay/README.md"><b>☁&nbsp;Set&nbsp;up&nbsp;the&nbsp;relay</b></a> ·
   <a href="docs/guide/installation.md">Install&nbsp;guide</a> ·
   <a href="docs/guide/browser-extension.md">Browser&nbsp;extension</a> ·
-  <a href="docs/guide/agents-and-command-line.md">AI&nbsp;agents&nbsp;&amp;&nbsp;CLI</a> ·
-  <a href="https://ko-fi.com/prismdownloadmanager"><b>☕&nbsp;Buy&nbsp;me&nbsp;a&nbsp;beam</b></a>
+  <a href="#-credits">Credits</a>
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/IkZu0XN2lLQ">
-    <img src="docs/media/teaser.gif" width="860" alt="Prism in motion: one beam splits into many connections">
-  </a>
+  <img src="docs/media/teaser.gif" width="860" alt="Prism in motion: one beam splits into many connections">
 </p>
+
+## 🌈 What Prism Relay adds
+
+Prism Relay is everything Prism is, plus:
+
+| | |
+|---|---|
+| ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow ([relay guide](relay/README.md)). |
+| 🧲 **Torrents through the relay (experimental)** | Peer connections and HTTP trackers can go through the same Worker. **For testing only: unstable, and likely against Cloudflare's terms** ([read this first](#disclaimer)). |
+| 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism replays it, Prism tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
+| 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
+| 🔄 **Updates from this edition** | The app updates itself from this repository's signed releases. |
+| ✨ **More glass, more motion** | A deeper liquid-glass layer and gentle animations, which step back when you turn off transparency or motion. |
 
 ---
 
@@ -65,20 +74,20 @@ Free, open source, no ads, no accounts, no telemetry.
 
 ## ⬇ Download
 
-Grab the file for your system from the **[latest release](https://github.com/FortoGraphy/prism-download-manager/releases/latest)**:
+Grab the file for your system from the **[latest release](https://github.com/NamasteIndia/prism-download-manager/releases/latest)**:
 
 | System | File |
 |---|---|
 | **Windows** 10 / 11 | `Prism_<version>_x64-setup.exe` — recommended, no admin rights needed<br>`…_x64_en-US.msi` for all users · `…-windows-x64-portable.zip` for USB sticks |
-| **macOS** 11+ Apple Silicon | `Prism_<version>_aarch64.dmg` |
-| **macOS** 11+ Intel | `Prism_<version>_x64.dmg` |
 | **Ubuntu / Debian / Mint** | `Prism_<version>_amd64.deb` |
 | **Fedora / openSUSE** | `Prism-<version>-1.x86_64.rpm` |
 | **Any Linux** | `Prism_<version>_amd64.AppImage` |
 
-> **First start:** the installers are not code-signed (certificates cost money).
-> Windows: *More info → Run anyway*. macOS: run `xattr -dr com.apple.quarantine /Applications/Prism.app`
-> once (or *System Settings → Privacy & Security → Open Anyway*).
+The files keep Prism's names, so an installed Prism updates in place and keeps your downloads and
+settings. macOS builds are paused for now ([how to build one yourself](docs/BUILD_MACOS.md)).
+
+> **First start:** the installers are not code-signed yet.
+> Windows: *More info → Run anyway*.
 > Step-by-step for every system: **[Installation guide](docs/guide/installation.md)**.
 
 ## 🌐 Browser extension (1 minute)
@@ -157,7 +166,8 @@ crates/prism-native-host  browser ↔ app bridge (native messaging) and browser 
 crates/prism-testserver   configurable HTTP server for tests and benchmarks
 app/                      React UI + Tauri 2 shell
 extension/                MV3 extension (Chromium + Firefox)
-site/                     prismdl.site
+pages/                    Prism Relay website (GitHub Pages, no domain needed)
+site/                     the original Prism website (prismdl.site)
 ```
 
 ## ❓ FAQ
@@ -204,17 +214,50 @@ your browser for full integration.
 
 ## 🤝 Contributing
 
-Bug reports, ideas and pull requests are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-If Prism saves you time, **a ⭐ on this repo helps more people find it.**
+Issues and pull requests for the relay, the torrent tunnel, the retries and the server flags are
+welcome here. Ideas and fixes for the rest of Prism help most people in the
+[original project](https://github.com/FortoGraphy/prism-download-manager), and a ⭐ there helps more people find it.
 
-<a href="https://star-history.com/#FortoGraphy/prism-download-manager&Date">
-  <img src="https://api.star-history.com/svg?repos=FortoGraphy/prism-download-manager&type=Date" width="600" alt="Star history">
-</a>
+<a id="disclaimer"></a>
+
+## ⚠️ Disclaimer
+
+- **Torrents through Cloudflare are an experiment, for testing only.** The tunnel is not stable:
+  connections drop, the free plan's limits stop it, and speeds vary. Carrying BitTorrent traffic
+  through Cloudflare is very likely against
+  [Cloudflare's terms of service](https://www.cloudflare.com/terms/) and
+  [acceptable use policy](https://www.cloudflare.com/service-specific-terms-application-services/),
+  and Cloudflare may suspend or close the account that runs the Worker. It is off unless you turn
+  it on in both Prism and the Worker. Don't rely on it, and don't use it on an account you need.
+- **The download relay** runs in your own Cloudflare account, under Cloudflare's terms and your
+  plan's limits. Heavy use may be throttled or stopped. Whether a site allows downloads through a
+  relay is up to that site.
+- **You are responsible for what you download** and for following the law, the sites' terms and
+  Cloudflare's terms. Don't use Prism Relay for content you have no right to download or share.
+- Prism Relay comes **as is, with no warranty** (see the [MIT License](LICENSE)). It is not
+  affiliated with or endorsed by Cloudflare, or by the original Prism project.
+
+## 🙏 Credits
+
+- **[Prism](https://github.com/FortoGraphy/prism-download-manager)** was created by **Jan Sechovec** ([@FortoGraphy](https://github.com/FortoGraphy))
+  with the Prism contributors. The engine, the interface, the browser extension, the design and
+  almost everything you see are their work; Prism Relay builds on it under the MIT License.
+  If you enjoy it, [support the original author](https://ko-fi.com/prismdownloadmanager).
+- **Prism Relay** additions by [NamasteIndia](https://github.com/NamasteIndia/prism-download-manager).
+- **Server countries:** [IP Geolocation by DB-IP](https://db-ip.com) (IP to Country Lite,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), read with
+  [maxminddb](https://github.com/oschwald/maxminddb-rust).
+- **Flags:** [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+- **Relay:** runs on [Cloudflare Workers](https://workers.cloudflare.com) in your own account.
+- Video, merging and torrents: [yt-dlp](https://github.com/yt-dlp/yt-dlp),
+  [FFmpeg](https://ffmpeg.org) and [librqbit](https://github.com/ikatson/rqbit). The full list is
+  in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## 📄 License
 
-[MIT](LICENSE) for Prism's own code. Bundled and downloaded components keep their own licenses —
+[MIT](LICENSE) for Prism's and Prism Relay's own code; the copyright notice of the original
+authors stays in it. Bundled and downloaded components keep their own licenses —
 see [THIRD_PARTY.md](THIRD_PARTY.md).
 
-<sub>Prism is an independent project. It is not affiliated with, endorsed by or derived from
+<sub>Prism and Prism Relay are independent projects. It is not affiliated with, endorsed by or derived from
 Internet Download Manager or Tonec Inc.; all names are trademarks of their respective owners.</sub>

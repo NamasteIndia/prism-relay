@@ -1,10 +1,18 @@
-# Prism 1.3.8 — One beam. Many rays.
+# Prism Relay 1.3.8 — One beam. Many rays. Any route.
 
-A fast, open-source download manager for Windows, Linux and macOS, with browser integration
+A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
 
 ## What's new in 1.3.8
 
+- **Prism Relay.** This edition now has its own name, in the window title, the tray and Settings ›
+  About, which also credits Prism's creator, Jan Sechovec, with a link to the original project. The
+  installers keep Prism's file names, so an installed Prism updates in place and keeps your
+  downloads and settings.
+- **A website** with a liquid-glass design at
+  [namasteindia.github.io/prism-download-manager](https://namasteindia.github.io/prism-download-manager/).
+- **Torrents through the relay are now marked experimental, for testing only.** They are not stable
+  and are very likely against Cloudflare's terms; see the disclaimer in the README.
 - **Where your file comes from.** A download's details now show its server: the country's flag and
   name, and the address that answered. Through the Cloudflare relay they show the Cloudflare data
   centre that fetched the file; through a proxy, that a proxy carried it. The country is looked up

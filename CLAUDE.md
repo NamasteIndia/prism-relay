@@ -15,6 +15,13 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   The database is not committed: `node scripts/fetch-geo.mjs` puts it in `packaging/geo/` before
   every build (both workflows do this). DB-IP's CC BY 4.0 licence needs the "IP Geolocation by
   DB-IP" credit, shown in the flag's tooltip and in Settings › About.
+- Name: this edition is **Prism Relay** (window title, tray, About, README, website). `productName`,
+  the identifier and the installer file names stay "Prism" so installed copies update in place.
+  Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
+- Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
+  https://namasteindia.github.io/prism-download-manager/). `site/` is upstream's site, not deployed.
+- Torrents through the relay are experimental and likely against Cloudflare's terms: keep the
+  disclaimer (README, `relay/README.md`, website) wherever that feature is described.
 - `release.yml` publishes without signing secrets and Authenticode-signs Windows builds when
   `WINDOWS_CERTIFICATE` is set (`scripts/sign-windows.ps1`).
 

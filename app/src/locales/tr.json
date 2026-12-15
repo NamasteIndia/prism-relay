@@ -1340,5 +1340,6 @@
   "Cloudflare relay ({colo})": "Cloudflare aktarıcısı ({colo})",
   "Through a proxy": "Bir proxy üzerinden",
   "IP Geolocation by DB-IP": "DB-IP ile IP konum belirleme",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Sunucu ülkeleri: DB-IP (db-ip.com) ile IP konum belirleme, CC BY 4.0 lisansıyla. Bayraklar flag-icons'tan."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Sunucu ülkeleri: DB-IP (db-ip.com) ile IP konum belirleme, CC BY 4.0 lisansıyla. Bayraklar flag-icons'tan.",
+  "Based on Prism by Jan Sechovec": "Jan Sechovec'in Prism'ine dayanır"
 }

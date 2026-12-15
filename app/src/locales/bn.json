@@ -1340,5 +1340,6 @@
   "Cloudflare relay ({colo})": "Cloudflare রিলে ({colo})",
   "Through a proxy": "একটি প্রক্সির মাধ্যমে",
   "IP Geolocation by DB-IP": "DB-IP দ্বারা IP অবস্থান নির্ণয়",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "সার্ভারের দেশ: DB-IP (db-ip.com) দ্বারা IP অবস্থান নির্ণয়, CC BY 4.0 লাইসেন্সে। পতাকা flag-icons থেকে।"
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "সার্ভারের দেশ: DB-IP (db-ip.com) দ্বারা IP অবস্থান নির্ণয়, CC BY 4.0 লাইসেন্সে। পতাকা flag-icons থেকে।",
+  "Based on Prism by Jan Sechovec": "Jan Sechovec-এর তৈরি Prism-এর উপর ভিত্তি করে"
 }

@@ -1316,5 +1316,6 @@
   "Cloudflare relay ({colo})": "Relai Cloudflare ({colo})",
   "Through a proxy": "Melalui proxy",
   "IP Geolocation by DB-IP": "Geolokasi IP oleh DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Negara server: geolokasi IP oleh DB-IP (db-ip.com), di bawah CC BY 4.0. Bendera dari flag-icons."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Negara server: geolokasi IP oleh DB-IP (db-ip.com), di bawah CC BY 4.0. Bendera dari flag-icons.",
+  "Based on Prism by Jan Sechovec": "Berdasarkan Prism karya Jan Sechovec"
 }

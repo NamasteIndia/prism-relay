@@ -1316,5 +1316,6 @@
   "Cloudflare relay ({colo})": "Cloudflare 中继 ({colo})",
   "Through a proxy": "通过代理",
   "IP Geolocation by DB-IP": "IP 地理位置由 DB-IP 提供",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "服务器所在国家/地区：IP 地理位置由 DB-IP (db-ip.com) 提供，采用 CC BY 4.0 许可。国旗来自 flag-icons。"
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "服务器所在国家/地区：IP 地理位置由 DB-IP (db-ip.com) 提供，采用 CC BY 4.0 许可。国旗来自 flag-icons。",
+  "Based on Prism by Jan Sechovec": "基于 Jan Sechovec 开发的 Prism"
 }

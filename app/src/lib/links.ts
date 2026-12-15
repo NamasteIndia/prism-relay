@@ -5,6 +5,9 @@ import { inTauri } from "./api";
 /** Prism on GitHub. */
 export const REPO_URL = "https://github.com/NamasteIndia/prism-download-manager";
 
+/** The original Prism, by Jan Sechovec, that Prism Relay builds on. */
+export const UPSTREAM_URL = "https://github.com/FortoGraphy/prism-download-manager";
+
 export async function openUrl(url: string) {
   if (inTauri) {
     const opener = await import("@tauri-apps/plugin-opener");

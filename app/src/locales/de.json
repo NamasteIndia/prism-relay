@@ -1340,5 +1340,6 @@
   "Cloudflare relay ({colo})": "Cloudflare-Relay ({colo})",
   "Through a proxy": "Über einen Proxy",
   "IP Geolocation by DB-IP": "IP-Geolokalisierung von DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Länder der Server: IP-Geolokalisierung von DB-IP (db-ip.com), unter CC BY 4.0. Flaggen von flag-icons."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Länder der Server: IP-Geolokalisierung von DB-IP (db-ip.com), unter CC BY 4.0. Flaggen von flag-icons.",
+  "Based on Prism by Jan Sechovec": "Basiert auf Prism von Jan Sechovec"
 }

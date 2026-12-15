@@ -1316,5 +1316,6 @@
   "Cloudflare relay ({colo})": "Chuyển tiếp Cloudflare ({colo})",
   "Through a proxy": "Qua proxy",
   "IP Geolocation by DB-IP": "Định vị IP bởi DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Quốc gia của máy chủ: định vị IP bởi DB-IP (db-ip.com), theo giấy phép CC BY 4.0. Cờ từ flag-icons."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Quốc gia của máy chủ: định vị IP bởi DB-IP (db-ip.com), theo giấy phép CC BY 4.0. Cờ từ flag-icons.",
+  "Based on Prism by Jan Sechovec": "Dựa trên Prism của Jan Sechovec"
 }

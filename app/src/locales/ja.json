@@ -1316,5 +1316,6 @@
   "Cloudflare relay ({colo})": "Cloudflare リレー ({colo})",
   "Through a proxy": "プロキシ経由",
   "IP Geolocation by DB-IP": "IP 位置情報: DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "サーバーの国: DB-IP (db-ip.com) による IP 位置情報、CC BY 4.0 ライセンス。国旗は flag-icons より。"
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "サーバーの国: DB-IP (db-ip.com) による IP 位置情報、CC BY 4.0 ライセンス。国旗は flag-icons より。",
+  "Based on Prism by Jan Sechovec": "Jan Sechovec 作の Prism をもとにしています"
 }

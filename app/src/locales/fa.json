@@ -1340,5 +1340,6 @@
   "Cloudflare relay ({colo})": "رله Cloudflare ({colo})",
   "Through a proxy": "از طریق پراکسی",
   "IP Geolocation by DB-IP": "مکان‌یابی IP توسط DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "کشور سرورها: مکان‌یابی IP توسط DB-IP ‏(db-ip.com)، تحت مجوز CC BY 4.0. پرچم‌ها از flag-icons."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "کشور سرورها: مکان‌یابی IP توسط DB-IP ‏(db-ip.com)، تحت مجوز CC BY 4.0. پرچم‌ها از flag-icons.",
+  "Based on Prism by Jan Sechovec": "بر پایه Prism ساخته Jan Sechovec"
 }

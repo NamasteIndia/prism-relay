@@ -23,7 +23,10 @@
  *   ALLOWED_HOSTS  (text, optional)    comma list, e.g. "github.com,.githubusercontent.com";
  *                                      a leading dot allows all subdomains. Empty = any host.
  *                                      (Downloads only; torrent peers can be anywhere.)
- *   TCP_TUNNEL     (text, optional)    "on" lets torrents through (beta).
+ *   TCP_TUNNEL     (text, optional)    "on" lets torrents through (experimental).
+ *
+ * The torrent tunnel is for testing only: it is not stable, and carrying BitTorrent traffic through
+ * Cloudflare is very likely against Cloudflare's terms; they may suspend the account that runs it.
  */
 
 import { connect } from "cloudflare:sockets";

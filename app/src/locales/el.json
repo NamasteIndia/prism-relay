@@ -1340,5 +1340,6 @@
   "Cloudflare relay ({colo})": "Αναμεταδότης Cloudflare ({colo})",
   "Through a proxy": "Μέσω διακομιστή μεσολάβησης",
   "IP Geolocation by DB-IP": "Γεωεντοπισμός IP από το DB-IP",
-  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Χώρες διακομιστών: γεωεντοπισμός IP από το DB-IP (db-ip.com), με άδεια CC BY 4.0. Σημαίες από το flag-icons."
+  "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Χώρες διακομιστών: γεωεντοπισμός IP από το DB-IP (db-ip.com), με άδεια CC BY 4.0. Σημαίες από το flag-icons.",
+  "Based on Prism by Jan Sechovec": "Βασίζεται στο Prism του Jan Sechovec"
 }

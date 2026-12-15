@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism Relay — the download manager with your own Cloudflare relay</title>
+  <meta name="description" content="Prism Relay: a fast, open-source multi-connection download manager for Windows and Linux, with your own Cloudflare relay built in. An edition of Prism by Jan Sechovec.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b14">
+  <meta property="og:title" content="Prism Relay">
+  <meta property="og:description" content="One beam. Many rays. Any route. A fast, open-source download manager with your own Cloudflare relay.">
+  <meta property="og:image" content="assets/app-icon-256.png">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/app-icon-256.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="nav glass">
+    <a class="brand" href="./"><img src="assets/app-icon.svg" alt="" width="28" height="28"> Prism Relay</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#relay">Relay</a>
+      <a href="#screens">Screenshots</a>
+      <a href="#credits">Credits</a>
+      <a class="gh" href="https://github.com/NamasteIndia/prism-download-manager">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="prism-art" aria-hidden="true">
+        <div class="beam"></div>
+        <img src="assets/app-icon.svg" alt="" width="148" height="148">
+        <div class="rays"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <h1>Prism <span class="spectrum">Relay</span></h1>
+      <p class="tag">One beam. Many rays. <b>Any route.</b></p>
+      <p class="lede">The fast, open-source download manager — up to 32 connections per file, resume after anything, videos, torrents and browser integration — with your own Cloudflare relay built in.</p>
+      <div class="cta">
+        <a class="btn primary" id="dl-main" href="https://github.com/NamasteIndia/prism-download-manager/releases/latest">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+          <span id="dl-label">Download for Windows</span>
+        </a>
+        <a class="btn" href="https://github.com/NamasteIndia/prism-download-manager/releases/latest">All downloads</a>
+      </div>
+      <p class="meta"><span id="version">Latest release</span> · Windows 10/11 · Linux · Free and open source (MIT)</p>
+      <p class="credit-line">An edition of <a href="https://github.com/FortoGraphy/prism-download-manager">Prism</a> by Jan Sechovec.</p>
+    </section>
+
+    <section id="features" class="reveal">
+      <h2>What Prism Relay adds</h2>
+      <p class="sub">Everything Prism does, plus a few things of its own.</p>
+      <div class="grid">
+        <article class="card glass"><div class="ico">☁️</div><h3>Your own relay</h3><p>Send every download through a free Cloudflare Worker you own — around slow routes, blocked hosts and throttled connections. Segments and resume keep working.</p></article>
+        <article class="card glass"><div class="ico">🛟</div><h3>Fewer "browser only" downloads</h3><p>When a site refuses a captured download, Prism tries every sensible form of the request before giving it back to the browser.</p></article>
+        <article class="card glass"><div class="ico">🏳️</div><h3>Where your file comes from</h3><p>Every download shows its server's flag, country and address — looked up on your computer, never sent anywhere.</p></article>
+        <article class="card glass"><div class="ico">🔄</div><h3>Signed updates</h3><p>The app updates itself from this edition's signed releases on GitHub.</p></article>
+        <article class="card glass"><div class="ico">✨</div><h3>More glass, more motion</h3><p>A deeper liquid-glass layer and gentle animations that step back when you turn off transparency or motion.</p></article>
+        <article class="card glass warn-card"><div class="ico">🧪</div><h3>Torrents via relay <em>experimental</em></h3><p>Peer connections can go through the Worker too — for testing only. <a href="#disclaimer">Read the disclaimer.</a></p></article>
+      </div>
+    </section>
+
+    <section id="core" class="reveal">
+      <h2>And everything Prism already is</h2>
+      <ul class="chips">
+        <li>⚡ Up to 32 connections per file</li><li>🔁 Resume after crashes, sleep and pulled cables</li>
+        <li>🌐 Chrome, Edge, Brave, Opera, Vivaldi, Firefox</li><li>🎬 Videos as MP4 or MP3</li>
+        <li>🧲 HTTP, FTP, HLS, DASH, BitTorrent</li><li>🗂 Queues, scheduler, site grabber</li>
+        <li>🤖 Hugging Face models</li><li>🦾 MCP server and command line</li>
+        <li>🌍 17 languages</li><li>🎨 Dark and light, six accents</li>
+      </ul>
+    </section>
+
+    <section id="relay" class="reveal">
+      <h2>How the relay works</h2>
+      <p class="sub">Your file, split into rays, carried by your own Worker.</p>
+      <div class="flow glass">
+        <div class="node"><span>🖥️</span><b>Prism Relay</b><small>8–32 segments</small></div>
+        <div class="wire"><i></i><i></i><i></i></div>
+        <div class="node cf"><span>☁️</span><b>Your Worker</b><small>Cloudflare edge</small></div>
+        <div class="wire"><i></i><i></i><i></i></div>
+        <div class="node"><span>🗄️</span><b>File host</b><small>any HTTP(S) link</small></div>
+      </div>
+      <ol class="steps">
+        <li><b>Create a Worker</b> in your free Cloudflare account and paste <a href="https://github.com/NamasteIndia/prism-download-manager/blob/main/relay/cloudflare-worker.js">the relay code</a>.</li>
+        <li><b>Add a secret</b> named <code>KEY</code> with a long random value, then deploy.</li>
+        <li><b>In Prism Relay</b>, open Settings › Proxy › Cloudflare Worker relay and enter the Worker's address and key.</li>
+      </ol>
+      <p class="center"><a class="btn" href="https://github.com/NamasteIndia/prism-download-manager/blob/main/relay/README.md">Full relay guide</a></p>
+    </section>
+
+    <section id="screens" class="reveal">
+      <h2>A calm, liquid-glass interface</h2>
+      <div class="shots">
+        <figure class="glass"><img loading="lazy" src="assets/screens/details-window.png" alt="Download details with live connections and speed graph"><figcaption>Live connections, file map and speed</figcaption></figure>
+        <figure class="glass"><img loading="lazy" src="assets/screens/download-file-dialog.png" alt="Download file dialog"><figcaption>Click a link, choose where</figcaption></figure>
+        <figure class="glass"><img loading="lazy" src="assets/screens/video-dialog.png" alt="Video dialog: MP4 or MP3"><figcaption>Videos as MP4 or MP3</figcaption></figure>
+        <figure class="glass"><img loading="lazy" src="assets/screens/scheduler.png" alt="Queues and scheduler"><figcaption>Queues and scheduler</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="disclaimer" class="reveal">
+      <div class="notice glass">
+        <h2>⚠️ Disclaimer</h2>
+        <p><b>Torrents through Cloudflare are an experiment, for testing only.</b> The tunnel is not stable — connections drop, the free plan's limits stop it, and speeds vary. Carrying BitTorrent traffic through Cloudflare is very likely against <a href="https://www.cloudflare.com/terms/">Cloudflare's terms of service</a> and acceptable use policy, and Cloudflare may suspend or close the account that runs the Worker. It is off unless you turn it on in both the app and the Worker. Don't rely on it, and don't use it on an account you need.</p>
+        <p>The download relay runs in <b>your own</b> Cloudflare account, under Cloudflare's terms and your plan's limits. <b>You are responsible for what you download</b> and for following the law, the sites' terms and Cloudflare's terms. Prism Relay comes as is, with no warranty, and is not affiliated with or endorsed by Cloudflare or the original Prism project.</p>
+      </div>
+    </section>
+
+    <section id="credits" class="reveal">
+      <h2>Credits</h2>
+      <div class="grid credits">
+        <article class="card glass hero-credit">
+          <h3>Prism, by Jan Sechovec</h3>
+          <p>Prism Relay is built on <a href="https://github.com/FortoGraphy/prism-download-manager">Prism</a>, created by <b>Jan Sechovec</b> (<a href="https://github.com/FortoGraphy">@FortoGraphy</a>) and the Prism contributors. The engine, interface, browser extension and design are their work, used under the MIT License.</p>
+          <p class="links"><a class="btn small" href="https://github.com/FortoGraphy/prism-download-manager">⭐ Star the original</a> <a class="btn small" href="https://ko-fi.com/prismdownloadmanager">☕ Support the author</a></p>
+        </article>
+        <article class="card glass">
+          <h3>Also thanks to</h3>
+          <ul class="plain">
+            <li><a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0)</li>
+            <li><a href="https://github.com/lipis/flag-icons">flag-icons</a> (MIT)</li>
+            <li><a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>, <a href="https://ffmpeg.org">FFmpeg</a>, <a href="https://github.com/ikatson/rqbit">librqbit</a></li>
+            <li><a href="https://tauri.app">Tauri</a> and the Rust community</li>
+            <li>Relay additions by <a href="https://github.com/NamasteIndia">NamasteIndia</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Prism Relay · MIT License · <a href="https://github.com/NamasteIndia/prism-download-manager">Source on GitHub</a> · <a href="https://github.com/NamasteIndia/prism-download-manager/blob/main/THIRD_PARTY.md">Third-party licenses</a></p>
+    <p class="fine">Not affiliated with Cloudflare, Internet Download Manager or Tonec Inc. All names are trademarks of their respective owners.</p>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>

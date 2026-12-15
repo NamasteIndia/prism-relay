@@ -33,9 +33,15 @@ What goes through the Worker:
 
 The proxy set above it in Settings still applies to Prism's connection to the Worker.
 
-## Torrents (beta)
+## Torrents (experimental, for testing only)
 
-Prism can also send torrent traffic through the Worker:
+> **Warning.** The torrent tunnel is an experiment. It is not stable (connections drop, and the free
+> plan's CPU and connection limits stop it), and carrying BitTorrent traffic through Cloudflare is
+> very likely against Cloudflare's terms of service and acceptable use policy: Cloudflare may
+> suspend or close the account that runs the Worker. Use it only to test, on an account you can
+> lose, and only for content you have the right to share. You are responsible for how you use it.
+
+If you still want to try it, Prism can send torrent traffic through the Worker:
 
 1. In the Worker's **Settings → Variables and Secrets**, add a text variable `TCP_TUNNEL`
    with the value `on`, then deploy again.
