@@ -24,9 +24,8 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 
 - [x] **macOS builds.** GitHub never gives this fork's jobs a `macos-15` runner, so macOS is out of
       the matrices in `ci.yml` and `release.yml` (comments there say how to bring it back).
-- [ ] **Release page text.** Right after publishing, the v1.3.5 page showed only "Full Changelog"
-      until the workflow finished. Check that the notes appear on the next release; if they
-      don't, set them with `gh release edit --notes-file release-body.md` in the publish job.
+- [x] **Release page text.** The workflow fills in the notes once the build finishes (checked on
+      v1.3.5 and v1.3.6); right after publishing, the page shows only "Full Changelog".
 - [ ] **Windows code signing.** The installers are not Authenticode-signed (SmartScreen warns).
       Waiting on the owner to get a certificate and add `WINDOWS_CERTIFICATE` and
       `WINDOWS_CERTIFICATE_PASSWORD`.
