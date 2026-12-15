@@ -1,7 +1,7 @@
 name: Website (GitHub Pages)
 
 # The Prism Relay website, served by GitHub Pages at
-# https://<owner>.github.io/prism-download-manager/ — no domain needed.
+# https://<owner>.github.io/prism-relay/ — no domain needed.
 # One-time setup: Settings › Pages › Build and deployment › Source: "GitHub Actions".
 # (site/ is the original Prism website, kept for reference; pages/ is this edition's.)
 

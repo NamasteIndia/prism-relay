@@ -310,3 +310,5 @@ html[data-window="main"][data-maximized] { --win-radius: 0px; }
 /* A download's server in its details: flag, country and address. */
 .server-line { display: inline-flex; align-items: center; gap: 6px; }
 .server-flag { width: 20px; height: 15px; flex: none; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px var(--divider); }
+.badge--server { gap: 5px; font-variant-numeric: tabular-nums; }
+.badge--server .server-flag { width: 16px; height: 12px; }

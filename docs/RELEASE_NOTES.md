@@ -1,7 +1,16 @@
-# Prism Relay 1.3.8 — One beam. Many rays. Any route.
+# Prism Relay 1.3.9 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.9
+
+- **The server flag in the progress window too.** Next to "Downloading" and "Resumable", a small
+  badge shows the flag and country code of the server your file comes from; hover it for the
+  country and address. Through the Cloudflare relay it shows the relay's data centre.
+- **New home: [NamasteIndia/prism-relay](https://github.com/NamasteIndia/prism-relay).** Updates,
+  links and the website ([namasteindia.github.io/prism-relay](https://namasteindia.github.io/prism-relay/))
+  now use the repository's new name.
 
 ## What's new in 1.3.8
 
@@ -10,7 +19,7 @@ and video downloads.
   installers keep Prism's file names, so an installed Prism updates in place and keeps your
   downloads and settings.
 - **A website** with a liquid-glass design at
-  [namasteindia.github.io/prism-download-manager](https://namasteindia.github.io/prism-download-manager/).
+  [namasteindia.github.io/prism-relay](https://namasteindia.github.io/prism-relay/).
 - **Torrents through the relay are now marked experimental, for testing only.** They are not stable
   and are very likely against Cloudflare's terms; see the disclaimer in the README.
 - **Where your file comes from.** A download's details now show its server: the country's flag and
@@ -46,7 +55,7 @@ This build comes from the NamasteIndia fork, and its in-app updates come from th
 
 * **Download through your own Cloudflare Worker.** Settings → *Proxy* → *Cloudflare Worker
   relay* sends every HTTP(S) download through a Worker you control, with all its connections and
-  resume. The Worker code and setup steps are in [`relay/`](https://github.com/NamasteIndia/prism-download-manager/tree/main/relay).
+  resume. The Worker code and setup steps are in [`relay/`](https://github.com/NamasteIndia/prism-relay/tree/main/relay).
   The Worker also has speed checks (`?test=1` and `?test=down`) that show which leg is slow.
 * **Torrents through the Worker (beta).** *Torrents too (beta)* tunnels peer connections through
   the Worker when its `TCP_TUNNEL` variable is `on`.
@@ -54,7 +63,7 @@ This build comes from the NamasteIndia fork, and its in-app updates come from th
   livelier buttons, sidebar, rows, menus and dialogs. *Reduce transparency* and *Reduce motion*
   in Settings → *Appearance* turn the effects off.
 * **Updates from this fork.** Prism now checks
-  [NamasteIndia/prism-download-manager](https://github.com/NamasteIndia/prism-download-manager/releases)
+  [NamasteIndia/prism-relay](https://github.com/NamasteIndia/prism-relay/releases)
   for updates.
 
 ## What's new in 1.3.4

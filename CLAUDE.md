@@ -19,7 +19,7 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   the identifier and the installer file names stay "Prism" so installed copies update in place.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
-  https://namasteindia.github.io/prism-download-manager/). `site/` is upstream's site, not deployed.
+  https://namasteindia.github.io/prism-relay/). `site/` is upstream's site, not deployed.
 - Torrents through the relay are experimental and likely against Cloudflare's terms: keep the
   disclaimer (README, `relay/README.md`, website) wherever that feature is described.
 - `release.yml` publishes without signing secrets and Authenticode-signs Windows builds when

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "../design/icons";
 import { getLocale, t } from "../lib/i18n";
 import type { ServerInfo } from "../lib/types";
 
@@ -47,6 +48,26 @@ export function ServerLine({ server }: { server: ServerInfo }) {
     <span className="server-line" data-tip={server.country && !server.viaProxy ? t("IP Geolocation by DB-IP") : undefined}>
       {server.country && !server.viaProxy && <Flag code={server.country} />}
       <span>{parts.join(" · ") || "—"}</span>
+    </span>
+  );
+}
+
+/** A compact badge for the progress window: flag and country code, or the relay's data centre. */
+export function ServerBadge({ server }: { server: ServerInfo }) {
+  if (server.relayColo) {
+    return (
+      <span className="badge badge--server" data-tip={t("Cloudflare relay ({colo})", { colo: server.relayColo })}>
+        <Icon name="globe" size={12} strokeWidth={2} />
+        {server.relayColo}
+      </span>
+    );
+  }
+  if (!server.country || server.viaProxy) return null;
+  const tip = [countryName(server.country), server.ip].filter(Boolean).join(" · ");
+  return (
+    <span className="badge badge--server" data-tip={`${tip} — ${t("IP Geolocation by DB-IP")}`}>
+      <Flag code={server.country} />
+      {server.country.toUpperCase()}
     </span>
   );
 }

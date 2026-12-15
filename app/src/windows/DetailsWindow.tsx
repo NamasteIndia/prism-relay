@@ -1,3 +1,4 @@
+import { ServerBadge } from "../components/ServerFlag";
 import { useLayoutEffect, useRef, useState } from "react";
 import { RateField, Switch } from "../components/Controls";
 import { IconButton } from "../components/IconButton";
@@ -103,6 +104,7 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
           {status === "downloading" ? <span className="status-dot status-dot--live" /> : <Icon name={sv.icon} size={12} strokeWidth={2} />}
           {sv.label}
         </span>
+        {item.server && <ServerBadge server={item.server} />}
         {item.media?.section && <span className="badge">{t("Part {range}", { range: ltr(formatRange(item.media.section)) })}</span>}
         {item.resumable !== false && (
           <span className="badge badge--success">

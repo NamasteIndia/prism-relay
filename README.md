@@ -11,16 +11,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NamasteIndia/prism-download-manager/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NamasteIndia/prism-download-manager?style=flat-square&label=release&color=6461f2"></a>
-  <a href="https://github.com/NamasteIndia/prism-download-manager/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NamasteIndia/prism-download-manager/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/NamasteIndia/prism-relay/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NamasteIndia/prism-relay?style=flat-square&label=release&color=6461f2"></a>
+  <a href="https://github.com/NamasteIndia/prism-relay/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NamasteIndia/prism-relay/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ecc71?style=flat-square"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/Windows%20·%20Linux-555?style=flat-square">
   <a href="https://github.com/FortoGraphy/prism-download-manager"><img alt="Based on Prism" src="https://img.shields.io/badge/based%20on-Prism%20by%20Jan%20Sechovec-8a5cf6?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/NamasteIndia/prism-download-manager/releases/latest"><b>⬇&nbsp;Download</b></a> ·
-  <a href="https://namasteindia.github.io/prism-download-manager/"><b>Website</b></a> ·
+  <a href="https://github.com/NamasteIndia/prism-relay/releases/latest"><b>⬇&nbsp;Download</b></a> ·
+  <a href="https://namasteindia.github.io/prism-relay/"><b>Website</b></a> ·
   <a href="relay/README.md"><b>☁&nbsp;Set&nbsp;up&nbsp;the&nbsp;relay</b></a> ·
   <a href="docs/guide/installation.md">Install&nbsp;guide</a> ·
   <a href="docs/guide/browser-extension.md">Browser&nbsp;extension</a> ·
@@ -74,7 +74,7 @@ Free, open source, no ads, no accounts, no telemetry.
 
 ## ⬇ Download
 
-Grab the file for your system from the **[latest release](https://github.com/NamasteIndia/prism-download-manager/releases/latest)**:
+Grab the file for your system from the **[latest release](https://github.com/NamasteIndia/prism-relay/releases/latest)**:
 
 | System | File |
 |---|---|
@@ -147,8 +147,8 @@ Deep dive: [ARCHITECTURE.md](ARCHITECTURE.md).
 ## 🛠 Build from source
 
 ```bash
-git clone https://github.com/FortoGraphy/prism-download-manager
-cd prism-download-manager
+git clone https://github.com/NamasteIndia/prism-relay
+cd prism-relay
 npm ci --prefix app && npm ci --prefix extension
 npm run build --prefix extension
 cd app && npm run tauri:build
@@ -243,7 +243,7 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   with the Prism contributors. The engine, the interface, the browser extension, the design and
   almost everything you see are their work; Prism Relay builds on it under the MIT License.
   If you enjoy it, [support the original author](https://ko-fi.com/prismdownloadmanager).
-- **Prism Relay** additions by [NamasteIndia](https://github.com/NamasteIndia/prism-download-manager).
+- **Prism Relay** additions by [NamasteIndia](https://github.com/NamasteIndia/prism-relay).
 - **Server countries:** [IP Geolocation by DB-IP](https://db-ip.com) (IP to Country Lite,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), read with
   [maxminddb](https://github.com/oschwald/maxminddb-rust).

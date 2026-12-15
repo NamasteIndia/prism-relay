@@ -1,7 +1,7 @@
 // Prism Relay site: the latest release's version and the right download for this system.
 (() => {
   document.documentElement.classList.remove("no-js");
-  const REPO = "NamasteIndia/prism-download-manager";
+  const REPO = "NamasteIndia/prism-relay";
 
   // Sections fade in as they scroll into view.
   const io = "IntersectionObserver" in window
