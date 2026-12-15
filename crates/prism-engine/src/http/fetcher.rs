@@ -162,7 +162,17 @@ impl HttpFetcher {
             headers.remove(header::AUTHORIZATION);
             headers.remove(header::COOKIE);
         }
-        let mut rb = client.request(method, url.clone()).headers(headers);
+        // Through the relay when one is set: it fetches the link (following its redirects) and
+        // streams the answer back. NTLM is bound to one connection to the server, so it can't
+        // go through a relay.
+        let relay = self.ctx.relay.as_ref().filter(|r| {
+            self.ctx.method == HttpMethod::Get && !self.ctx.auth.uses_ntlm() && r.covers(url)
+        });
+        let target = relay.map_or_else(|| url.clone(), |r| r.wrap(url));
+        let mut rb = client.request(method, target).headers(headers);
+        if let Some(key) = relay.and_then(|r| r.key()) {
+            rb = rb.header(super::relay::KEY_HEADER, key.clone());
+        }
         if let Some((from, to)) = range {
             let v = match to {
                 Some(to) if to > from => format!("bytes={from}-{}", to - 1),
@@ -348,7 +358,7 @@ impl HttpFetcher {
             let resp = self.send(&url, range, None).await?;
             self.ctx
                 .sources
-                .on_redirected(SourceRef::Primary, resp.url());
+                .on_redirected(SourceRef::Primary, &self.ctx.response_url(&resp));
             let status = resp.status().as_u16();
             let headers = resp.headers().clone();
             if is_browser_check(&headers) {
@@ -364,7 +374,7 @@ impl HttpFetcher {
                                 return Err(FetchError::fatal(EngineError::WebPage));
                             }
                             self.ctx.mark_probed();
-                            let info = probe_info(&resp, Some(total), true);
+                            let info = probe_info(&self.ctx, &resp, Some(total), true);
                             let mode = if total == 0 {
                                 ProbeMode::Empty
                             } else {
@@ -396,7 +406,7 @@ impl HttpFetcher {
                     if self.ctx.expect_file && is_web_page(&headers, size) {
                         return Err(FetchError::fatal(EngineError::WebPage));
                     }
-                    let info = probe_info(&resp, size, false);
+                    let info = probe_info(&self.ctx, &resp, size, false);
                     let mode = if size == Some(0) {
                         ProbeMode::Empty
                     } else {
@@ -415,7 +425,7 @@ impl HttpFetcher {
                         == Some(0)
                     {
                         self.ctx.mark_probed();
-                        let info = probe_info(&resp, Some(0), true);
+                        let info = probe_info(&self.ctx, &resp, Some(0), true);
                         return Ok(Probe {
                             info,
                             mode: ProbeMode::Empty,
@@ -447,7 +457,7 @@ impl HttpFetcher {
     ) -> Result<(HttpStream, ProbeInfo), FetchError> {
         let stream = self.open_inner(from, to, if_range).await?;
         let v = self.ctx.validators();
-        let info = probe_info(&stream.resp, v.total, true);
+        let info = probe_info(&self.ctx, &stream.resp, v.total, true);
         Ok((stream, info))
     }
 
@@ -476,7 +486,9 @@ impl HttpFetcher {
                 }
                 Err(e) => return Err(e),
             };
-            self.ctx.sources.on_redirected(src, resp.url());
+            self.ctx
+                .sources
+                .on_redirected(src, &self.ctx.response_url(&resp));
             let status = resp.status().as_u16();
             if is_browser_check(resp.headers()) {
                 return Err(FetchError::fatal(EngineError::BrowserCheck));
@@ -655,17 +667,19 @@ fn is_web_page(headers: &header::HeaderMap, size: Option<u64>) -> bool {
 
 /// Builds [`ProbeInfo`] from a response.
 pub(crate) fn probe_info(
+    ctx: &HttpCtx,
     resp: &reqwest::Response,
     size: Option<u64>,
     resumable: bool,
 ) -> ProbeInfo {
     let h = resp.headers();
+    let url = ctx.response_url(resp);
     let mime = header_string(h, header::CONTENT_TYPE)
         .map(|m| m.split(';').next().unwrap_or("").trim().to_string());
     let cd = super::header_text(h, header::CONTENT_DISPOSITION);
     ProbeInfo {
-        final_url: resp.url().clone(),
-        file_name: filename::derive_file_name(cd.as_deref(), resp.url(), mime.as_deref()),
+        file_name: filename::derive_file_name(cd.as_deref(), &url, mime.as_deref()),
+        final_url: url,
         size,
         resumable,
         mime,

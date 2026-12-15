@@ -4,6 +4,7 @@ pub(crate) mod auth;
 pub(crate) mod client;
 pub(crate) mod download;
 pub(crate) mod fetcher;
+pub(crate) mod relay;
 pub(crate) mod remote;
 
 use std::sync::Arc;
@@ -206,9 +207,20 @@ pub(crate) struct HttpCtx {
     pub source_generation: Arc<AtomicU64>,
     /// See [`crate::DownloadRequest::window`].
     pub window: Option<(u64, u64)>,
+    /// See [`crate::EngineConfig::relay`].
+    pub relay: Option<relay::Relay>,
 }
 
 impl HttpCtx {
+    /// The address a response came from, as the download sees it: through a relay, the link
+    /// the relay fetched rather than the relay's own address.
+    pub(crate) fn response_url(&self, resp: &reqwest::Response) -> Url {
+        match &self.relay {
+            Some(r) => r.unwrap(resp.url()),
+            None => resp.url().clone(),
+        }
+    }
+
     pub(crate) fn validators(&self) -> Validators {
         self.validators.lock().expect("validators lock").clone()
     }

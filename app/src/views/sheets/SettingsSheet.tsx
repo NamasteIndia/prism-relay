@@ -434,6 +434,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       );
     case "proxy":
       return (
+        <>
         <Group>
           <Row title={t("Proxy")}>
             <Segmented
@@ -469,6 +470,20 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             </>
           )}
         </Group>
+        <Group title={t("Cloudflare Worker relay")}>
+          <Toggle title={t("Download through a Cloudflare Worker")} hint={t("Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.")} value={!!s.proxy.relayEnabled} onChange={(v) => save({ proxy: { relayEnabled: v } })} />
+          {s.proxy.relayEnabled && (
+            <>
+              <Row title={t("Worker URL")}>
+                <TextField value={s.proxy.relayUrl ?? ""} onCommit={(v) => save({ proxy: { relayUrl: v } })} label={t("Worker URL")} mono placeholder="https://name.account.workers.dev/" />
+              </Row>
+              <Row title={t("Worker key")}>
+                <TextField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} type="password" />
+              </Row>
+            </>
+          )}
+        </Group>
+        </>
       );
     case "speed":
       return <SpeedQueues s={s} />;

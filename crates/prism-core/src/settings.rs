@@ -391,6 +391,12 @@ pub struct Proxy {
     /// A SOCKS5 proxy carries the torrents' connections to peers too (#363). Read when the
     /// torrent session starts.
     pub torrents: bool,
+    /// HTTP(S) downloads go through a Cloudflare Worker relay (`relay/cloudflare-worker.js`).
+    pub relay_enabled: bool,
+    /// The Worker's address, e.g. `https://name.account.workers.dev/`.
+    pub relay_url: String,
+    /// The Worker's `KEY` secret, sent in the `x-proxy-key` header.
+    pub relay_key: String,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

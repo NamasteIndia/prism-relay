@@ -110,7 +110,7 @@ impl RemoteFile {
             .await?;
         self.ctx
             .sources
-            .on_redirected(SourceRef::Primary, resp.url());
+            .on_redirected(SourceRef::Primary, &self.ctx.response_url(&resp));
         if is_browser_check(resp.headers()) {
             return Err(FetchError::fatal(EngineError::BrowserCheck));
         }

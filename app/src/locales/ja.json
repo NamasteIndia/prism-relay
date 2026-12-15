@@ -1305,5 +1305,10 @@
   "Persian": "ペルシア語",
   "Prism speaks Persian.": "Prism がペルシア語に対応しました。",
   "Audio in more formats, faster torrents, a system title bar and Persian.": "音声の形式の追加、トレントの高速化、システムのタイトル バー、ペルシア語。",
-  "Choose files": "ファイルを選択"
+  "Choose files": "ファイルを選択",
+  "Cloudflare Worker relay": "Cloudflare Worker 中継",
+  "Download through a Cloudflare Worker": "Cloudflare Worker 経由でダウンロード",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "HTTP(S) のダウンロードはすべてあなたの Worker を経由します。動画、トレント、FTP は経由しません。",
+  "Worker URL": "Worker の URL",
+  "Worker key": "Worker のキー"
 }

@@ -1329,5 +1329,10 @@
   "Persian": "Farsça",
   "Prism speaks Persian.": "Prism artık Farsça konuşuyor.",
   "Audio in more formats, faster torrents, a system title bar and Persian.": "Daha fazla ses biçimi, daha hızlı torrentler, sistem başlık çubuğu ve Farsça.",
-  "Choose files": "Dosya seç"
+  "Choose files": "Dosya seç",
+  "Cloudflare Worker relay": "Cloudflare Worker aktarıcısı",
+  "Download through a Cloudflare Worker": "Cloudflare Worker üzerinden indir",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "Her HTTP(S) indirmesi Worker'ınızdan geçer. Videolar, torrentler ve FTP geçmez.",
+  "Worker URL": "Worker URL'si",
+  "Worker key": "Worker anahtarı"
 }

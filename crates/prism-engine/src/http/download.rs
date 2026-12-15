@@ -77,6 +77,7 @@ pub(crate) fn build_ctx(
         expect_file: req.expect_file,
         source_generation: Arc::new(AtomicU64::new(0)),
         window: req.window.filter(|(a, b)| b > a),
+        relay: super::relay::Relay::from_config(cfg.relay.as_ref())?,
     }))
 }
 
@@ -146,7 +147,7 @@ async fn check_url(
         .and_then(|v| super::parse_content_range(&v))
         .and_then(|(_, _, t)| t);
     let etag = super::header_string(resp.headers(), reqwest::header::ETAG);
-    Ok((total, etag, resp.url().clone()))
+    Ok((total, etag, ctx.response_url(&resp)))
 }
 
 impl UrlChanger for HttpUrlChanger {

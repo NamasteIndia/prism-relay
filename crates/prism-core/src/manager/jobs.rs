@@ -11,7 +11,7 @@ use parking_lot::Mutex;
 use prism_engine::{
     ConflictPolicy, Credentials, DownloadEvent, DownloadHandle, DownloadRequest, DownloadState,
     EngineConfig, EngineError, ExpectedChecksum, HttpPreference, MediaKind, MediaRequest,
-    ProxyConfig, ResumeState, SegmentStatus, Url, VariantSelection,
+    ProxyConfig, RelayConfig, ResumeState, SegmentStatus, Url, VariantSelection,
 };
 use prism_video::{
     AudioFormat, Choice, ChoiceKind, Container, OutputOptions, Plan, Probe, RequestContext,
@@ -353,6 +353,16 @@ fn proxy_url(s: &Settings) -> Option<String> {
     Some(parsed.to_string())
 }
 
+/// The Cloudflare Worker relay from Settings › Proxy, when it is on and has an address.
+pub(crate) fn relay_config(s: &Settings) -> Option<RelayConfig> {
+    let p = &s.proxy;
+    let url = p.relay_url.trim();
+    (p.relay_enabled && !url.is_empty()).then(|| RelayConfig {
+        url: url.to_string(),
+        key: p.relay_key.trim().to_string(),
+    })
+}
+
 pub(crate) fn engine_config(s: &Settings) -> EngineConfig {
     let user_agent = if s.connection.user_agent.trim().is_empty() {
         crate::DEFAULT_USER_AGENT.to_string()
@@ -367,6 +377,7 @@ pub(crate) fn engine_config(s: &Settings) -> EngineConfig {
         read_timeout: Duration::from_secs(s.connection.read_timeout_secs.max(5)),
         max_retries: s.downloads.max_retries.max(1),
         default_proxy: proxy_config(s),
+        relay: relay_config(s),
         max_connections_per_host: (s.connection.max_connections_per_host > 0)
             .then(|| s.connection.max_connections_per_host.min(u16::MAX as u32) as u16),
         ffmpeg_path: (!s.video.ffmpeg_path.trim().is_empty())
@@ -2293,6 +2304,30 @@ mod tests {
         );
         s.proxy.mode = ProxyMode::None;
         assert_eq!(proxy_config(&s), ProxyConfig::None);
+    }
+
+    /// The Cloudflare Worker relay reaches the engine only when it is on and has an address.
+    #[test]
+    fn relay_mapping() {
+        let mut s = Settings::default();
+        assert_eq!(engine_config(&s).relay, None);
+        s.apply_patch(&serde_json::json!({"proxy": {
+            "relayUrl": " https://dl.me.workers.dev/ ",
+            "relayKey": " k3y ",
+        }}))
+        .unwrap();
+        assert_eq!(engine_config(&s).relay, None);
+        s.apply_patch(&serde_json::json!({"proxy": {"relayEnabled": true}}))
+            .unwrap();
+        assert_eq!(
+            engine_config(&s).relay,
+            Some(RelayConfig {
+                url: "https://dl.me.workers.dev/".into(),
+                key: "k3y".into(),
+            })
+        );
+        s.proxy.relay_url = "  ".into();
+        assert_eq!(engine_config(&s).relay, None);
     }
 
     /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.

@@ -1329,5 +1329,10 @@
   "Choose the sites whose browser sign-in Prism may use for downloads.": "ডাউনলোডের সময় Prism কোন কোন সাইটের ব্রাউজার সাইন-ইন ব্যবহার করতে পারবে তা বেছে নিন।",
   "Persian": "ফারসি",
   "Prism speaks Persian.": "Prism এখন ফারসি ভাষায় ব্যবহার করতে পারেন।",
-  "Audio in more formats, faster torrents, a system title bar and Persian.": "আরও ফরম্যাটে অডিও, দ্রুততর টরেন্ট, সিস্টেমের টাইটেল বার ও ফারসি ভাষা।"
+  "Audio in more formats, faster torrents, a system title bar and Persian.": "আরও ফরম্যাটে অডিও, দ্রুততর টরেন্ট, সিস্টেমের টাইটেল বার ও ফারসি ভাষা।",
+  "Cloudflare Worker relay": "Cloudflare Worker রিলে",
+  "Download through a Cloudflare Worker": "Cloudflare Worker দিয়ে ডাউনলোড করুন",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "প্রতিটি HTTP(S) ডাউনলোড আপনার Worker দিয়ে যায়। ভিডিও, টরেন্ট ও FTP যায় না।",
+  "Worker URL": "Worker-এর URL",
+  "Worker key": "Worker-এর কী"
 }

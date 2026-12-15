@@ -1,0 +1,91 @@
+name: Fork build (Windows setup)
+
+# Builds an unsigned Windows installer for this fork on every push to main or a feat/ branch,
+# or by hand (Actions › Fork build › Run workflow). The setup files are attached to the run as
+# the "prism-windows-x64" artifact. Official signed releases stay with release.yml.
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tests (engine, core, app UI)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Linux system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev ffmpeg
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Rust tests (engine, core)
+        run: cargo test -p prism-engine -p prism-core
+      - name: Clippy (engine, core)
+        run: cargo clippy -p prism-engine -p prism-core --all-targets -- -D warnings
+      - name: App typecheck + tests
+        run: |
+          npm ci --prefix app
+          npm run typecheck --prefix app
+          npm test --prefix app
+
+  windows:
+    name: Build Windows setup
+    runs-on: windows-latest
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: |
+          npm ci --prefix app
+          npm ci --prefix extension
+      - name: Build extension
+        run: npm run build --prefix extension
+      - name: Build sidecar
+        run: node scripts/build-sidecar.mjs --target $env:TARGET
+      - name: Build app (NSIS setup + MSI, no updater signing)
+        working-directory: app
+        run: npx tauri build --target $env:TARGET --bundles nsis,msi
+      - name: Portable zip
+        shell: pwsh
+        run: ./scripts/make-portable.ps1 -Target $env:TARGET
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prism-windows-x64
+          path: |
+            target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            packaging/out/*.zip
+            relay/cloudflare-worker.js
+          if-no-files-found: error

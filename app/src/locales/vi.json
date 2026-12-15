@@ -1305,5 +1305,10 @@
   "Persian": "Tiếng Ba Tư",
   "Prism speaks Persian.": "Prism đã có tiếng Ba Tư.",
   "Audio in more formats, faster torrents, a system title bar and Persian.": "Âm thanh ở nhiều định dạng hơn, torrent nhanh hơn, thanh tiêu đề của hệ thống và tiếng Ba Tư.",
-  "Choose files": "Chọn tệp"
+  "Choose files": "Chọn tệp",
+  "Cloudflare Worker relay": "Chuyển tiếp qua Cloudflare Worker",
+  "Download through a Cloudflare Worker": "Tải xuống qua Cloudflare Worker",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "Mọi lượt tải HTTP(S) đều đi qua Worker của bạn. Video, torrent và FTP thì không.",
+  "Worker URL": "URL của Worker",
+  "Worker key": "Khóa của Worker"
 }

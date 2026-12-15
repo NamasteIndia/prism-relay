@@ -1439,6 +1439,9 @@ impl Core {
             .compression_method(zip::CompressionMethod::Deflated);
         let mut settings = self.settings();
         settings.proxy.password = String::new();
+        if !settings.proxy.relay_key.is_empty() {
+            settings.proxy.relay_key = "(set)".into();
+        }
         if !settings.hugging_face.token.is_empty() {
             settings.hugging_face.token = "(set)".into();
         }

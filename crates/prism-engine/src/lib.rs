@@ -66,7 +66,7 @@ pub use progress::{
 pub use request::{
     AuthScheme, ChecksumAlgo, ConflictPolicy, Credentials, Destination, DownloadRequest,
     ExpectedChecksum, HttpMethod, HttpPreference, MediaKind, MediaRequest, ProxyConfig,
-    VariantProbeRequest, VariantSelection,
+    RelayConfig, VariantProbeRequest, VariantSelection,
 };
 pub use resume::{MediaResumeState, RESUME_STATE_VERSION, ResumeKind, ResumeState, SegmentState};
 pub use small::{SmallFile, SmallResponse, fetch_small, fetch_small_file};

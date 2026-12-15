@@ -294,6 +294,10 @@ export interface Settings {
     bypass: string[];
     /** A SOCKS5 proxy carries the torrents' peer connections too (#363). */
     torrents: boolean;
+    /** HTTP(S) downloads go through a Cloudflare Worker relay. */
+    relayEnabled?: boolean;
+    relayUrl?: string;
+    relayKey?: string;
   };
   capture: {
     enabled: boolean;

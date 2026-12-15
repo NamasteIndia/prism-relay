@@ -1329,5 +1329,10 @@
   "Persian": "Persisch",
   "Prism speaks Persian.": "Prism spricht Persisch.",
   "Audio in more formats, faster torrents, a system title bar and Persian.": "Audio in mehr Formaten, schnellere Torrents, die Titelleiste des Systems und Persisch.",
-  "Choose files": "Dateien auswählen"
+  "Choose files": "Dateien auswählen",
+  "Cloudflare Worker relay": "Cloudflare-Worker-Relay",
+  "Download through a Cloudflare Worker": "Über einen Cloudflare Worker herunterladen",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "Jeder HTTP(S)-Download läuft über deinen Worker. Videos, Torrents und FTP nicht.",
+  "Worker URL": "Worker-URL",
+  "Worker key": "Worker-Schlüssel"
 }

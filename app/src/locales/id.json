@@ -1305,5 +1305,10 @@
   "Persian": "Persia",
   "Prism speaks Persian.": "Prism kini tersedia dalam bahasa Persia.",
   "Audio in more formats, faster torrents, a system title bar and Persian.": "Audio dalam lebih banyak format, torrent lebih cepat, bilah judul sistem, dan bahasa Persia.",
-  "Choose files": "Pilih file"
+  "Choose files": "Pilih file",
+  "Cloudflare Worker relay": "Relai Cloudflare Worker",
+  "Download through a Cloudflare Worker": "Unduh melalui Cloudflare Worker",
+  "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "Setiap unduhan HTTP(S) melewati Worker Anda. Video, torrent, dan FTP tidak.",
+  "Worker URL": "URL Worker",
+  "Worker key": "Kunci Worker"
 }

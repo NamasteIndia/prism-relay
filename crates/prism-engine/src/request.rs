@@ -77,6 +77,19 @@ pub enum ProxyConfig {
     },
 }
 
+/// A relay that fetches HTTP(S) downloads on Prism's behalf, such as a Cloudflare Worker
+/// (`relay/cloudflare-worker.js`). Each request goes to `url?url=<the link>` with the key in
+/// the `x-proxy-key` header; the relay passes `Range` through and streams the answer back, so
+/// downloads keep their many connections and resume.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RelayConfig {
+    /// The relay's address, e.g. `https://name.account.workers.dev/`.
+    pub url: String,
+    /// Shared secret sent as `x-proxy-key` ("" = none).
+    #[serde(default)]
+    pub key: String,
+}
+
 /// What to do when the destination file already exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
