@@ -8,11 +8,19 @@
  * Every request (each download segment) follows the link's redirects again, so expiring
  * signed CDN links never go stale when a download resumes.
  *
+ * Beta, torrents: a WebSocket to /tcp?host=<host>&port=<port> becomes a TCP connection to
+ * that host (Prism's "Torrents too" setting). The Worker sends "ok" once it is open, then
+ * passes the bytes both ways. Off unless TCP_TUNNEL is "on".
+ *
  * Settings › Variables and Secrets:
  *   KEY            (secret, required)  the key Prism sends
  *   ALLOWED_HOSTS  (text, optional)    comma list, e.g. "github.com,.githubusercontent.com";
  *                                      a leading dot allows all subdomains. Empty = any host.
+ *                                      (Downloads only; torrent peers can be anywhere.)
+ *   TCP_TUNNEL     (text, optional)    "on" lets torrents through (beta).
  */
+
+import { connect } from "cloudflare:sockets";
 
 const FORWARD_REQ = [
   "range", "if-range", "if-none-match", "if-modified-since", "user-agent", "accept",
@@ -32,6 +40,14 @@ export default {
     const u = new URL(req.url);
     const key = u.searchParams.get("key") ?? req.headers.get("x-proxy-key") ?? "";
     if (!env.KEY || !safeEqual(key, env.KEY)) return text(403, "forbidden", { "x-relay-error": "key" });
+
+    if ((req.headers.get("upgrade") ?? "").toLowerCase() === "websocket") {
+      if (!u.pathname.endsWith("/tcp")) return text(404, "not found");
+      if (String(env.TCP_TUNNEL ?? "").toLowerCase() !== "on") {
+        return text(403, "the TCP tunnel is off (set TCP_TUNNEL to on)", { "x-relay-error": "tunnel-off" });
+      }
+      return tunnel(u);
+    }
 
     let target;
     try {
@@ -78,6 +94,69 @@ export default {
     return new Response(req.method === "HEAD" ? null : up.body, { status: up.status, headers: out });
   },
 };
+
+/** One TCP connection carried over a WebSocket. */
+function tunnel(u) {
+  const host = (u.searchParams.get("host") ?? "").replace(/^\[|\]$/g, "");
+  const port = Number(u.searchParams.get("port"));
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || port === 25) {
+    return text(400, "bad host or port");
+  }
+  const [client, server] = Object.values(new WebSocketPair());
+  server.accept();
+  (async () => {
+    let socket;
+    try {
+      socket = connect({ hostname: host, port });
+      await socket.opened;
+    } catch (e) {
+      safeClose(server, 1011, "connect failed");
+      return;
+    }
+    const writer = socket.writable.getWriter();
+    // Binary messages can arrive as an ArrayBuffer, a typed array or a Blob; the chain keeps
+    // them in order while a Blob is read.
+    let chain = Promise.resolve();
+    server.addEventListener("message", (e) => {
+      if (typeof e.data === "string") return;
+      const d = e.data;
+      chain = chain
+        .then(async () => writer.write(
+          d instanceof ArrayBuffer ? new Uint8Array(d)
+            : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength)
+            : new Uint8Array(await d.arrayBuffer()),
+        ))
+        .catch(() => {});
+    });
+    const end = () => {
+      writer.close().catch(() => {});
+      socket.close().catch(() => {});
+    };
+    server.addEventListener("close", end);
+    server.addEventListener("error", end);
+    server.send("ok");
+    const reader = socket.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        server.send(value);
+      }
+    } catch {
+      // The peer went away.
+    }
+    safeClose(server, 1000, "closed");
+  })();
+  return new Response(null, { status: 101, webSocket: client });
+}
+
+function safeClose(ws, code, reason) {
+  try {
+    ws.close(code, reason);
+  } catch {
+    // Already closed.
+  }
+}
 
 function text(status, body, extra = {}) {
   return new Response(body + "\n", { status, headers: { "content-type": "text/plain; charset=utf-8", ...extra } });

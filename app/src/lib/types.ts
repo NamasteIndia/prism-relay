@@ -298,6 +298,8 @@ export interface Settings {
     relayEnabled?: boolean;
     relayUrl?: string;
     relayKey?: string;
+    /** Beta: torrent peers and HTTP trackers through the Worker too. */
+    relayTorrents?: boolean;
   };
   capture: {
     enabled: boolean;

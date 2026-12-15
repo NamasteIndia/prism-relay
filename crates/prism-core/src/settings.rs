@@ -397,6 +397,9 @@ pub struct Proxy {
     pub relay_url: String,
     /// The Worker's `KEY` secret, sent in the `x-proxy-key` header.
     pub relay_key: String,
+    /// Beta: torrents' peer connections and HTTP trackers go through the Worker too (its
+    /// `TCP_TUNNEL` must be "on"). Read when the torrent session starts.
+    pub relay_torrents: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

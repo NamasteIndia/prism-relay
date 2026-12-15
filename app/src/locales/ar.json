@@ -1430,5 +1430,7 @@
   "Download through a Cloudflare Worker": "التنزيل عبر Cloudflare Worker",
   "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "كل تنزيل HTTP(S) يمر عبر الـ Worker الخاص بك. الفيديوهات والتورنت وFTP لا تمر.",
   "Worker URL": "عنوان الـ Worker",
-  "Worker key": "مفتاح الـ Worker"
+  "Worker key": "مفتاح الـ Worker",
+  "Torrents too (beta)": "التورنت أيضًا (تجريبي)",
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "اتصالات الأقران ومتتبعات HTTP تمر عبر الـ Worker (اضبط TCP_TUNNEL على on هناك). شبكة DHT ومتتبعات UDP تتصل مباشرة. يسري بعد إعادة التشغيل."
 }

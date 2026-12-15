@@ -1198,12 +1198,26 @@ impl Core {
         let data_dir = self.0.data_dir.clone();
         let settings = self.settings();
         let default_dir = settings.downloads.default_dir.clone();
-        let proxy = jobs::torrent_proxy_url(&settings);
         let keep = self.torrents_to_keep();
         let engine = self
             .0
             .torrent
             .get_or_try_init(|| async move {
+                // Beta: peers through the Cloudflare Worker, via a local SOCKS5 tunnel that
+                // lives as long as the session (the app).
+                let proxy = match jobs::torrent_relay(&settings) {
+                    Some(relay) => match prism_engine::start_tcp_tunnel(&relay).await {
+                        Ok(addr) => {
+                            tracing::info!("torrents go through the Cloudflare Worker relay");
+                            Some(format!("socks5://{addr}"))
+                        }
+                        Err(e) => {
+                            tracing::warn!("torrent relay tunnel didn't start: {e}");
+                            jobs::torrent_proxy_url(&settings)
+                        }
+                    },
+                    None => jobs::torrent_proxy_url(&settings),
+                };
                 prism_torrent::TorrentEngine::start(
                     &data_dir.join("torrent-session"),
                     default_dir,

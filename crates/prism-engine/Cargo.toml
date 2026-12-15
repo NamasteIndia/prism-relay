@@ -39,6 +39,8 @@ fastrand = "2.5"
 fs4 = { version = "1.1", features = ["sync"] }
 suppaftp = { version = "12.2", features = ["tokio", "tokio-rustls-aws-lc-rs"] }
 tokio-rustls = { version = "0.26", default-features = false }
+# Beta: torrent peers through the Cloudflare Worker relay (see src/tunnel.rs).
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 m3u8-rs = "6.0"
 dash-mpd-core = "0.1"
 aes = "0.8"

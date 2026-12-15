@@ -1334,5 +1334,7 @@
   "Download through a Cloudflare Worker": "Cloudflare Worker দিয়ে ডাউনলোড করুন",
   "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "প্রতিটি HTTP(S) ডাউনলোড আপনার Worker দিয়ে যায়। ভিডিও, টরেন্ট ও FTP যায় না।",
   "Worker URL": "Worker-এর URL",
-  "Worker key": "Worker-এর কী"
+  "Worker key": "Worker-এর কী",
+  "Torrents too (beta)": "টরেন্টও (বেটা)",
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "পিয়ার সংযোগ ও HTTP ট্র্যাকার আপনার Worker দিয়ে যায় (সেখানে TCP_TUNNEL on করুন)। DHT ও UDP ট্র্যাকার সরাসরি সংযোগ করে। রিস্টার্টের পরে কার্যকর হয়।"
 }

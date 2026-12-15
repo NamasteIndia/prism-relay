@@ -480,6 +480,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               <Row title={t("Worker key")}>
                 <TextField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} type="password" />
               </Row>
+              <Toggle title={t("Torrents too (beta)")} hint={t("Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.")} value={!!s.proxy.relayTorrents} onChange={(v) => save({ proxy: { relayTorrents: v } })} />
             </>
           )}
         </Group>

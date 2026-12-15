@@ -363,6 +363,12 @@ pub(crate) fn relay_config(s: &Settings) -> Option<RelayConfig> {
     })
 }
 
+/// Beta: the relay the torrents' peer connections go through, when the relay is on and
+/// "Torrents too" is ticked.
+pub(crate) fn torrent_relay(s: &Settings) -> Option<RelayConfig> {
+    relay_config(s).filter(|_| s.proxy.relay_torrents)
+}
+
 pub(crate) fn engine_config(s: &Settings) -> EngineConfig {
     let user_agent = if s.connection.user_agent.trim().is_empty() {
         crate::DEFAULT_USER_AGENT.to_string()
@@ -2326,8 +2332,12 @@ mod tests {
                 key: "k3y".into(),
             })
         );
+        assert_eq!(torrent_relay(&s), None);
+        s.proxy.relay_torrents = true;
+        assert_eq!(torrent_relay(&s), engine_config(&s).relay);
         s.proxy.relay_url = "  ".into();
         assert_eq!(engine_config(&s).relay, None);
+        assert_eq!(torrent_relay(&s), None);
     }
 
     /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.

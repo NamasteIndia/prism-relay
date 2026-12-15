@@ -1382,5 +1382,7 @@
   "Download through a Cloudflare Worker": "Stahovat přes Cloudflare Worker",
   "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "Každé stahování přes HTTP(S) jde přes váš Worker. Videa, torrenty a FTP ne.",
   "Worker URL": "Adresa Workeru",
-  "Worker key": "Klíč Workeru"
+  "Worker key": "Klíč Workeru",
+  "Torrents too (beta)": "I torrenty (beta)",
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "Spojení s peery a HTTP trackery jdou přes váš Worker (nastavte tam TCP_TUNNEL na on). DHT a UDP trackery se připojují přímo. Projeví se po restartu."
 }

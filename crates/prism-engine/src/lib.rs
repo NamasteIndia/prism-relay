@@ -48,6 +48,7 @@ mod small;
 mod speed;
 mod storage;
 mod transfer;
+mod tunnel;
 pub mod util;
 pub mod zone;
 
@@ -70,4 +71,5 @@ pub use request::{
 };
 pub use resume::{MediaResumeState, RESUME_STATE_VERSION, ResumeKind, ResumeState, SegmentState};
 pub use small::{SmallFile, SmallResponse, fetch_small, fetch_small_file};
+pub use tunnel::start_tcp_tunnel;
 pub use url::Url;

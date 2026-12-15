@@ -1310,5 +1310,7 @@
   "Download through a Cloudflare Worker": "通过 Cloudflare Worker 下载",
   "Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.": "所有 HTTP(S) 下载都经过你的 Worker。视频、种子和 FTP 不经过。",
   "Worker URL": "Worker 地址",
-  "Worker key": "Worker 密钥"
+  "Worker key": "Worker 密钥",
+  "Torrents too (beta)": "种子也走 Worker（测试版）",
+  "Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.": "与 peer 的连接和 HTTP tracker 经过你的 Worker（需在那里把 TCP_TUNNEL 设为 on）。DHT 和 UDP tracker 仍直接连接。重启后生效。"
 }
