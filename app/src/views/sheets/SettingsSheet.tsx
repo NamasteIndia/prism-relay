@@ -950,6 +950,18 @@ function Appearance({ s }: { s: Settings }) {
               ]}
             />
           </Row>
+          <Row title={t("File icons")} hint={t("How file types look in the lists and windows")}>
+            <Segmented
+              size="sm"
+              label={t("File icons")}
+              value={s.appearance.fileIcons ?? "glass"}
+              onChange={(v) => save({ appearance: { fileIcons: v } })}
+              options={[
+                { value: "glass", label: t("Glass") },
+                { value: "classic", label: t("Classic") },
+              ]}
+            />
+          </Row>
           <Row title={t("Details pane")} hint={t("Connections, speed and info under the list")}>
             <Switch checked={useUi.getState().bottomOpen && !s.appearance.compactView} disabled={s.appearance.compactView} label={t("Details pane")} onChange={(v) => useUi.getState().setBottom({ bottomOpen: v })} />
           </Row>

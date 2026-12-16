@@ -185,6 +185,7 @@ export const groups = {
     "file-document": file(p("M8.5 12.5h7M8.5 16h4.5")),
     "file-pdf": file(p("M10 17.5v-6h2.25a1.75 1.75 0 0 1 0 3.5H10")),
     "file-exe": file(r(8.5, 12, 7, 5.5, 1), p("M8.5 14.25h7")),
+    "file-android": file(p("M9 17.5v-1.75a3 3 0 0 1 6 0v1.75z"), p("M9.6 12.1l.8 1.05M14.4 12.1l-.8 1.05")),
     "file-code": file(p("M10.25 12.25L8.5 14.25l1.75 2M13.75 12.25l1.75 2-1.75 2")),
     "file-font": file(p("M9.25 17.5L12 11l2.75 6.5M10.2 15.25h3.6")),
     "disk-image": [RING, c(12, 12, 2.5), p("M12 6.25a5.75 5.75 0 0 1 5.75 5.75")],

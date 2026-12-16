@@ -1349,5 +1349,8 @@
   "Exclude from CF relay": "Εξαίρεση από την αναμετάδοση CF",
   "Skip relay": "Χωρίς αναμετάδοση",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Προσθέτει τον {site} στις Ρυθμίσεις › Διακομιστής μεσολάβησης › Εξαιρούμενοι ιστότοποι.",
-  "Always for this site": "Πάντα για αυτόν τον ιστότοπο"
+  "Always for this site": "Πάντα για αυτόν τον ιστότοπο",
+  "File icons": "Εικονίδια αρχείων",
+  "How file types look in the lists and windows": "Πώς φαίνονται οι τύποι αρχείων στις λίστες και τα παράθυρα",
+  "Glass": "Γυαλί"
 }

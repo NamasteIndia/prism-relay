@@ -1325,5 +1325,8 @@
   "Exclude from CF relay": "CF リレーから除外",
   "Skip relay": "リレーなし",
   "Adds {site} to Settings › Proxy › Excluded sites.": "{site} を 設定 › プロキシ › 除外サイト に追加します。",
-  "Always for this site": "このサイトでは常に"
+  "Always for this site": "このサイトでは常に",
+  "File icons": "ファイルアイコン",
+  "How file types look in the lists and windows": "一覧とウィンドウでのファイルの種類の見た目",
+  "Glass": "ガラス"
 }

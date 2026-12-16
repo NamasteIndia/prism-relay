@@ -1373,5 +1373,8 @@
   "Exclude from CF relay": "Excluir do relay CF",
   "Skip relay": "Sem relay",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Adiciona {site} a Configurações › Proxy › Sites excluídos.",
-  "Always for this site": "Sempre para este site"
+  "Always for this site": "Sempre para este site",
+  "File icons": "Ícones de arquivo",
+  "How file types look in the lists and windows": "Como os tipos de arquivo aparecem nas listas e janelas",
+  "Glass": "Vidro"
 }

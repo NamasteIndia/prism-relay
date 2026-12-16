@@ -277,6 +277,10 @@
   --type-document: #46a8ff;
   --type-program: #a3a7b5;
   --type-other: #80859a;
+  --type-pdf: #ff6b5e;
+  --type-android: #4cc97f;
+  --type-disk: #7f9cc0;
+  --type-code: #3fb2e0;
 
   /* ---- Elevation (solid surfaces) ------------------------------------- */
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35);
@@ -377,6 +381,10 @@
   --type-document: #1f7fe0;
   --type-program: #5b6070;
   --type-other: #757a8a;
+  --type-pdf: #d1453b;
+  --type-android: #2e9e5b;
+  --type-disk: #4d6a8a;
+  --type-code: #0a70a0;
 
   --spectrum-1: #7a68f5;
   --spectrum-2: #5277f5;

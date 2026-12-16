@@ -103,12 +103,13 @@ add("mp4 mkv webm mov avi m4v flv wmv ts m3u8 mpd", "file-video", "--type-video"
 add("mp3 m4a flac wav ogg opus aac wma", "file-audio", "--type-audio");
 add("jpg jpeg png gif webp avif bmp svg tif tiff heic raw", "file-image", "--type-image");
 add("zip rar 7z tar gz xz zst bz2 tgz cab", "file-archive", "--type-archive");
-add("pdf", "file-pdf", "--type-document");
+add("pdf", "file-pdf", "--type-pdf");
 add("doc docx txt md rtf odt xls xlsx csv ppt pptx epub", "file-document", "--type-document");
-add("exe msi msix appx dmg pkg deb rpm appimage apk", "file-exe", "--type-program");
-add("iso img vhd vhdx", "disk-image", "--type-program");
+add("exe msi msix appx dmg pkg deb rpm appimage", "file-exe", "--type-program");
+add("apk apks xapk aab", "file-android", "--type-android");
+add("iso img vhd vhdx", "disk-image", "--type-disk");
 add("ttf otf woff woff2", "file-font", "--type-other");
-add("js ts py rs go c cpp java json xml html css sh", "file-code", "--type-other");
+add("js ts py rs go c cpp java json xml html css sh", "file-code", "--type-code");
 add("torrent", "torrent", "--type-other");
 
 export function fileVisual(item: Pick<DownloadItem, "fileName" | "kind" | "category">): { icon: IconName; tint: string } {

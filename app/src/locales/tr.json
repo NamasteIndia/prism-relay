@@ -1349,5 +1349,8 @@
   "Exclude from CF relay": "CF aktarıcısından hariç tut",
   "Skip relay": "Aktarıcısız",
   "Adds {site} to Settings › Proxy › Excluded sites.": "{site} adresini Ayarlar › Proxy › Hariç tutulan siteler'e ekler.",
-  "Always for this site": "Bu site için her zaman"
+  "Always for this site": "Bu site için her zaman",
+  "File icons": "Dosya simgeleri",
+  "How file types look in the lists and windows": "Dosya türlerinin listelerde ve pencerelerde görünümü",
+  "Glass": "Cam"
 }

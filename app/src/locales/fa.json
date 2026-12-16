@@ -1349,5 +1349,8 @@
   "Exclude from CF relay": "مستثنا از رله CF",
   "Skip relay": "بدون رله",
   "Adds {site} to Settings › Proxy › Excluded sites.": "{site} را به تنظیمات › پروکسی › سایت‌های مستثنی‌شده اضافه می‌کند.",
-  "Always for this site": "همیشه برای این سایت"
+  "Always for this site": "همیشه برای این سایت",
+  "File icons": "نماد فایل‌ها",
+  "How file types look in the lists and windows": "ظاهر انواع فایل در فهرست‌ها و پنجره‌ها",
+  "Glass": "شیشه‌ای"
 }

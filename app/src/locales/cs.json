@@ -1397,5 +1397,8 @@
   "Exclude from CF relay": "Vyloučit z CF relay",
   "Skip relay": "Bez relay",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Přidá {site} do Nastavení › Proxy › Vyloučené weby.",
-  "Always for this site": "Vždy pro tento web"
+  "Always for this site": "Vždy pro tento web",
+  "File icons": "Ikony souborů",
+  "How file types look in the lists and windows": "Jak typy souborů vypadají v seznamech a oknech",
+  "Glass": "Sklo"
 }

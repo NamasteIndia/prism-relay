@@ -252,6 +252,8 @@ export interface Settings {
     /** Colours kept in the accent picker, newest first. */
     savedColors?: string[];
     density: "comfortable" | "compact";
+    /** File-type icons in the lists: a glossy coloured tile, or the classic tinted one. */
+    fileIcons?: "glass" | "classic";
     motion: "system" | "full" | "reduced";
     reduceTransparency: boolean;
     windowMaterial: boolean;

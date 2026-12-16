@@ -1325,5 +1325,8 @@
   "Exclude from CF relay": "Loại khỏi relay CF",
   "Skip relay": "Không qua relay",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Thêm {site} vào Cài đặt › Proxy › Trang web loại trừ.",
-  "Always for this site": "Luôn cho trang này"
+  "Always for this site": "Luôn cho trang này",
+  "File icons": "Biểu tượng tệp",
+  "How file types look in the lists and windows": "Cách các loại tệp hiển thị trong danh sách và cửa sổ",
+  "Glass": "Kính"
 }

@@ -17,6 +17,9 @@ and video downloads.
   download restarts directly and keeps its progress. **Always for this site** adds the site to the
   new list in Settings › Proxy › **Excluded sites**, where you can add or remove sites at any time
   (a site's subdomains are included).
+- **Glass file icons.** Files in the lists and windows now show a glossy tile in their type's colour
+  with a white symbol. PDFs, Android apps (APK), disk images and code files get their own colour
+  and symbol. Prefer the old look? Settings › Appearance › **File icons** › Classic.
 - **Statistics name the site, not the server.** Top sites now group du1.devuploads.com and
   du3.devuploads.com as devuploads.com, s12.upfiles.download as upfiles.download, and so on, using
   the Public Suffix List built into the app. Older downloads are grouped the same way.

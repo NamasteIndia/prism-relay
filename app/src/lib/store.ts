@@ -225,6 +225,7 @@ export function applyAppearance(s: Settings) {
   root.dataset.accent = custom ? "custom" : a.accent || "prism";
   setCustomAccent(root, custom, theme === "light" ? "light" : "dark");
   root.dataset.density = a.density;
+  root.dataset.fileIcons = a.fileIcons === "classic" ? "classic" : "glass";
   root.classList.toggle("no-blur", a.reduceTransparency);
   const reduced =
     a.motion === "reduced" || (a.motion === "system" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);

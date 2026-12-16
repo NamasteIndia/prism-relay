@@ -1325,5 +1325,8 @@
   "Exclude from CF relay": "Kecualikan dari relay CF",
   "Skip relay": "Tanpa relay",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Menambahkan {site} ke Pengaturan › Proxy › Situs yang dikecualikan.",
-  "Always for this site": "Selalu untuk situs ini"
+  "Always for this site": "Selalu untuk situs ini",
+  "File icons": "Ikon file",
+  "How file types look in the lists and windows": "Tampilan jenis file di daftar dan jendela",
+  "Glass": "Kaca"
 }

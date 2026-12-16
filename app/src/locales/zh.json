@@ -1325,5 +1325,8 @@
   "Exclude from CF relay": "不使用 CF 中继",
   "Skip relay": "不走中继",
   "Adds {site} to Settings › Proxy › Excluded sites.": "将 {site} 添加到 设置 › 代理 › 排除的网站。",
-  "Always for this site": "此网站始终如此"
+  "Always for this site": "此网站始终如此",
+  "File icons": "文件图标",
+  "How file types look in the lists and windows": "文件类型在列表和窗口中的外观",
+  "Glass": "玻璃"
 }

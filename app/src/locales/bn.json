@@ -1349,5 +1349,8 @@
   "Exclude from CF relay": "CF রিলে থেকে বাদ দিন",
   "Skip relay": "রিলে ছাড়া",
   "Adds {site} to Settings › Proxy › Excluded sites.": "{site} সেটিংস › প্রক্সি › বাদ দেওয়া সাইট-এ যোগ করে।",
-  "Always for this site": "এই সাইটের জন্য সবসময়"
+  "Always for this site": "এই সাইটের জন্য সবসময়",
+  "File icons": "ফাইলের আইকন",
+  "How file types look in the lists and windows": "তালিকা ও উইন্ডোতে ফাইলের ধরন কেমন দেখায়",
+  "Glass": "কাচ"
 }

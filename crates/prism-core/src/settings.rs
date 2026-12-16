@@ -191,6 +191,9 @@ pub struct Appearance {
     /// Interface size in percent (#86): every window's page is zoomed by it, apart from the
     /// system's display scaling. See [`Self::ui_zoom`].
     pub ui_scale: u32,
+    /// How file types are drawn in the lists: "glass" (a glossy tile in the type's colour) or
+    /// "classic" (Prism's tinted tile).
+    pub file_icons: String,
 }
 
 impl Appearance {
@@ -224,6 +227,7 @@ impl Default for Appearance {
             hidden_tools: Vec::new(),
             hidden_sidebar: Vec::new(),
             ui_scale: 100,
+            file_icons: "glass".into(),
         }
     }
 }

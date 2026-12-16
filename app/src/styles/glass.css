@@ -181,3 +181,31 @@
   background: linear-gradient(90deg, #ff6b8b, #ffb547, #4be0a0, #3fb8ff, #8b7bff);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+
+/* ---- File-type icons: glass tiles (Settings › Appearance › File icons) ---------------------
+   A glossy tile in the type's colour with a white glyph and a soft top highlight. Classic keeps
+   the tinted tile from components.css. */
+:root[data-file-icons="glass"] .file-tile {
+  color: #fff;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--tint) 72%, #fff) 0%,
+    var(--tint) 55%,
+    color-mix(in srgb, var(--tint) 78%, #000) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 2px 6px color-mix(in srgb, var(--tint) 34%, transparent);
+}
+:root[data-file-icons="glass"] .file-tile svg { stroke-width: 2; filter: drop-shadow(0 0.5px 0.5px rgb(0 0 0 / 0.18)); }
+:root[data-file-icons="glass"][data-theme="dark"] .file-tile {
+  /* Dark theme's type colours are light: deepen them so the white glyph stands out. */
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--tint) 88%, #fff) 0%,
+    color-mix(in srgb, var(--tint) 74%, #000) 55%,
+    color-mix(in srgb, var(--tint) 56%, #000) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 2px 8px rgb(0 0 0 / 0.35);
+}
+

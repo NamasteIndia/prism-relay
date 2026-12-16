@@ -14,6 +14,8 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   "Skip relay" (`ItemPatch.direct`, restarts a running job).
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
+  File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
+  root; the glass tile is CSS on `.file-tile` there. Type colours `--type-*` in `design/tokens.css`.
 - Server country flags: the engine records the answering address (`ProbeInfo::server_ip`), core
   looks up its country in the bundled DB-IP Lite database (`crates/prism-core/src/geo.rs`,
   stored on the item as `server`), and the details pane shows it (`app/src/components/ServerFlag.tsx`).

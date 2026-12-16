@@ -1397,5 +1397,8 @@
   "Exclude from CF relay": "Исключить из CF-ретранслятора",
   "Skip relay": "Без ретранслятора",
   "Adds {site} to Settings › Proxy › Excluded sites.": "Добавляет {site} в Настройки › Прокси › Исключённые сайты.",
-  "Always for this site": "Всегда для этого сайта"
+  "Always for this site": "Всегда для этого сайта",
+  "File icons": "Значки файлов",
+  "How file types look in the lists and windows": "Как типы файлов выглядят в списках и окнах",
+  "Glass": "Стекло"
 }

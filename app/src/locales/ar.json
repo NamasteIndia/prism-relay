@@ -1445,5 +1445,8 @@
   "Exclude from CF relay": "استثناء من مرحِّل CF",
   "Skip relay": "بلا مرحِّل",
   "Adds {site} to Settings › Proxy › Excluded sites.": "يضيف {site} إلى الإعدادات › الوكيل › المواقع المستبعدة.",
-  "Always for this site": "دائمًا لهذا الموقع"
+  "Always for this site": "دائمًا لهذا الموقع",
+  "File icons": "أيقونات الملفات",
+  "How file types look in the lists and windows": "مظهر أنواع الملفات في القوائم والنوافذ",
+  "Glass": "زجاج"
 }
