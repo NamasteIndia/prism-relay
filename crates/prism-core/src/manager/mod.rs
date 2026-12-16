@@ -89,6 +89,9 @@ pub struct ItemPatch {
     pub checksum: Option<Option<String>>,
     pub username: Option<String>,
     pub password: Option<String>,
+    /// Exclude this download from the Cloudflare relay (a running download restarts directly,
+    /// keeping what it has).
+    pub direct: Option<bool>,
 }
 
 pub(crate) struct State {
@@ -541,6 +544,9 @@ impl Core {
         }
         let limit = patch.speed_limit;
         let connections = patch.connections;
+        let direct_changed = patch
+            .direct
+            .is_some_and(|d| d != jobs::request_direct(&current));
         let updated = self
             .with_item(id, |item| {
                 if let Some(v) = patch.file_name {
@@ -572,6 +578,9 @@ impl Core {
                     item.final_url = None;
                     jobs::set_request_url(item, &url);
                 }
+                if let Some(d) = patch.direct {
+                    jobs::set_request_direct(item, d);
+                }
                 if patch.username.is_some() || patch.password.is_some() {
                     jobs::set_request_auth(
                         item,
@@ -582,6 +591,10 @@ impl Core {
                 item.clone()
             })
             .ok_or_else(|| anyhow!("unknown item"))?;
+        // A running download picks up "direct" by restarting: it resumes where it is.
+        if direct_changed && running {
+            self.restart_job(id);
+        }
         // Live adjustments of a running job.
         let st = self.0.state.lock();
         if let Some(job) = st.jobs.get(id) {
@@ -668,6 +681,25 @@ impl Core {
         self.0.state.lock().jobs.insert(id.to_string(), job);
         platform_keep_awake(self);
         Ok(())
+    }
+
+    /// Pauses a running download and starts it again once it has stopped (it resumes from
+    /// what it has), so a changed request takes effect.
+    pub(crate) fn restart_job(&self, id: &str) {
+        let _rt = crate::rt::enter();
+        self.pause_items(&[id.to_string()]);
+        let core = self.clone();
+        let id = id.to_string();
+        tokio::spawn(async move {
+            for _ in 0..200 {
+                if !core.0.state.lock().jobs.contains_key(&id) {
+                    core.start_items(&[id]);
+                    return;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            tracing::warn!("{id}: didn't stop in time to restart");
+        });
     }
 
     pub fn pause_items(&self, ids: &[String]) {

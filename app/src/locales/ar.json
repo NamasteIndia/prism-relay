@@ -1437,5 +1437,13 @@
   "Through a proxy": "عبر وكيل",
   "IP Geolocation by DB-IP": "تحديد الموقع الجغرافي لعناوين IP بواسطة DB-IP",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "بلدان الخوادم: تحديد الموقع الجغرافي لعناوين IP بواسطة DB-IP ‏(db-ip.com)، بموجب ترخيص CC BY 4.0. الأعلام من flag-icons.",
-  "Based on Prism by Jan Sechovec": "مبني على Prism من تطوير Jan Sechovec"
+  "Based on Prism by Jan Sechovec": "مبني على Prism من تطوير Jan Sechovec",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "تتصل هذه مباشرة، مع نطاقاتها الفرعية. موقع في كل سطر، مثل devuploads.com. يسري على التنزيلات التي تبدأ بعد التغيير.",
+  "Could not change the relay setting": "تعذّر تغيير إعداد المرحِّل",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} موجود في الإعدادات › الوكيل › المواقع المستبعدة.",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "ينزّل هذا الملف مباشرة، لا عبر Cloudflare Worker الخاص بك. يُعاد تشغيل التنزيل الجاري ويحتفظ بما نزّله.",
+  "Exclude from CF relay": "استثناء من مرحِّل CF",
+  "Skip relay": "بلا مرحِّل",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "يضيف {site} إلى الإعدادات › الوكيل › المواقع المستبعدة.",
+  "Always for this site": "دائمًا لهذا الموقع"
 }

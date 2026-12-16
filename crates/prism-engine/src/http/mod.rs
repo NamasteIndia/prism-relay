@@ -9,7 +9,8 @@ pub(crate) mod remote;
 
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
@@ -209,16 +210,61 @@ pub(crate) struct HttpCtx {
     pub window: Option<(u64, u64)>,
     /// See [`crate::EngineConfig::relay`].
     pub relay: Option<relay::Relay>,
+    /// The relay failed for this download and it goes on directly ([`HttpCtx::relay_failed`]).
+    pub relay_off: AtomicBool,
+    /// Requests through the relay that failed in a row.
+    pub relay_strikes: AtomicU32,
+    /// The download's events, for [`crate::DownloadEvent::RelayBypassed`].
+    pub events: OnceLock<tokio::sync::broadcast::Sender<crate::DownloadEvent>>,
 }
+
+/// Failed requests through the relay, in a row, after which a download continues directly.
+pub(crate) const RELAY_STRIKES: u32 = 3;
 
 impl HttpCtx {
     /// The address a response came from, as the download sees it: through a relay, the link
     /// the relay fetched rather than the relay's own address.
     pub(crate) fn response_url(&self, resp: &reqwest::Response) -> Url {
         match &self.relay {
-            Some(r) => r.unwrap(resp.url()),
+            Some(r) => r.response_target(resp.url(), resp.headers()),
             None => resp.url().clone(),
         }
+    }
+
+    /// The relay a request for `url` goes through, if any.
+    pub(crate) fn relay_for(&self, url: &Url, ntlm: bool) -> Option<&relay::Relay> {
+        self.relay.as_ref().filter(|r| {
+            self.method == HttpMethod::Get
+                && !ntlm
+                && !self.relay_off.load(Ordering::Relaxed)
+                && r.covers(url)
+        })
+    }
+
+    /// A request through the relay worked.
+    pub(crate) fn relay_ok(&self) {
+        self.relay_strikes.store(0, Ordering::Relaxed);
+    }
+
+    /// A request through the relay failed. After `strikes` failures in a row the download goes
+    /// on directly; returns `true` once it does (retry the request at once).
+    pub(crate) fn relay_failed(&self, why: &str, strikes: u32) -> bool {
+        if self.relay_off.load(Ordering::Relaxed) {
+            return true;
+        }
+        let n = self.relay_strikes.fetch_add(1, Ordering::Relaxed) + 1;
+        if n < strikes.max(1) {
+            return false;
+        }
+        if !self.relay_off.swap(true, Ordering::Relaxed) {
+            tracing::info!("relay: {why}; this download continues directly");
+            if let Some(tx) = self.events.get() {
+                let _ = tx.send(crate::DownloadEvent::RelayBypassed {
+                    reason: why.to_string(),
+                });
+            }
+        }
+        true
     }
 
     pub(crate) fn validators(&self) -> Validators {

@@ -8,6 +8,11 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 
 - Cloudflare Worker relay for downloads, and torrents through it (beta): `crates/prism-engine/src/http/relay.rs`,
   `crates/prism-engine/src/tunnel.rs`, Worker in `relay/cloudflare-worker.js`, guide in `relay/README.md`.
+  The Worker reports where redirects ended (`x-relay-final-url`) so segments skip one-time links; after
+  `RELAY_STRIKES` relayed failures (or one at probe) a download goes direct (`DownloadEvent::RelayBypassed`,
+  saved as `direct` in the item's request). Exclusions: `proxy.relayExclude`, the progress window's
+  "Skip relay" (`ItemPatch.direct`, restarts a running job).
+- Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
 - Server country flags: the engine records the answering address (`ProbeInfo::server_ip`), core
   looks up its country in the bundled DB-IP Lite database (`crates/prism-core/src/geo.rs`,

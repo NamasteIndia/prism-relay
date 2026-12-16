@@ -400,6 +400,9 @@ pub struct Proxy {
     /// Beta: torrents' peer connections and HTTP trackers go through the Worker too (its
     /// `TCP_TUNNEL` must be "on"). Read when the torrent session starts.
     pub relay_torrents: bool,
+    /// Sites that never go through the relay (Settings › Proxy › Excluded sites, or "Always
+    /// for this site" in the progress window): a host or a domain with its subdomains.
+    pub relay_exclude: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

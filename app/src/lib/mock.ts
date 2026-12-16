@@ -180,7 +180,7 @@ const settings: Settings = {
   appearance: { theme: (demoParam("theme") as "dark" | "light" | null) ?? "system", accent: "prism", density: demoParam("density") === "compact" ? "compact" : "comfortable", motion: "system", reduceTransparency: false, windowMaterial: false, visibleColumns: ["name", "size", "status", "progress", "speed", "eta", "added"], compactView: demoParam("compact") === "1", showCategories: true },
   downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, secondaryAction: { type: "later" } },
   connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0 },
-  proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: false, relayUrl: "", relayKey: "", relayTorrents: false },
+  proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: true, relayUrl: "https://relay.example.workers.dev/", relayKey: "demo", relayTorrents: false, relayExclude: ["vexfile.com"] },
   capture: { enabled: true, extensions: ["zip", "rar", "7z", "exe", "msi", "iso", "mp4", "mkv", "mp3", "pdf"], mimeTypes: ["application/octet-stream"], excludedSites: ["*.update.microsoft.com"], minSizeKb: 0, bypassKey: "alt", videoButton: true, videoMinDurationSecs: 0 },
   sounds: { enabled: true, onComplete: true, onFailed: true, onQueueDone: true, volume: 0.6, completeSound: "classic", customComplete: "", customFailed: "", customQueue: "" },
   clipboard: { monitor: true, ask: true },
@@ -927,7 +927,9 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   update_item: ({ id, patch }) => {
     const it = items[String(id)];
     if (!it) throw new Error("unknown item");
-    Object.assign(it, patch);
+    const { direct, ...rest } = patch as { direct?: boolean };
+    Object.assign(it, rest);
+    if (direct !== undefined) it.request = { ...it.request, direct };
     emit({ type: "itemUpdated", payload: { ...it } });
     return it;
   },

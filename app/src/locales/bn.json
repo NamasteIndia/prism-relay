@@ -1341,5 +1341,13 @@
   "Through a proxy": "একটি প্রক্সির মাধ্যমে",
   "IP Geolocation by DB-IP": "DB-IP দ্বারা IP অবস্থান নির্ণয়",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "সার্ভারের দেশ: DB-IP (db-ip.com) দ্বারা IP অবস্থান নির্ণয়, CC BY 4.0 লাইসেন্সে। পতাকা flag-icons থেকে।",
-  "Based on Prism by Jan Sechovec": "Jan Sechovec-এর তৈরি Prism-এর উপর ভিত্তি করে"
+  "Based on Prism by Jan Sechovec": "Jan Sechovec-এর তৈরি Prism-এর উপর ভিত্তি করে",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "এগুলো সাবডোমেনসহ সরাসরি সংযুক্ত হয়। প্রতি লাইনে একটি, যেমন devuploads.com। পরিবর্তনের পরে শুরু হওয়া ডাউনলোডে প্রযোজ্য।",
+  "Could not change the relay setting": "রিলে সেটিং বদলানো যায়নি",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} সেটিংস › প্রক্সি › বাদ দেওয়া সাইট-এ আছে।",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "এই ফাইলটি আপনার Cloudflare Worker দিয়ে নয়, সরাসরি ডাউনলোড করে। চলমান ডাউনলোড আবার শুরু হয় এবং যা নামানো হয়েছে তা রাখে।",
+  "Exclude from CF relay": "CF রিলে থেকে বাদ দিন",
+  "Skip relay": "রিলে ছাড়া",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "{site} সেটিংস › প্রক্সি › বাদ দেওয়া সাইট-এ যোগ করে।",
+  "Always for this site": "এই সাইটের জন্য সবসময়"
 }

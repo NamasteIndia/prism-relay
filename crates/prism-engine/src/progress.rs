@@ -208,6 +208,11 @@ pub enum DownloadEvent {
     },
     /// The (signed) URL expired; the engine falls back or fails with `LinkExpired`.
     LinkExpired,
+    /// The relay kept failing for this download, which continues directly.
+    RelayBypassed {
+        /// What failed.
+        reason: String,
+    },
     /// `change_url` succeeded.
     UrlChanged {
         /// The new URL.

@@ -77,7 +77,12 @@ pub(crate) fn build_ctx(
         expect_file: req.expect_file,
         source_generation: Arc::new(AtomicU64::new(0)),
         window: req.window.filter(|(a, b)| b > a),
-        relay: super::relay::Relay::from_config(cfg.relay.as_ref())?,
+        // Not through the relay when this download or its site is excluded.
+        relay: super::relay::Relay::from_config(cfg.relay.as_ref())?
+            .filter(|r| !req.direct && !r.excludes(&req.url)),
+        relay_off: AtomicBool::new(false),
+        relay_strikes: Default::default(),
+        events: Default::default(),
     }))
 }
 
@@ -341,6 +346,7 @@ async fn setup(
         None => (req.url.clone(), None),
     };
     let ctx = build_ctx(engine, req, url.clone(), final_url)?;
+    let _ = ctx.events.set(job.events.clone());
     let host = host_key(&url);
     let permit = tokio::select! {
         p = engine.host_limits.acquire(&host) => p,

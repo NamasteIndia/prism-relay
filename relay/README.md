@@ -30,6 +30,20 @@ What goes through the Worker:
 | HTTP(S) downloads, including browser captures, batch downloads and Hugging Face models | Links to this computer or your local network |
 | | Videos (yt-dlp), FTP, and torrents unless the beta below is on |
 | | POST downloads and NTLM logins |
+| | Sites under *Excluded sites*, and downloads with *Skip relay* on |
+
+**Excluded sites** (same Settings group): one site per line, such as `devuploads.com`; its
+subdomains are included. In a download's progress window, **Skip relay** sends just that download
+directly (a running one restarts and keeps its progress), and **Always for this site** adds the
+site to the list.
+
+**One-time links and the failsafe.** The Worker answers with `x-relay-final-url`, the address its
+redirects ended at, and Prism sends the download's other connections there, not back to the
+original link. That is what one-time links (devuploads.com's `?op=dl_go` links, for example)
+need: they redirect once and refuse a second visit. Use the Worker code from Prism 1.3.10 or later
+for this. If the Worker still refuses a file (403, 404, 410, 429, a server error, or a whole file
+where a part was asked for) three times in a row, or on the first request, Prism stops using it for
+that download and continues directly.
 
 The proxy set above it in Settings still applies to Prism's connection to the Worker.
 

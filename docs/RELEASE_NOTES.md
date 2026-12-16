@@ -1,7 +1,25 @@
-# Prism Relay 1.3.9 — One beam. Many rays. Any route.
+# Prism Relay 1.3.10 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.10
+
+- **One-time links work through the relay.** Hosts such as devuploads.com hand out a link that works
+  once and then send you to the real file server. Through the relay every connection went back to
+  that one-time link, so the download stopped at 30–40% and fell to 0 KB. Your Worker now tells
+  Prism where the redirects ended, and every connection goes straight to the file server.
+  **Update your Worker:** paste the new `relay/cloudflare-worker.js` into it and deploy.
+- **If the relay fails, the download carries on directly.** When the Worker refuses a file or keeps
+  failing, Prism stops using it for that download and continues without it, keeping what it already
+  has. The progress window says so.
+- **Skip the relay for one download.** The progress window has a **Skip relay** switch. A running
+  download restarts directly and keeps its progress. **Always for this site** adds the site to the
+  new list in Settings › Proxy › **Excluded sites**, where you can add or remove sites at any time
+  (a site's subdomains are included).
+- **Statistics name the site, not the server.** Top sites now group du1.devuploads.com and
+  du3.devuploads.com as devuploads.com, s12.upfiles.download as upfiles.download, and so on, using
+  the Public Suffix List built into the app. Older downloads are grouped the same way.
 
 ## What's new in 1.3.9
 

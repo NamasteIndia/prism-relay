@@ -360,6 +360,7 @@ pub(crate) fn relay_config(s: &Settings) -> Option<RelayConfig> {
     (p.relay_enabled && !url.is_empty()).then(|| RelayConfig {
         url: url.to_string(),
         key: p.relay_key.trim().to_string(),
+        exclude: p.relay_exclude.clone(),
     })
 }
 
@@ -502,6 +503,26 @@ pub(crate) fn set_request_url(item: &mut DownloadItem, url: &str) {
             .map(|s| s.with_url(u))
             .and_then(|s| serde_json::to_value(s).ok());
     }
+}
+
+/// "Exclude from the relay" for one download (`DownloadRequest::direct`).
+pub(crate) fn set_request_direct(item: &mut DownloadItem, direct: bool) {
+    if let Some(req) = item.request.as_mut().and_then(|r| r.as_object_mut()) {
+        if direct {
+            req.insert("direct".into(), serde_json::json!(true));
+        } else {
+            req.remove("direct");
+        }
+    }
+}
+
+/// Whether one download is excluded from the relay.
+pub(crate) fn request_direct(item: &DownloadItem) -> bool {
+    item.request
+        .as_ref()
+        .and_then(|r| r.get("direct"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
 }
 
 pub(crate) fn set_request_auth(item: &mut DownloadItem, username: String, password: String) {
@@ -786,6 +807,13 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
                 }
                 DownloadEvent::LinkExpired => {
                     *job2.detail.lock() = Some("Link expired — use Refresh address".into());
+                }
+                // The relay failsafe: the download went on directly; a resume stays direct.
+                DownloadEvent::RelayBypassed { reason } => {
+                    tracing::info!("{id}: relay bypassed: {reason}");
+                    core2.with_item(&id, |i| set_request_direct(i, true));
+                    *job2.detail.lock() =
+                        Some("The relay didn't work for this file — downloading directly".into());
                 }
                 DownloadEvent::StateChanged {
                     state: DownloadState::Downloading,
@@ -2333,6 +2361,7 @@ mod tests {
             Some(RelayConfig {
                 url: "https://dl.me.workers.dev/".into(),
                 key: "k3y".into(),
+                exclude: vec![],
             })
         );
         assert_eq!(torrent_relay(&s), None);

@@ -1341,5 +1341,13 @@
   "Through a proxy": "Bir proxy üzerinden",
   "IP Geolocation by DB-IP": "DB-IP ile IP konum belirleme",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Sunucu ülkeleri: DB-IP (db-ip.com) ile IP konum belirleme, CC BY 4.0 lisansıyla. Bayraklar flag-icons'tan.",
-  "Based on Prism by Jan Sechovec": "Jan Sechovec'in Prism'ine dayanır"
+  "Based on Prism by Jan Sechovec": "Jan Sechovec'in Prism'ine dayanır",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "Bunlar alt alan adlarıyla birlikte doğrudan bağlanır. Her satıra bir tane, örneğin devuploads.com. Değişiklikten sonra başlayan indirmelere uygulanır.",
+  "Could not change the relay setting": "Aktarıcı ayarı değiştirilemedi",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site}, Ayarlar › Proxy › Hariç tutulan siteler içinde.",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "Bu dosyayı Cloudflare Worker'ınız yerine doğrudan indirir. Süren bir indirme yeniden başlar ve indirdiklerini korur.",
+  "Exclude from CF relay": "CF aktarıcısından hariç tut",
+  "Skip relay": "Aktarıcısız",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "{site} adresini Ayarlar › Proxy › Hariç tutulan siteler'e ekler.",
+  "Always for this site": "Bu site için her zaman"
 }

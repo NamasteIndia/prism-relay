@@ -89,6 +89,8 @@ export interface ItemPatch {
   checksum?: string | null;
   username?: string;
   password?: string;
+  /** Keep this download off the Cloudflare relay (a running one restarts directly). */
+  direct?: boolean;
 }
 
 export interface VideoDecision {

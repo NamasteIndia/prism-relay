@@ -78,6 +78,30 @@ pub(crate) struct HttpFetcher {
     ntlm_ready: bool,
 }
 
+impl HttpFetcher {
+    /// Whether a request for `url` goes through the relay.
+    fn relayed(&self, url: &Url) -> bool {
+        self.ctx.relay_for(url, self.ctx.auth.uses_ntlm()).is_some()
+    }
+}
+
+/// An answer through the relay that means it can't fetch this link: the relay's own error, a
+/// refusal by the file server, or a server error.
+fn relay_refused(status: u16, headers: &reqwest::header::HeaderMap) -> bool {
+    headers.contains_key(super::relay::ERROR_HEADER)
+        || matches!(status, 403 | 404 | 410 | 429 | 500..=599)
+}
+
+fn relay_reason(status: u16, headers: &reqwest::header::HeaderMap) -> String {
+    match headers
+        .get(super::relay::ERROR_HEADER)
+        .and_then(|v| v.to_str().ok())
+    {
+        Some(e) => format!("the relay refused ({e}, HTTP {status})"),
+        None => format!("HTTP {status} through the relay"),
+    }
+}
+
 /// Creates fetchers for workers.
 pub(crate) struct HttpFactory {
     pub ctx: Arc<HttpCtx>,
@@ -165,9 +189,7 @@ impl HttpFetcher {
         // Through the relay when one is set: it fetches the link (following its redirects) and
         // streams the answer back. NTLM is bound to one connection to the server, so it can't
         // go through a relay.
-        let relay = self.ctx.relay.as_ref().filter(|r| {
-            self.ctx.method == HttpMethod::Get && !self.ctx.auth.uses_ntlm() && r.covers(url)
-        });
+        let relay = self.ctx.relay_for(url, self.ctx.auth.uses_ntlm());
         let target = relay.map_or_else(|| url.clone(), |r| r.wrap(url));
         let mut rb = client.request(method, target).headers(headers);
         if let Some(key) = relay.and_then(|r| r.key()) {
@@ -355,11 +377,23 @@ impl HttpFetcher {
         let mut use_ranges = use_ranges;
         loop {
             let range = use_ranges.then_some((0, first_chunk));
-            let resp = self.send(&url, range, None).await?;
+            let relayed = self.relayed(&url);
+            let resp = match self.send(&url, range, None).await {
+                Ok(r) => r,
+                // The relay can't be reached or failed: try the link directly instead.
+                Err(e) if relayed && self.ctx.relay_failed(&e.error.to_string(), 1) => continue,
+                Err(e) => return Err(e),
+            };
+            let status = resp.status().as_u16();
+            if relayed && relay_refused(status, resp.headers()) {
+                let why = relay_reason(status, resp.headers());
+                if self.ctx.relay_failed(&why, 1) {
+                    continue;
+                }
+            }
             self.ctx
                 .sources
                 .on_redirected(SourceRef::Primary, &self.ctx.response_url(&resp));
-            let status = resp.status().as_u16();
             let headers = resp.headers().clone();
             if is_browser_check(&headers) {
                 return Err(FetchError::fatal(EngineError::BrowserCheck));
@@ -473,8 +507,17 @@ impl HttpFetcher {
             let (src, url, via_final) = self.ctx.sources.pick(self.worker);
             let v = self.ctx.validators();
             let range = if v.ranged { Some((from, to)) } else { None };
+            let relayed = self.relayed(&url);
             let resp = match self.send(&url, range, if_range).await {
                 Ok(r) => r,
+                Err(e)
+                    if relayed
+                        && self
+                            .ctx
+                            .relay_failed(&e.error.to_string(), super::RELAY_STRIKES) =>
+                {
+                    continue;
+                }
                 Err(e)
                     if matches!(src, SourceRef::Mirror(_))
                         && e.kind != FailKind::Fatal
@@ -486,10 +529,21 @@ impl HttpFetcher {
                 }
                 Err(e) => return Err(e),
             };
+            let status = resp.status().as_u16();
+            // Through the relay, a refusal or a range the file server ignored counts against
+            // the relay: after a few in a row the download goes on directly (one-time and
+            // single-connection links of file hosts can fail this way).
+            if relayed
+                && (relay_refused(status, resp.headers()) || (status == 200 && v.ranged))
+                && self
+                    .ctx
+                    .relay_failed(&relay_reason(status, resp.headers()), super::RELAY_STRIKES)
+            {
+                continue;
+            }
             self.ctx
                 .sources
                 .on_redirected(src, &self.ctx.response_url(&resp));
-            let status = resp.status().as_u16();
             if is_browser_check(resp.headers()) {
                 return Err(FetchError::fatal(EngineError::BrowserCheck));
             }
@@ -503,7 +557,12 @@ impl HttpFetcher {
             };
             match status {
                 206 => match self.accept_partial(resp, from, src, &v) {
-                    Ok(s) => return Ok(s),
+                    Ok(s) => {
+                        if relayed {
+                            self.ctx.relay_ok();
+                        }
+                        return Ok(s);
+                    }
                     Err(e) if matches!(src, SourceRef::Mirror(_)) && switch(&mut switches) => {
                         tracing::debug!(error = %e.error, "mirror rejected");
                         self.ctx.sources.bench(src);

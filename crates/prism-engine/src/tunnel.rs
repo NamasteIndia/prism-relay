@@ -387,6 +387,7 @@ mod tests {
         let worker = fake_worker(seen.clone()).await;
         let echo = echo_server().await;
         let socks = start_tcp_tunnel(&RelayConfig {
+            exclude: Vec::new(),
             url: format!("http://{worker}/"),
             key: "s3cret".into(),
         })
@@ -418,6 +419,7 @@ mod tests {
             l.local_addr().unwrap()
         };
         let socks = start_tcp_tunnel(&RelayConfig {
+            exclude: Vec::new(),
             url: format!("http://{worker}/"),
             key: String::new(),
         })
@@ -430,6 +432,7 @@ mod tests {
     #[test]
     fn relay_addresses() {
         let r = Relay::new(&RelayConfig {
+            exclude: Vec::new(),
             url: "https://dl.me.workers.dev/?key=x".into(),
             key: " k ".into(),
         })
@@ -439,6 +442,7 @@ mod tests {
         assert!(r.tls.is_some());
         assert_eq!(r.key.as_deref(), Some("k"));
         let plain = Relay::new(&RelayConfig {
+            exclude: Vec::new(),
             url: "http://127.0.0.1:8787/relay/".into(),
             key: String::new(),
         })
@@ -447,6 +451,7 @@ mod tests {
         assert!(plain.tls.is_none() && plain.key.is_none());
         assert!(
             Relay::new(&RelayConfig {
+                exclude: Vec::new(),
                 url: "ftp://x/".into(),
                 key: String::new()
             })

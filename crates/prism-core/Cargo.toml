@@ -41,6 +41,8 @@ flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 crc32fast = "1.5"
 # Server country flags: reads the bundled DB-IP country database (MaxMind DB format), on this computer.
 maxminddb = "0.34"
+# Statistics group servers by site (du1.devuploads.com → devuploads.com): the Public Suffix List, built in.
+psl = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Power", "Win32_System_Shutdown", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_System_RemoteDesktop", "Win32_System_DataExchange"] }

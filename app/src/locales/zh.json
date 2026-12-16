@@ -1317,5 +1317,13 @@
   "Through a proxy": "通过代理",
   "IP Geolocation by DB-IP": "IP 地理位置由 DB-IP 提供",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "服务器所在国家/地区：IP 地理位置由 DB-IP (db-ip.com) 提供，采用 CC BY 4.0 许可。国旗来自 flag-icons。",
-  "Based on Prism by Jan Sechovec": "基于 Jan Sechovec 开发的 Prism"
+  "Based on Prism by Jan Sechovec": "基于 Jan Sechovec 开发的 Prism",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "这些网站（含子域名）直接连接。每行一个，例如 devuploads.com。对更改后开始的下载生效。",
+  "Could not change the relay setting": "无法更改中继设置",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} 已在 设置 › 代理 › 排除的网站 中。",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "直接下载此文件，不经过你的 Cloudflare Worker。正在进行的下载会重新开始并保留已下载的部分。",
+  "Exclude from CF relay": "不使用 CF 中继",
+  "Skip relay": "不走中继",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "将 {site} 添加到 设置 › 代理 › 排除的网站。",
+  "Always for this site": "此网站始终如此"
 }

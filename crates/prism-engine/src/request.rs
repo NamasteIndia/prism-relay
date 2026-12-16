@@ -81,13 +81,17 @@ pub enum ProxyConfig {
 /// (`relay/cloudflare-worker.js`). Each request goes to `url?url=<the link>` with the key in
 /// the `x-proxy-key` header; the relay passes `Range` through and streams the answer back, so
 /// downloads keep their many connections and resume.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct RelayConfig {
     /// The relay's address, e.g. `https://name.account.workers.dev/`.
     pub url: String,
     /// Shared secret sent as `x-proxy-key` ("" = none).
     #[serde(default)]
     pub key: String,
+    /// Sites that never go through the relay: a host (`du1.devuploads.com`) or a domain with
+    /// all its subdomains (`devuploads.com`).
+    #[serde(default)]
+    pub exclude: Vec<String>,
 }
 
 /// What to do when the destination file already exists.
@@ -211,6 +215,9 @@ pub struct DownloadRequest {
     /// being saved under that name.
     #[serde(default)]
     pub expect_file: bool,
+    /// Connect directly even when a relay is configured ("Exclude from the relay").
+    #[serde(default)]
+    pub direct: bool,
     /// Only bytes `[from, to)` of the resource: they are saved as the whole file (the pieces of a
     /// video around a part of it). The server must answer range requests.
     #[serde(default)]
@@ -247,6 +254,7 @@ impl DownloadRequest {
             max_retries: None,
             max_request_size: None,
             expect_file: false,
+            direct: false,
             window: None,
             use_server_timestamp: false,
             mark_of_the_web: true,

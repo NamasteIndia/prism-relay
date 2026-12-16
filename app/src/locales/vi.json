@@ -1317,5 +1317,13 @@
   "Through a proxy": "Qua proxy",
   "IP Geolocation by DB-IP": "Định vị IP bởi DB-IP",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Quốc gia của máy chủ: định vị IP bởi DB-IP (db-ip.com), theo giấy phép CC BY 4.0. Cờ từ flag-icons.",
-  "Based on Prism by Jan Sechovec": "Dựa trên Prism của Jan Sechovec"
+  "Based on Prism by Jan Sechovec": "Dựa trên Prism của Jan Sechovec",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "Các trang này kết nối trực tiếp, kể cả tên miền con. Mỗi dòng một trang, ví dụ devuploads.com. Áp dụng cho các lượt tải bắt đầu sau khi thay đổi.",
+  "Could not change the relay setting": "Không thể đổi cài đặt relay",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} có trong Cài đặt › Proxy › Trang web loại trừ.",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "Tải tệp này trực tiếp, không qua Cloudflare Worker của bạn. Lượt tải đang chạy sẽ khởi động lại và giữ phần đã tải.",
+  "Exclude from CF relay": "Loại khỏi relay CF",
+  "Skip relay": "Không qua relay",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "Thêm {site} vào Cài đặt › Proxy › Trang web loại trừ.",
+  "Always for this site": "Luôn cho trang này"
 }

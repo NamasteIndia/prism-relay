@@ -480,6 +480,9 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               <Row title={t("Worker key")}>
                 <TextField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} type="password" />
               </Row>
+              <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.")} align="start">
+                <ListField value={s.proxy.relayExclude ?? []} onCommit={(v) => save({ proxy: { relayExclude: v } })} label={t("Excluded sites")} placeholder="devuploads.com" rows={3} />
+              </Row>
               <Toggle title={t("Torrents too (beta)")} hint={t("Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.")} value={!!s.proxy.relayTorrents} onChange={(v) => save({ proxy: { relayTorrents: v } })} />
             </>
           )}

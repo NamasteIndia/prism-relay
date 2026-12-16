@@ -20,11 +20,21 @@ pub(crate) const KEY_HEADER: &str = "x-proxy-key";
 /// Query parameter carrying the link.
 const URL_PARAM: &str = "url";
 
+/// Header in which the relay reports the address it ended up at after redirects (the file
+/// server's own link). Every later request goes there, so a one-time link (`?op=dl_go&t=…`) is
+/// opened once, as it is without the relay.
+pub(crate) const FINAL_URL_HEADER: &str = "x-relay-final-url";
+
+/// Header the relay sets on errors of its own (wrong key, host not allowed, its exception).
+pub(crate) const ERROR_HEADER: &str = "x-relay-error";
+
 /// A configured relay.
 #[derive(Debug, Clone)]
 pub(crate) struct Relay {
     base: Url,
     key: Option<HeaderValue>,
+    /// Hosts and domains that connect directly (lower case, no leading dot).
+    exclude: Vec<String>,
 }
 
 impl Relay {
@@ -52,7 +62,13 @@ impl Relay {
             v.set_sensitive(true);
             Some(v)
         };
-        Ok(Self { base, key })
+        let exclude = cfg
+            .exclude
+            .iter()
+            .map(|d| normalize_site(d))
+            .filter(|d| !d.is_empty())
+            .collect();
+        Ok(Self { base, key, exclude })
     }
 
     /// The key to send in [`KEY_HEADER`].
@@ -75,6 +91,33 @@ impl Relay {
         matches!(target.scheme(), "http" | "https")
             && !self.is_relay(target)
             && (!is_local(target) || is_local(&self.base))
+            && !self.excludes(target)
+    }
+
+    /// Whether `target`'s host is on the exclusion list.
+    pub(crate) fn excludes(&self, target: &Url) -> bool {
+        let Some(host) = target.host_str() else {
+            return false;
+        };
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        self.exclude
+            .iter()
+            .any(|d| host == *d || host.strip_suffix(d.as_str()).is_some_and(|p| p.ends_with('.')))
+    }
+
+    /// The link an answer of the relay belongs to: the file server's address the relay reports
+    /// after following redirects, else the link that was asked for.
+    pub(crate) fn response_target(&self, url: &Url, headers: &reqwest::header::HeaderMap) -> Url {
+        if self.is_relay(url)
+            && let Some(u) = headers
+                .get(FINAL_URL_HEADER)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| Url::parse(s.trim()).ok())
+                .filter(|u| matches!(u.scheme(), "http" | "https") && !self.is_relay(u))
+        {
+            return u;
+        }
+        self.unwrap(url)
     }
 
     /// The relay address that fetches `target`.
@@ -97,6 +140,16 @@ impl Relay {
         }
         url.clone()
     }
+}
+
+/// `https://www.Example.com/x` or `.example.com` → `www.example.com` / `example.com`.
+pub(crate) fn normalize_site(s: &str) -> String {
+    let s = s.trim();
+    let host = Url::parse(s)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_owned))
+        .unwrap_or_else(|| s.split(['/', ':']).next().unwrap_or("").to_owned());
+    host.trim_matches('.').to_ascii_lowercase()
 }
 
 /// This computer or its local network.
@@ -145,6 +198,7 @@ mod tests {
 
     fn relay(url: &str, key: &str) -> Relay {
         Relay::from_config(Some(&RelayConfig {
+            exclude: Vec::new(),
             url: url.into(),
             key: key.into(),
         }))
@@ -157,21 +211,54 @@ mod tests {
     }
 
     #[test]
+    fn excluded_sites_go_direct() {
+        let r = Relay::from_config(Some(&RelayConfig {
+            exclude: vec!["https://DevUploads.com/x".into(), "s1.upfiles.download".into()],
+            url: "https://dl.me.workers.dev/".into(),
+            key: "k".into(),
+        }))
+        .unwrap()
+        .unwrap();
+        assert!(!r.covers(&u("https://devuploads.com/?op=dl_go")));
+        assert!(!r.covers(&u("https://du1.devuploads.com/file.apk")));
+        assert!(!r.covers(&u("https://s1.upfiles.download/a")));
+        assert!(r.covers(&u("https://s2.upfiles.download/a")));
+        assert!(r.covers(&u("https://notdevuploads.com/a")));
+    }
+
+    #[test]
+    fn segments_follow_the_final_url_the_worker_reports() {
+        let r = relay("https://dl.me.workers.dev/", "k");
+        let target = u("https://devuploads.com/?op=dl_go&t=once");
+        let relayed = r.wrap(&target);
+        let mut h = reqwest::header::HeaderMap::new();
+        assert_eq!(r.response_target(&relayed, &h), target);
+        h.insert(FINAL_URL_HEADER, "https://du1.devuploads.com/d/f.apk".parse().unwrap());
+        assert_eq!(r.response_target(&relayed, &h), u("https://du1.devuploads.com/d/f.apk"));
+        // Only http(s), and only from the relay itself.
+        h.insert(FINAL_URL_HEADER, "file:///etc/passwd".parse().unwrap());
+        assert_eq!(r.response_target(&relayed, &h), target);
+    }
+
+    #[test]
     fn empty_or_invalid_addresses() {
         assert!(Relay::from_config(None).unwrap().is_none());
         let empty = RelayConfig {
+            exclude: Vec::new(),
             url: "  ".into(),
             key: "k".into(),
         };
         assert!(Relay::from_config(Some(&empty)).unwrap().is_none());
         for bad in ["not a url", "ftp://relay.example/", "file:///tmp/x"] {
             let c = RelayConfig {
+                exclude: Vec::new(),
                 url: bad.into(),
                 key: String::new(),
             };
             assert!(Relay::from_config(Some(&c)).is_err(), "{bad}");
         }
         let newline = RelayConfig {
+            exclude: Vec::new(),
             url: "https://relay.example/".into(),
             key: "a\nb".into(),
         };

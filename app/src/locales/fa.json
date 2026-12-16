@@ -1341,5 +1341,13 @@
   "Through a proxy": "از طریق پراکسی",
   "IP Geolocation by DB-IP": "مکان‌یابی IP توسط DB-IP",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "کشور سرورها: مکان‌یابی IP توسط DB-IP ‏(db-ip.com)، تحت مجوز CC BY 4.0. پرچم‌ها از flag-icons.",
-  "Based on Prism by Jan Sechovec": "بر پایه Prism ساخته Jan Sechovec"
+  "Based on Prism by Jan Sechovec": "بر پایه Prism ساخته Jan Sechovec",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "این‌ها مستقیم وصل می‌شوند، همراه با زیردامنه‌ها. هر خط یکی، مثلاً devuploads.com. برای دانلودهایی اعمال می‌شود که پس از تغییر شروع شوند.",
+  "Could not change the relay setting": "تنظیم رله تغییر نکرد",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} در تنظیمات › پروکسی › سایت‌های مستثنی‌شده است.",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "این فایل را مستقیم دانلود می‌کند، نه از طریق Cloudflare Worker شما. دانلود در حال اجرا از نو شروع می‌شود و آنچه دارد را نگه می‌دارد.",
+  "Exclude from CF relay": "مستثنا از رله CF",
+  "Skip relay": "بدون رله",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "{site} را به تنظیمات › پروکسی › سایت‌های مستثنی‌شده اضافه می‌کند.",
+  "Always for this site": "همیشه برای این سایت"
 }

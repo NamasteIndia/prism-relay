@@ -1317,5 +1317,13 @@
   "Through a proxy": "プロキシ経由",
   "IP Geolocation by DB-IP": "IP 位置情報: DB-IP",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "サーバーの国: DB-IP (db-ip.com) による IP 位置情報、CC BY 4.0 ライセンス。国旗は flag-icons より。",
-  "Based on Prism by Jan Sechovec": "Jan Sechovec 作の Prism をもとにしています"
+  "Based on Prism by Jan Sechovec": "Jan Sechovec 作の Prism をもとにしています",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "これらはサブドメインも含めて直接接続します。1 行に 1 つ、例: devuploads.com。変更後に開始したダウンロードに適用されます。",
+  "Could not change the relay setting": "リレーの設定を変更できませんでした",
+  "{site} is in Settings › Proxy › Excluded sites.": "{site} は 設定 › プロキシ › 除外サイト にあります。",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "このファイルを Cloudflare Worker を経由せず直接ダウンロードします。実行中のダウンロードは再開し、取得済みの部分は保持されます。",
+  "Exclude from CF relay": "CF リレーから除外",
+  "Skip relay": "リレーなし",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "{site} を 設定 › プロキシ › 除外サイト に追加します。",
+  "Always for this site": "このサイトでは常に"
 }

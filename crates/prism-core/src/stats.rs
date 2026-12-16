@@ -62,24 +62,53 @@ fn local_day(ms: Timestamp) -> String {
         .unwrap_or_default()
 }
 
-/// Where a download came from: the video site's name, else the address' host without "www.".
+/// Where a download came from: the video site's name, else the site of the link that was added
+/// (its registrable domain, so du1.devuploads.com and du3.devuploads.com both count as
+/// devuploads.com). Worked out when the statistics are read, so older downloads group too.
 fn site_of(item: &DownloadItem) -> String {
     if let Some(site) = item.media.as_ref().and_then(|m| m.site.as_deref())
         && !site.trim().is_empty()
     {
         return site.trim().to_string();
     }
-    let url = item.final_url.as_deref().unwrap_or(&item.url);
-    if url.starts_with("magnet:") || item.url.starts_with("magnet:") {
+    if item.url.starts_with("magnet:") {
         return "BitTorrent".into();
     }
-    url::Url::parse(url)
-        .ok()
-        .and_then(|u| {
-            u.host_str()
-                .map(|h| h.trim_start_matches("www.").to_string())
-        })
+    [Some(item.url.as_str()), item.final_url.as_deref()]
+        .into_iter()
+        .flatten()
+        .filter_map(|u| url::Url::parse(u).ok())
+        .find_map(|u| u.host_str().map(site_domain))
         .unwrap_or_default()
+}
+
+/// A host's registrable domain under the ICANN part of the Public Suffix List: s12.upfiles.download
+/// → upfiles.download, a.b.example.co.uk → example.co.uk. Hosting suffixes in the list's private
+/// part are skipped, so a bucket on r2.cloudflarestorage.com counts as cloudflarestorage.com.
+/// IP addresses and single-label names stay as they are.
+pub(crate) fn site_domain(host: &str) -> String {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') || !host.contains('.') {
+        return host;
+    }
+    // The ICANN suffix: drop labels from the left while the matched suffix is a private one.
+    let mut rest = host.as_str();
+    let icann_len = loop {
+        match psl::suffix(rest.as_bytes()) {
+            Some(s) if s.typ() == Some(psl::Type::Private) => match rest.find('.') {
+                Some(i) => rest = &rest[i + 1..],
+                None => break 0,
+            },
+            Some(s) if s.is_known() => break s.as_bytes().len(),
+            _ => break 0,
+        }
+    };
+    if icann_len == 0 || icann_len >= host.len() {
+        return host.trim_start_matches("www.").to_string();
+    }
+    let head = &host[..host.len() - icann_len - 1];
+    let label = head.rsplit('.').next().unwrap_or(head);
+    format!("{label}.{}", &host[host.len() - icann_len..])
 }
 
 #[cfg(test)]
@@ -113,8 +142,9 @@ mod tests {
         assert_eq!(e.host, "example.com");
         assert_eq!((e.category.as_str(), e.bytes), ("video", 1000));
 
+        // The link that was added names the site, not the server it redirected to.
         i.final_url = Some("https://cdn.example.net/a.mp4".into());
-        assert_eq!(StatEntry::of(&i).host, "cdn.example.net");
+        assert_eq!(StatEntry::of(&i).host, "example.com");
         i.media = Some(MediaInfo {
             site: Some("YouTube".into()),
             ..Default::default()
@@ -125,5 +155,28 @@ mod tests {
             "BitTorrent"
         );
         assert_eq!(StatEntry::of(&item("not a link")).host, "");
+    }
+
+    #[test]
+    fn servers_group_by_site() {
+        for (host, site) in [
+            ("du1.devuploads.com", "devuploads.com"),
+            ("devuploads.com", "devuploads.com"),
+            ("s12.upfiles.download", "upfiles.download"),
+            ("www.vexfile.com", "vexfile.com"),
+            ("kixjnaa.0123abcd.r2.cloudflarestorage.com", "cloudflarestorage.com"),
+            ("a.b.example.co.uk", "example.co.uk"),
+            ("user.github.io", "github.io"),
+            ("Mirror.Example.COM.", "example.com"),
+            ("192.168.1.5", "192.168.1.5"),
+            ("localhost", "localhost"),
+            ("nas.lan", "nas.lan"),
+        ] {
+            assert_eq!(site_domain(host), site, "{host}");
+        }
+        assert_eq!(
+            StatEntry::of(&item("https://du3.devuploads.com/f.apk")).host,
+            "devuploads.com"
+        );
     }
 }

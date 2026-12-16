@@ -115,6 +115,9 @@ async function handle(req, env) {
     // no-transform stops Cloudflare from compressing the body on the way out.
     out.set("cache-control", "private, no-store, no-transform");
     out.set("x-upstream-host", finalUrl.hostname);
+  // Where the redirects ended: Prism sends the other segments there, not back to a one-time
+  // link (devuploads "dl_go" links refuse a second use and the download would stall).
+  out.set("x-relay-final-url", finalUrl.toString());
     out.set("x-relay-colo", colo(req));
     // Time until the file host answered (redirects included).
     out.set("server-timing", `upstream;dur=${Date.now() - started}`);

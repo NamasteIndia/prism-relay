@@ -1341,5 +1341,13 @@
   "Through a proxy": "Μέσω διακομιστή μεσολάβησης",
   "IP Geolocation by DB-IP": "Γεωεντοπισμός IP από το DB-IP",
   "Server countries: IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0. Flags from flag-icons.": "Χώρες διακομιστών: γεωεντοπισμός IP από το DB-IP (db-ip.com), με άδεια CC BY 4.0. Σημαίες από το flag-icons.",
-  "Based on Prism by Jan Sechovec": "Βασίζεται στο Prism του Jan Sechovec"
+  "Based on Prism by Jan Sechovec": "Βασίζεται στο Prism του Jan Sechovec",
+  "These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.": "Συνδέονται απευθείας, μαζί με τους υποτομείς τους. Ένας ανά γραμμή, π.χ. devuploads.com. Ισχύει για λήψεις που ξεκινούν μετά την αλλαγή.",
+  "Could not change the relay setting": "Δεν ήταν δυνατή η αλλαγή της ρύθμισης αναμετάδοσης",
+  "{site} is in Settings › Proxy › Excluded sites.": "Ο {site} βρίσκεται στις Ρυθμίσεις › Διακομιστής μεσολάβησης › Εξαιρούμενοι ιστότοποι.",
+  "Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.": "Κατεβάζει αυτό το αρχείο απευθείας, όχι μέσω του Cloudflare Worker σας. Μια λήψη σε εξέλιξη ξεκινά ξανά και κρατά ό,τι έχει ήδη.",
+  "Exclude from CF relay": "Εξαίρεση από την αναμετάδοση CF",
+  "Skip relay": "Χωρίς αναμετάδοση",
+  "Adds {site} to Settings › Proxy › Excluded sites.": "Προσθέτει τον {site} στις Ρυθμίσεις › Διακομιστής μεσολάβησης › Εξαιρούμενοι ιστότοποι.",
+  "Always for this site": "Πάντα για αυτόν τον ιστότοπο"
 }

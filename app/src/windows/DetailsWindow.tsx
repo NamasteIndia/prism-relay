@@ -61,6 +61,16 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
   const samples = history.length ? [...history.slice(0, -1), speed || history[history.length - 1]] : [];
   const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
 
+  // "Skip relay": only where the Cloudflare relay would carry this download.
+  const relayOn = !!settings?.proxy.relayEnabled && !!settings.proxy.relayUrl?.trim() && item.kind === "http";
+  const host = hostnameOf(item.url);
+  const site = host.replace(/^www\./, "");
+  const excludedSite = relayOn ? (settings?.proxy.relayExclude ?? []).find((e) => siteMatches(host, e)) : undefined;
+  const direct = !!item.request?.direct || !!excludedSite;
+  const setDirect = (on: boolean) => void attempt(api.updateItem(id, { direct: on }), t("Could not change the relay setting"));
+  const alwaysDirect = () =>
+    void attempt(api.updateSettings({ proxy: { relayExclude: [...(settings?.proxy.relayExclude ?? []), site] } }), t("Could not change the relay setting"));
+
   const setLimit = (bps: number) => {
     setLimitDraft(bps);
     void attempt(api.updateItem(id, { speedLimit: bps }), t("Could not set the limit"));
@@ -213,6 +223,24 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
           {limit === 0 && settings?.downloads.speedLimiterEnabled && <span className="text-tertiary"> {t("(global {speed} applies)", { speed: formatSpeed(settings.downloads.speedLimit) })}</span>}
         </label>
         {limit > 0 && <RateField value={limit} onCommit={setLimit} label={t("Speed limit")} width={120} />}
+        {relayOn && (
+          <label
+            className="opt"
+            data-tip={
+              excludedSite
+                ? t("{site} is in Settings › Proxy › Excluded sites.", { site: excludedSite })
+                : t("Downloads this file directly, not through your Cloudflare Worker. A running download restarts and keeps what it has.")
+            }
+          >
+            <Switch checked={direct} disabled={!!excludedSite} label={t("Exclude from CF relay")} onChange={setDirect} />
+            {t("Skip relay")}
+          </label>
+        )}
+        {relayOn && direct && !excludedSite && site && (
+          <button type="button" className="btn btn--ghost btn--sm" data-tip={t("Adds {site} to Settings › Proxy › Excluded sites.", { site })} onClick={alwaysDirect}>
+            {t("Always for this site")}
+          </button>
+        )}
         <span className="spacer" />
         {/* Cancel stops the download and closes the window, like other download managers (#224);
             the download stays in the list, to resume or delete it there. */}
@@ -326,4 +354,24 @@ function useFitDetails(kind: string, fewer: boolean, ready: boolean, shape: stri
     const later = window.setTimeout(run, 500);
     return () => window.clearTimeout(later);
   }, [kind, fewer, ready, zoom, shape]);
+}
+
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return "";
+  }
+}
+
+/** Like the engine: an entry covers its host and every subdomain; a pasted link counts by its host. */
+export function siteMatches(host: string, entry: string): boolean {
+  let e = entry.trim().toLowerCase();
+  try {
+    e = e.includes("://") ? new URL(e).hostname : e.split(/[/:]/)[0];
+  } catch {
+    return false;
+  }
+  e = e.replace(/^\.+|\.+$/g, "");
+  return !!e && !!host && (host === e || host.endsWith(`.${e}`));
 }
