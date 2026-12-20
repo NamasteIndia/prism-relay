@@ -1376,5 +1376,6 @@
   "Always for this site": "Sempre per questo sito",
   "File icons": "Icone dei file",
   "How file types look in the lists and windows": "Come appaiono i tipi di file negli elenchi e nelle finestre",
-  "Glass": "Vetro"
+  "Glass": "Vetro",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Disattivato: Prism Relay non apre alcuna connessione BitTorrent (DHT, peer, tracker, UPnP), anche con torrent nell'elenco. Disattivarlo ferma i torrent in corso; dopo averlo riattivato, riavvia Prism Relay."
 }

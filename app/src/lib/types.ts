@@ -303,6 +303,8 @@ export interface Settings {
     maxConnectionsPerHost: number;
     /** Trackers added to every torrent next to its own (#175). */
     torrentTrackers?: string[];
+    /** Off: the torrent session never starts (no BitTorrent connections at all). */
+    torrentsEnabled?: boolean;
   };
   proxy: {
     mode: "none" | "system" | "http" | "socks5";

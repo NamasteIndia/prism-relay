@@ -121,6 +121,9 @@ pub(crate) struct Inner {
     pub engine: prism_engine::Engine,
     pub video: prism_video::VideoService,
     pub torrent: tokio::sync::OnceCell<prism_torrent::TorrentEngine>,
+    /// The torrent session was shut down because torrents were turned off; it can't start again
+    /// before the app restarts.
+    pub torrent_stopped: std::sync::atomic::AtomicBool,
     pub queue_limiters: Mutex<HashMap<String, Arc<prism_engine::RateLimiter>>>,
     /// Held while queue admission counts free slots and starts items (see `admit`).
     pub admission: Mutex<()>,
@@ -235,6 +238,7 @@ impl Core {
             engine,
             video,
             torrent: tokio::sync::OnceCell::new(),
+            torrent_stopped: Default::default(),
             queue_limiters: Mutex::new(HashMap::new()),
             admission: Mutex::new(()),
             outcomes: outcome_tx,
@@ -274,14 +278,22 @@ impl Core {
             core.start_clipboard_monitor();
         }
         // Torrents that were active need the session; start it lazily in the background.
-        if core
+        let torrents_listed = core
             .0
             .state
             .lock()
             .items
             .values()
-            .any(|i| i.kind == ItemKind::Torrent && !i.trashed)
-        {
+            .filter(|i| i.kind == ItemKind::Torrent && !i.trashed)
+            .count();
+        if torrents_listed > 0 && !core.settings().connection.torrents_enabled {
+            tracing::info!(
+                "connection: torrents are off in Settings, so the torrent session doesn't start ({torrents_listed} torrents in the list)"
+            );
+        } else if torrents_listed > 0 {
+            tracing::info!(
+                "connection: starting the torrent session for the {torrents_listed} torrents in the list"
+            );
             let c = core.clone();
             tokio::spawn(async move {
                 if let Err(e) = c.torrent_engine().await {
@@ -394,6 +406,7 @@ impl Core {
     // ----- settings -----------------------------------------------------------------------
 
     pub fn update_settings(&self, patch: &serde_json::Value) -> Result<Settings> {
+        let torrents_were_on = self.settings().connection.torrents_enabled;
         let settings = {
             let mut st = self.0.state.lock();
             let mut s = st.settings.clone();
@@ -405,6 +418,9 @@ impl Core {
             .db
             .set_setting("settings", &serde_json::to_string(&settings)?)?;
         self.apply_runtime_settings();
+        if torrents_were_on && !settings.connection.torrents_enabled {
+            self.stop_torrents();
+        }
         self.emit(CoreEvent::SettingsChanged(Box::new(settings.clone())));
         Ok(settings)
     }
@@ -1226,9 +1242,52 @@ impl Core {
 
     // ----- torrent & clipboard ------------------------------------------------------------------
 
+    /// Torrents turned off: pause the torrent downloads and shut the session down, which ends
+    /// every BitTorrent connection now (DHT, peers, trackers, UPnP).
+    fn stop_torrents(&self) {
+        let running: Vec<String> = {
+            let st = self.0.state.lock();
+            st.items
+                .values()
+                .filter(|i| i.kind == ItemKind::Torrent && st.jobs.contains_key(&i.id))
+                .map(|i| i.id.clone())
+                .collect()
+        };
+        self.pause_items(&running);
+        if self.0.torrent.get().is_none() {
+            tracing::info!("connection: torrents turned off; the torrent session wasn't running");
+            return;
+        }
+        self.0
+            .torrent_stopped
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        let _rt = crate::rt::enter();
+        let core = self.clone();
+        tokio::spawn(async move {
+            if let Some(t) = core.0.torrent.get() {
+                t.shutdown().await;
+            }
+            tracing::info!("connection: torrents turned off; the torrent session is shut down");
+        });
+    }
+
     pub(crate) async fn torrent_engine(&self) -> Result<&prism_torrent::TorrentEngine> {
         let data_dir = self.0.data_dir.clone();
         let settings = self.settings();
+        if !settings.connection.torrents_enabled {
+            return Err(anyhow!(
+                "Torrents are turned off (Settings › Connection › Torrents)."
+            ));
+        }
+        if self
+            .0
+            .torrent_stopped
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            return Err(anyhow!(
+                "Torrents were turned off. Restart Prism Relay to use them again."
+            ));
+        }
         let default_dir = settings.downloads.default_dir.clone();
         let keep = self.torrents_to_keep();
         let engine = self
@@ -1250,13 +1309,28 @@ impl Core {
                     },
                     None => jobs::torrent_proxy_url(&settings),
                 };
-                prism_torrent::TorrentEngine::start(
+                let route = if jobs::torrent_relay(&settings).is_some() && proxy.is_some() {
+                    "peers through the Cloudflare Worker relay"
+                } else if proxy.is_some() {
+                    "peers through the SOCKS5 proxy"
+                } else {
+                    "peers connected directly"
+                };
+                let engine = prism_torrent::TorrentEngine::start(
                     &data_dir.join("torrent-session"),
                     default_dir,
                     &|hash| keep(hash),
                     proxy,
                 )
-                .await
+                .await?;
+                tracing::info!(
+                    "connection: torrent session started: {}; DHT, trackers, local peer discovery and UPnP port mapping on; {route}",
+                    engine
+                        .listen_addr()
+                        .map(|a| format!("listening on port {}", a.port()))
+                        .unwrap_or_else(|| "not listening".into()),
+                );
+                anyhow::Ok(engine)
             })
             .await?;
         let s = self.settings();

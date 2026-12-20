@@ -1,7 +1,20 @@
-# Prism Relay 1.3.10 — One beam. Many rays. Any route.
+# Prism Relay 1.3.11 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.11
+
+- **Turn torrents off completely.** Settings › Connection › Torrents › **Torrents**. Off, Prism Relay
+  makes no BitTorrent connections at all: no DHT, peers, trackers or UPnP, even with torrents in
+  your list. Turning it off stops running torrents at once. With torrents in the list, the torrent
+  session starts with the app and connects to peers in many countries; this is what security apps
+  may report as connections to unknown addresses.
+- **Connection log.** Every connection Prism Relay makes by itself now leaves a line starting with
+  `connection:` in the log (on Windows `%APPDATA%\Prism\logs`, also in Settings › Advanced › Diagnostics): the update check and its answer,
+  each request of the video tools' updater with the address that answered, the torrent session
+  starting or staying off and how its peers connect, and, for each download, the server that
+  answered, its address and country, or the relay or proxy that carried it.
 
 ## What's new in 1.3.10
 

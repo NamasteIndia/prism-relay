@@ -426,9 +426,17 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
           </Row>
         </Group>
         <Group title={t("Torrents")}>
+          <Toggle
+            title={t("Torrents")}
+            hint={t("Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.")}
+            value={s.connection.torrentsEnabled ?? true}
+            onChange={(v) => save({ connection: { torrentsEnabled: v } })}
+          />
+          {(s.connection.torrentsEnabled ?? true) && (
           <Row title={t("Extra trackers")} hint={t("Added to every torrent next to its own; private torrents keep only theirs")} align="start">
             <ListField value={s.connection.torrentTrackers ?? []} onCommit={(v) => save({ connection: { torrentTrackers: v } })} label={t("Extra trackers")} placeholder="udp://tracker.example.org:1337/announce" rows={3} />
           </Row>
+          )}
         </Group>
         </>
       );

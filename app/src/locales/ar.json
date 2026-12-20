@@ -1448,5 +1448,6 @@
   "Always for this site": "دائمًا لهذا الموقع",
   "File icons": "أيقونات الملفات",
   "How file types look in the lists and windows": "مظهر أنواع الملفات في القوائم والنوافذ",
-  "Glass": "زجاج"
+  "Glass": "زجاج",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "إيقاف: لا يُجري Prism Relay أي اتصال BitTorrent إطلاقًا (DHT، الأقران، المتتبعات، UPnP)، حتى مع وجود تورنت في القائمة. الإيقاف يوقف التورنت الجارية؛ بعد إعادة التشغيل، أعد تشغيل Prism Relay."
 }

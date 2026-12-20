@@ -1352,5 +1352,6 @@
   "Always for this site": "Bu site için her zaman",
   "File icons": "Dosya simgeleri",
   "How file types look in the lists and windows": "Dosya türlerinin listelerde ve pencerelerde görünümü",
-  "Glass": "Cam"
+  "Glass": "Cam",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Kapalı: Prism Relay, listede torrent olsa bile hiçbir BitTorrent bağlantısı kurmaz (DHT, eşler, izleyiciler, UPnP). Kapatmak süren torrentleri durdurur; yeniden açtıktan sonra Prism Relay'i yeniden başlatın."
 }

@@ -507,6 +507,19 @@ pub fn btbn_asset() -> Option<&'static str> {
 }
 
 const GITHUB: &str = "https://github.com";
+
+/// The connection log: one line for every request the tool updater makes by itself, with the
+/// address that answered, so a look at the log shows what was contacted and why.
+fn log_connection(why: &str, url: &str, resp: &reqwest::Response) {
+    let shown = url::Url::parse(url)
+        .map(|u| format!("{}{}", u.host_str().unwrap_or(""), u.path()))
+        .unwrap_or_else(|_| url.to_string());
+    let from = resp
+        .remote_addr()
+        .map(|a| a.ip().to_string())
+        .unwrap_or_else(|| "a proxy".into());
+    tracing::info!("connection: video tools, {why}: {shown} answered {} from {from}", resp.status().as_u16());
+}
 const MARTIN_RIEDL: &str = "https://ffmpeg.martin-riedl.de";
 
 fn release_url(repo: &str, tag: &str, asset: &str) -> String {
@@ -597,6 +610,7 @@ impl Http {
     pub async fn latest_tag(&self, repo: &str) -> Result<String> {
         let url = format!("{GITHUB}/{repo}/releases/latest");
         let resp = self.no_redirect.get(&url).send().await?;
+        log_connection("latest version", &url, &resp);
         let loc = resp
             .headers()
             .get(reqwest::header::LOCATION)
@@ -616,6 +630,7 @@ impl Http {
     /// Follow one redirect manually and return the absolute target URL.
     pub async fn redirect_target(&self, url: &str) -> Result<String> {
         let resp = self.no_redirect.get(url).send().await?;
+        log_connection("download address", url, &resp);
         let status = resp.status();
         let loc = resp
             .headers()
@@ -630,6 +645,7 @@ impl Http {
 
     pub async fn text(&self, url: &str) -> Result<String> {
         let resp = self.client.get(url).send().await?;
+        log_connection("checksums", url, &resp);
         if !resp.status().is_success() {
             return Err(VideoError::HttpStatus {
                 status: resp.status().as_u16(),
@@ -649,6 +665,7 @@ impl Http {
         progress: ProgressFn<'_>,
     ) -> Result<()> {
         let resp = self.client.get(url).send().await?;
+        log_connection(&format!("{tool} download"), url, &resp);
         if !resp.status().is_success() {
             return Err(VideoError::HttpStatus {
                 status: resp.status().as_u16(),

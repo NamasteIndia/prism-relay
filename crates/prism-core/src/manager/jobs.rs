@@ -792,6 +792,11 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
                         i.size = p.size.or(i.size);
                         i.resumable = Some(p.resumable);
                         if let Some(server) = crate::model::ServerInfo::from_probe(&p) {
+                            tracing::info!(
+                                "connection: download \"{}\": {}",
+                                i.file_name,
+                                server.describe()
+                            );
                             i.server = Some(server);
                         }
                     });

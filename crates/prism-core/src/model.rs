@@ -193,6 +193,21 @@ pub struct ServerInfo {
 }
 
 impl ServerInfo {
+    /// For the connection log: "du1.devuploads.com answered from 1.2.3.4 (IN)", or which relay
+    /// or proxy carried it.
+    pub fn describe(&self) -> String {
+        let host = self.host.as_deref().unwrap_or("the server");
+        let ip = self.ip.as_deref().unwrap_or("an unknown address");
+        match (&self.relay_colo, self.via_proxy) {
+            (Some(colo), _) => format!("{host}, fetched by the Cloudflare relay ({colo})"),
+            (None, true) => format!("{host}, through a proxy at {ip}"),
+            (None, false) => match &self.country {
+                Some(cc) => format!("{host} answered from {ip} ({cc})"),
+                None => format!("{host} answered from {ip}"),
+            },
+        }
+    }
+
     /// From the engine's first answer; looks the country up on this computer.
     pub fn from_probe(p: &prism_engine::ProbeInfo) -> Option<Self> {
         let host = p.final_url.host_str().map(str::to_owned);

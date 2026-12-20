@@ -1352,5 +1352,6 @@
   "Always for this site": "এই সাইটের জন্য সবসময়",
   "File icons": "ফাইলের আইকন",
   "How file types look in the lists and windows": "তালিকা ও উইন্ডোতে ফাইলের ধরন কেমন দেখায়",
-  "Glass": "কাচ"
+  "Glass": "কাচ",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "বন্ধ: তালিকায় টরেন্ট থাকলেও Prism Relay কোনো BitTorrent সংযোগ করে না (DHT, পিয়ার, ট্র্যাকার, UPnP)। বন্ধ করলে চলমান টরেন্ট থেমে যায়; আবার চালু করার পরে Prism Relay রিস্টার্ট করুন।"
 }

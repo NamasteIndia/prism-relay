@@ -43,17 +43,34 @@ fn can_self_update() -> bool {
     }
 }
 
+/// The updater's addresses from tauri.conf.json, for the connection log.
+fn update_endpoints(app: &AppHandle) -> String {
+    app.config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|u| u.get("endpoints"))
+        .and_then(|e| e.as_array())
+        .map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join(", "))
+        .unwrap_or_else(|| "the configured address".into())
+}
+
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> CmdResult<Option<UpdateInfo>> {
     // The Store installs updates itself: never offer a download from GitHub there.
     if crate::packaged::is_packaged() {
         return Ok(None);
     }
+    tracing::info!("connection: update check: {}", update_endpoints(&app));
     let updater = app.updater().map_err(|e| e.to_string())?;
     let update = updater.check().await.map_err(|e| {
         tracing::info!("update check failed: {e}");
         e.to_string()
     })?;
+    match &update {
+        Some(u) => tracing::info!("connection: update check: version {} is available", u.version),
+        None => tracing::info!("connection: update check: up to date"),
+    }
     Ok(update.map(|u| UpdateInfo {
         version: u.version.clone(),
         current: u.current_version.clone(),

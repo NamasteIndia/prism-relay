@@ -340,6 +340,10 @@ pub struct Connection {
     /// Trackers added to every torrent next to its own (#175), as the user typed them; see
     /// [`Connection::extra_trackers`].
     pub torrent_trackers: Vec<String>,
+    /// Settings › Connection › Torrents › "Torrents": off, the torrent session never starts, so
+    /// Prism makes no BitTorrent connections at all (no DHT, peers, trackers or UPnP), even with
+    /// torrents in the list.
+    pub torrents_enabled: bool,
 }
 
 impl Connection {
@@ -368,6 +372,7 @@ impl Default for Connection {
             http_version: HttpVersion::Http1,
             max_connections_per_host: 0,
             torrent_trackers: Vec::new(),
+            torrents_enabled: true,
         }
     }
 }

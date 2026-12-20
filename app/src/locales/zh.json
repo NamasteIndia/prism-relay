@@ -1328,5 +1328,6 @@
   "Always for this site": "此网站始终如此",
   "File icons": "文件图标",
   "How file types look in the lists and windows": "文件类型在列表和窗口中的外观",
-  "Glass": "玻璃"
+  "Glass": "玻璃",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "关闭：即使列表中有种子，Prism Relay 也不会建立任何 BitTorrent 连接（DHT、对等节点、Tracker、UPnP）。关闭会停止正在进行的种子；重新开启后请重启 Prism Relay。"
 }

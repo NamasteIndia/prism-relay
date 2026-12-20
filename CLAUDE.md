@@ -12,6 +12,11 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   `RELAY_STRIKES` relayed failures (or one at probe) a download goes direct (`DownloadEvent::RelayBypassed`,
   saved as `direct` in the item's request). Exclusions: `proxy.relayExclude`, the progress window's
   "Skip relay" (`ItemPatch.direct`, restarts a running job).
+- Torrents can be turned off (`connection.torrentsEnabled`): `torrent_engine()` refuses, startup skips the
+  session, and turning it off pauses torrents and shuts the session down (`stop_torrents`).
+- Connection log: lines starting `connection:` for every automatic connection (updates.rs, the tools'
+  `log_connection`, the torrent session, each download's `ServerInfo::describe`). Keep new automatic
+  network calls logged the same way.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the

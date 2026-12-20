@@ -1328,5 +1328,6 @@
   "Always for this site": "Luôn cho trang này",
   "File icons": "Biểu tượng tệp",
   "How file types look in the lists and windows": "Cách các loại tệp hiển thị trong danh sách và cửa sổ",
-  "Glass": "Kính"
+  "Glass": "Kính",
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Tắt: Prism Relay không tạo bất kỳ kết nối BitTorrent nào (DHT, peer, tracker, UPnP), kể cả khi có torrent trong danh sách. Tắt sẽ dừng các torrent đang chạy; sau khi bật lại, hãy khởi động lại Prism Relay."
 }
