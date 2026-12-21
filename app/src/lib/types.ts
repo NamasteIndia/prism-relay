@@ -231,6 +231,8 @@ export interface Settings {
     showCompletionDialog: boolean;
     completionWindowInBackgroundOnly: boolean;
     notifications: boolean;
+    notifyOnAdd?: boolean;
+    notifyOnStart?: boolean;
     confirmDelete: boolean;
     useTrash: boolean;
     checkUpdates: boolean;

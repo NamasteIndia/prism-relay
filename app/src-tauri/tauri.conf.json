@@ -2,11 +2,12 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Prism",
   "mainBinaryName": "prism",
-  "version": "1.3.11",
+  "version": "1.3.12",
   "identifier": "dev.prism.manager",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
+    "beforeBundleCommand": "node ../scripts/set-exe-info.mjs",
     "devUrl": "http://localhost:1420",
     "frontendDist": "../dist"
   },

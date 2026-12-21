@@ -1353,5 +1353,9 @@
   "File icons": "Εικονίδια αρχείων",
   "How file types look in the lists and windows": "Πώς φαίνονται οι τύποι αρχείων στις λίστες και τα παράθυρα",
   "Glass": "Γυαλί",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Ανενεργό: το Prism Relay δεν κάνει καμία σύνδεση BitTorrent (DHT, ομότιμοι, ιχνηλάτες, UPnP), ακόμη και με torrent στη λίστα. Η απενεργοποίηση σταματά τα torrent σε εξέλιξη· μετά την επανενεργοποίηση, επανεκκινήστε το Prism Relay."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Ανενεργό: το Prism Relay δεν κάνει καμία σύνδεση BitTorrent (DHT, ομότιμοι, ιχνηλάτες, UPnP), ακόμη και με torrent στη λίστα. Η απενεργοποίηση σταματά τα torrent σε εξέλιξη· μετά την επανενεργοποίηση, επανεκκινήστε το Prism Relay.",
+  "When a download is added": "Όταν προστίθεται μια λήψη",
+  "From the browser, the clipboard or the Add window": "Από το πρόγραμμα περιήγησης, το πρόχειρο ή το παράθυρο Προσθήκη",
+  "When a download starts": "Όταν ξεκινά μια λήψη",
+  "As soon as the first data arrives": "Μόλις φτάσουν τα πρώτα δεδομένα"
 }

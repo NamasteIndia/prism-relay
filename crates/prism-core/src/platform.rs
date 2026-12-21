@@ -124,7 +124,7 @@ mod imp {
                     "/t",
                     "60",
                     "/c",
-                    "Prism finished all downloads. Run 'shutdown /a' to cancel.",
+                    "Prism Relay finished all downloads. Run 'shutdown /a' to cancel.",
                 ],
             ),
             PowerAction::Sleep => suspend(false),
@@ -213,7 +213,7 @@ mod imp {
                 let mut cmd = Command::new("systemd-inhibit");
                 cmd.args([
                     "--what=sleep",
-                    "--who=Prism",
+                    "--who=Prism Relay",
                     "--why=Downloads in progress",
                     "tail",
                     "--pid",

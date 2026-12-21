@@ -1329,5 +1329,9 @@
   "File icons": "Ikon file",
   "How file types look in the lists and windows": "Tampilan jenis file di daftar dan jendela",
   "Glass": "Kaca",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Mati: Prism Relay tidak membuat koneksi BitTorrent sama sekali (DHT, peer, tracker, UPnP), meski ada torrent di daftar. Mematikannya menghentikan torrent yang berjalan; setelah menyalakannya lagi, mulai ulang Prism Relay."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Mati: Prism Relay tidak membuat koneksi BitTorrent sama sekali (DHT, peer, tracker, UPnP), meski ada torrent di daftar. Mematikannya menghentikan torrent yang berjalan; setelah menyalakannya lagi, mulai ulang Prism Relay.",
+  "When a download is added": "Saat unduhan ditambahkan",
+  "From the browser, the clipboard or the Add window": "Dari peramban, papan klip, atau jendela Tambah",
+  "When a download starts": "Saat unduhan dimulai",
+  "As soon as the first data arrives": "Begitu data pertama tiba"
 }

@@ -44,7 +44,7 @@ pub fn call(client: &AppClient, request: Value) -> Result<Value, String> {
         .pointer("/error/message")
         .and_then(Value::as_str)
         .or_else(|| reply.get("error").and_then(Value::as_str))
-        .unwrap_or("Prism refused the request")
+        .unwrap_or("Prism Relay refused the request")
         .to_string())
 }
 
@@ -52,14 +52,14 @@ fn describe(code: &str, message: &str) -> String {
     match code {
         // An app from before 1.3.0 has no /v1/control.
         codes::APP_ERROR if message.contains("404") => {
-            "This version of Prism can't be controlled by agents and scripts yet: update Prism."
+            "This version of Prism Relay can't be controlled by agents and scripts yet: update Prism Relay."
                 .into()
         }
-        codes::APP_UNREACHABLE => format!("Prism didn't start: {message}"),
+        codes::APP_UNREACHABLE => format!("Prism Relay didn't start: {message}"),
         codes::UNAUTHORIZED => {
-            "Prism didn't accept the request (restart Prism and try again).".into()
+            "Prism Relay didn't accept the request (restart Prism Relay and try again).".into()
         }
-        codes::TIMEOUT => "Prism didn't answer in time.".into(),
+        codes::TIMEOUT => "Prism Relay didn't answer in time.".into(),
         _ => message.to_string(),
     }
 }

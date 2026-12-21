@@ -121,7 +121,7 @@ fn hint(message: &str) -> &'static str {
     if cookie_read_failure(message) {
         "
 
-Tip: Prism couldn't read the cookies of the browser chosen under Settings → Video & streams → Cookies from browser. Chrome, Edge and other Chromium browsers on Windows lock and encrypt them: close that browser and try again, choose Firefox, or set it to None. Videos sent from the Prism browser extension bring the page's cookies with them."
+Tip: Prism Relay couldn't read the cookies of the browser chosen under Settings → Video & streams → Cookies from browser. Chrome, Edge and other Chromium browsers on Windows lock and encrypt them: close that browser and try again, choose Firefox, or set it to None. Videos sent from the Prism browser extension bring the page's cookies with them."
     } else {
         login_hint(message)
     }

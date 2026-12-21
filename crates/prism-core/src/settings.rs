@@ -78,6 +78,10 @@ pub struct General {
     /// the list on screen the finished download shows there, with a notification.
     pub completion_window_in_background_only: bool,
     pub notifications: bool,
+    /// Also notify when downloads are added (off by default; needs `notifications`).
+    pub notify_on_add: bool,
+    /// Also notify when a download starts receiving data (off by default; needs `notifications`).
+    pub notify_on_start: bool,
     pub confirm_delete: bool,
     /// Move deleted items to Trash (restorable) instead of forgetting them.
     pub use_trash: bool,
@@ -110,6 +114,8 @@ impl Default for General {
             show_completion_dialog: true,
             completion_window_in_background_only: false,
             notifications: true,
+            notify_on_add: false,
+            notify_on_start: false,
             confirm_delete: true,
             use_trash: true,
             check_updates: true,

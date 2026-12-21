@@ -1401,5 +1401,9 @@
   "File icons": "Значки файлов",
   "How file types look in the lists and windows": "Как типы файлов выглядят в списках и окнах",
   "Glass": "Стекло",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Выкл.: Prism Relay не устанавливает никаких соединений BitTorrent (DHT, пиры, трекеры, UPnP), даже если в списке есть торренты. Выключение останавливает идущие торренты; после повторного включения перезапустите Prism Relay."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Выкл.: Prism Relay не устанавливает никаких соединений BitTorrent (DHT, пиры, трекеры, UPnP), даже если в списке есть торренты. Выключение останавливает идущие торренты; после повторного включения перезапустите Prism Relay.",
+  "When a download is added": "Когда добавлено скачивание",
+  "From the browser, the clipboard or the Add window": "Из браузера, буфера обмена или окна добавления",
+  "When a download starts": "Когда скачивание начинается",
+  "As soon as the first data arrives": "Как только придут первые данные"
 }

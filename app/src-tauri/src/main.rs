@@ -667,6 +667,10 @@ const MAX_DOWNLOAD_WINDOWS: usize = 3;
 #[derive(Default)]
 struct Bursts {
     notes: Burst,
+    /// "Download added" / "Download started" notifications, apart from the completion ones.
+    starts: Burst,
+    /// Downloads already announced as started for their current active run.
+    started: std::collections::HashSet<String>,
     #[cfg(target_os = "linux")]
     sound: Burst,
 }
@@ -700,7 +704,8 @@ impl Burst {
     }
 }
 
-/// At most three "Download complete" / "Download failed" notifications in ten seconds.
+/// At most three "Download complete" / "Download failed" notifications in ten seconds, and as
+/// many "Download added" / "Download started" ones.
 const NOTES_PER_BURST: u32 = 3;
 const NOTE_BURST: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -797,9 +802,38 @@ fn side_effects(
             for item in items {
                 maybe_open_progress_window(app, &settings, opened_progress, item);
             }
+            let names: Vec<&str> = items
+                .iter()
+                .filter(|item| !in_model_queue(item))
+                .map(|item| item.file_name.as_str())
+                .collect();
+            if settings.general.notify_on_add
+                && !names.is_empty()
+                && bursts.starts.allow(NOTES_PER_BURST, NOTE_BURST)
+            {
+                if let [name] = names.as_slice() {
+                    notify("Download added", name);
+                } else {
+                    let mut body = names.iter().take(3).copied().collect::<Vec<_>>().join("\n");
+                    if names.len() > 3 {
+                        body.push_str(&format!("\n+{}", names.len() - 3));
+                    }
+                    notify("Downloads added", &body);
+                }
+            }
         }
         CoreEvent::ItemUpdated(item) => {
             maybe_open_progress_window(app, &settings, opened_progress, item);
+            if !item.status.is_active() {
+                bursts.started.remove(&item.id);
+            } else if item.status == prism_core::model::Status::Downloading
+                && !in_model_queue(item)
+                && bursts.started.insert(item.id.clone())
+                && settings.general.notify_on_start
+                && bursts.starts.allow(NOTES_PER_BURST, NOTE_BURST)
+            {
+                notify("Download started", &item.file_name);
+            }
         }
         CoreEvent::CaptureRequested(info) => {
             if let Err(e) = windows::open(app, "capture", Some(&info.id)) {

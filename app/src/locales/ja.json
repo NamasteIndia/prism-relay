@@ -1329,5 +1329,9 @@
   "File icons": "ファイルアイコン",
   "How file types look in the lists and windows": "一覧とウィンドウでのファイルの種類の見た目",
   "Glass": "ガラス",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "オフ: リストにトレントがあっても、Prism Relay は BitTorrent の接続を一切行いません（DHT、ピア、トラッカー、UPnP）。オフにすると実行中のトレントは停止します。再びオンにした後は Prism Relay を再起動してください。"
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "オフ: リストにトレントがあっても、Prism Relay は BitTorrent の接続を一切行いません（DHT、ピア、トラッカー、UPnP）。オフにすると実行中のトレントは停止します。再びオンにした後は Prism Relay を再起動してください。",
+  "When a download is added": "ダウンロードを追加したとき",
+  "From the browser, the clipboard or the Add window": "ブラウザー、クリップボード、または追加ウィンドウから",
+  "When a download starts": "ダウンロードが始まったとき",
+  "As soon as the first data arrives": "最初のデータが届いたらすぐに"
 }

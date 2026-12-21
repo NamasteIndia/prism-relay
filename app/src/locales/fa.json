@@ -1353,5 +1353,9 @@
   "File icons": "نماد فایل‌ها",
   "How file types look in the lists and windows": "ظاهر انواع فایل در فهرست‌ها و پنجره‌ها",
   "Glass": "شیشه‌ای",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "خاموش: Prism Relay هیچ اتصال BitTorrent برقرار نمی‌کند (DHT، همتاها، ترکرها، UPnP)، حتی با تورنت در فهرست. خاموش کردن تورنت‌های در حال اجرا را متوقف می‌کند؛ پس از روشن کردن دوباره، Prism Relay را از نو اجرا کنید."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "خاموش: Prism Relay هیچ اتصال BitTorrent برقرار نمی‌کند (DHT، همتاها، ترکرها، UPnP)، حتی با تورنت در فهرست. خاموش کردن تورنت‌های در حال اجرا را متوقف می‌کند؛ پس از روشن کردن دوباره، Prism Relay را از نو اجرا کنید.",
+  "When a download is added": "وقتی دانلودی اضافه می‌شود",
+  "From the browser, the clipboard or the Add window": "از مرورگر، کلیپ‌بورد یا پنجرهٔ افزودن",
+  "When a download starts": "وقتی دانلودی شروع می‌شود",
+  "As soon as the first data arrives": "به محض رسیدن نخستین داده‌ها"
 }

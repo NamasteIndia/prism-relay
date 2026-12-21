@@ -573,6 +573,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
         <>
           <Group title={t("Notifications")}>
             <Toggle title={t("System notifications")} hint={t("When downloads finish or fail while Prism Relay is in the background")} value={s.general.notifications} onChange={(v) => save({ general: { notifications: v } })} />
+            <Toggle title={t("When a download is added")} hint={t("From the browser, the clipboard or the Add window")} value={!!s.general.notifyOnAdd} onChange={(v) => save({ general: { notifyOnAdd: v } })} />
+            <Toggle title={t("When a download starts")} hint={t("As soon as the first data arrives")} value={!!s.general.notifyOnStart} onChange={(v) => save({ general: { notifyOnStart: v } })} />
           </Group>
           <Group title={t("Sounds")}>
             <Toggle title={t("Play sounds")} value={s.sounds.enabled} onChange={(v) => save({ sounds: { enabled: v } })} />

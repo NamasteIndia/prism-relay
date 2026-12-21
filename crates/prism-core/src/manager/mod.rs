@@ -1536,7 +1536,7 @@ impl Core {
     /// custom scanner keeps the scanner set here; the built-in ones (Auto, Defender, ClamAV) and
     /// everything else come from the file.
     pub fn import_settings(&self, text: &str) -> Result<Settings> {
-        let mut s: Settings = serde_json::from_str(text).context("not a Prism settings file")?;
+        let mut s: Settings = serde_json::from_str(text).context("not a Prism Relay settings file")?;
         let current = self.settings();
         s.antivirus.command = current.antivirus.command;
         s.antivirus.args = current.antivirus.args;

@@ -33,6 +33,12 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   Interface texts say "Prism Relay" ("Prism R" in the Mini and Drop Zone window titles); texts about
   the browser extension keep "Prism", the name the browser and the stores show. The "Prism" sound
   and accent colour keep their names.
+- Windows name: `packaging/windows/installer-hooks.nsh` renames the Start-menu and desktop
+  shortcuts to "Prism Relay.lnk" (Windows shows that name on notifications) and sets the
+  Apps & features DisplayName; `scripts/set-exe-info.mjs` (`build.beforeBundleCommand`, rcedit)
+  sets the exe's FileDescription/ProductName. Keep the extension protocol's `"name": "Prism"`.
+- Notifications on add/start: `general.notifyOnAdd` / `notifyOnStart` (off by default), sent from
+  `side_effects` in `app/src-tauri/src/main.rs` (`Bursts.started` remembers announced runs).
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
   https://namasteindia.github.io/prism-relay/). `site/` is upstream's site, not deployed.
 - Torrents through the relay are experimental and likely against Cloudflare's terms: keep the

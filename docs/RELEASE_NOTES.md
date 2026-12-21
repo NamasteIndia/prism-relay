@@ -1,7 +1,20 @@
-# Prism Relay 1.3.11 — One beam. Many rays. Any route.
+# Prism Relay 1.3.12 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.12
+
+- **Notifications when downloads are added or start.** Settings › Notifications & sounds has two
+  new switches: **When a download is added** and **When a download starts** (as soon as the first
+  data arrives). Both are off by default and need System notifications on. Several downloads
+  added at once give one notification listing them.
+- **The Prism Relay name everywhere in Windows.** Notifications, the Start menu and desktop
+  shortcuts, Apps & features, Task Manager, firewall and antivirus prompts now say "Prism Relay"
+  instead of "Prism". The installer renames the shortcuts on update. Windows may keep showing the
+  old name in notifications until you sign out or restart.
+- Messages from the app, its command-line tool and the AI-assistant connection say "Prism Relay"
+  too.
 
 ## What's new in 1.3.11
 

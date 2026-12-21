@@ -1401,5 +1401,9 @@
   "File icons": "Ikony souborů",
   "How file types look in the lists and windows": "Jak typy souborů vypadají v seznamech a oknech",
   "Glass": "Sklo",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Vypnuto: Prism Relay nenavazuje žádná spojení BitTorrent (DHT, peery, trackery, UPnP), ani s torrenty v seznamu. Vypnutí zastaví běžící torrenty; po opětovném zapnutí Prism Relay restartujte."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Vypnuto: Prism Relay nenavazuje žádná spojení BitTorrent (DHT, peery, trackery, UPnP), ani s torrenty v seznamu. Vypnutí zastaví běžící torrenty; po opětovném zapnutí Prism Relay restartujte.",
+  "When a download is added": "Když se přidá stahování",
+  "From the browser, the clipboard or the Add window": "Z prohlížeče, schránky nebo okna Přidat",
+  "When a download starts": "Když stahování začne",
+  "As soon as the first data arrives": "Jakmile dorazí první data"
 }

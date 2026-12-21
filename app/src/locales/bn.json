@@ -1353,5 +1353,9 @@
   "File icons": "ফাইলের আইকন",
   "How file types look in the lists and windows": "তালিকা ও উইন্ডোতে ফাইলের ধরন কেমন দেখায়",
   "Glass": "কাচ",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "বন্ধ: তালিকায় টরেন্ট থাকলেও Prism Relay কোনো BitTorrent সংযোগ করে না (DHT, পিয়ার, ট্র্যাকার, UPnP)। বন্ধ করলে চলমান টরেন্ট থেমে যায়; আবার চালু করার পরে Prism Relay রিস্টার্ট করুন।"
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "বন্ধ: তালিকায় টরেন্ট থাকলেও Prism Relay কোনো BitTorrent সংযোগ করে না (DHT, পিয়ার, ট্র্যাকার, UPnP)। বন্ধ করলে চলমান টরেন্ট থেমে যায়; আবার চালু করার পরে Prism Relay রিস্টার্ট করুন।",
+  "When a download is added": "ডাউনলোড যোগ করা হলে",
+  "From the browser, the clipboard or the Add window": "ব্রাউজার, ক্লিপবোর্ড বা যোগ করার উইন্ডো থেকে",
+  "When a download starts": "ডাউনলোড শুরু হলে",
+  "As soon as the first data arrives": "প্রথম ডেটা আসামাত্র"
 }

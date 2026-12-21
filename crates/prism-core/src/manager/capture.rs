@@ -1808,7 +1808,7 @@ impl Core {
                 if self.excluded_site(&[Some(&page_url)]) {
                     return fail(
                         "excluded_site",
-                        "Prism is set to leave this site alone".into(),
+                        "Prism Relay is set to leave this site alone".into(),
                     );
                 }
                 // The extension sends the page's cookies + User-Agent: pass them on to the
@@ -1857,7 +1857,7 @@ impl Core {
                 if self.excluded_site(&[Some(&url), page.as_deref(), referer.as_deref()]) {
                     return fail(
                         "excluded_site",
-                        "Prism is set to leave this site alone".into(),
+                        "Prism Relay is set to leave this site alone".into(),
                     );
                 }
                 let locks = [Some(url.as_str()), page.as_deref(), referer.as_deref()]
@@ -2253,7 +2253,7 @@ pub(crate) fn not_a_single_video(url: &str) -> Option<&'static str> {
         // Also what a post without its own id gets (LinkedIn's newer pages name a post only in
         // its text block, so a post without text has none).
         return Some(
-            "Prism can't tell which LinkedIn post this video belongs to here. Open the post itself (··· › Copy link to post) and try there.",
+            "Prism Relay can't tell which LinkedIn post this video belongs to here. Open the post itself (··· › Copy link to post) and try there.",
         );
     }
     if site("instagram.com")
@@ -2289,7 +2289,7 @@ pub(crate) fn readable_probe_error(raw: &str) -> String {
         return "The site wants you to sign in to show this video. Sign in in your browser and try again.".into();
     }
     if m.contains("unsupported url") {
-        return "This page doesn't show a single video Prism can read. Point at the video in a post, or open the video's own page.".into();
+        return "This page doesn't show a single video Prism Relay can read. Point at the video in a post, or open the video's own page.".into();
     }
     let gone = [
         "private",
@@ -2304,7 +2304,7 @@ pub(crate) fn readable_probe_error(raw: &str) -> String {
         return "This video is private or not available.".into();
     }
     if m.contains("unable to extract") || m.contains("unable to download") {
-        return "Prism couldn't find the video on this page (the site may have changed; Prism updates its video tool by itself).".into();
+        return "Prism Relay couldn't find the video on this page (the site may have changed; Prism Relay updates its video tool by itself).".into();
     }
     let first = raw
         .split(['\n', ';'])
@@ -2316,7 +2316,7 @@ pub(crate) fn readable_probe_error(raw: &str) -> String {
         .trim()
         .trim_end_matches([',', '.', ' ']);
     let short: String = first.chars().take(160).collect();
-    format!("Prism couldn't read this page: {short}.")
+    format!("Prism Relay couldn't read this page: {short}.")
 }
 
 /// `a` is an older version than `b` (dotted numbers; anything unparsable compares as 0).
@@ -2735,13 +2735,13 @@ mod probe_message_tests {
         let extract = "yt-dlp failed (exit code 1): [instagram:user] explore: Unable to extract data; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U";
         let r = readable_probe_error(extract);
         assert!(
-            r.starts_with("Prism couldn't find the video") && !r.contains("report"),
+            r.starts_with("Prism Relay couldn't find the video") && !r.contains("report"),
             "{r}"
         );
         let other = "yt-dlp failed (exit code 1): HTTP Error 500: Internal Server Error; please report this issue on https://github.com/yt-dlp/yt-dlp";
         assert_eq!(
             readable_probe_error(other),
-            "Prism couldn't read this page: yt-dlp failed (exit code 1): HTTP Error 500: Internal Server Error."
+            "Prism Relay couldn't read this page: yt-dlp failed (exit code 1): HTTP Error 500: Internal Server Error."
         );
         let gone =
             "yt-dlp failed (exit code 1): [youtube] abc: Video unavailable. This video is private";
@@ -2750,7 +2750,7 @@ mod probe_message_tests {
             "This video is private or not available."
         );
         let busy = "yt-dlp failed (exit code 1): HTTP Error 503: Service Unavailable";
-        assert!(readable_probe_error(busy).starts_with("Prism couldn't read this page: "));
+        assert!(readable_probe_error(busy).starts_with("Prism Relay couldn't read this page: "));
         let cookies = "yt-dlp failed (exit code 1): Could not copy Chrome cookie database\n\nTip: Prism couldn't read the cookies of the browser chosen under Settings";
         assert!(readable_probe_error(cookies).contains("couldn't read the cookies"));
     }

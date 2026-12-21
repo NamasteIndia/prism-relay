@@ -12,5 +12,5 @@ $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\si
 if (-not $signtool) { throw 'signtool.exe not found (Windows SDK)' }
 
 & $signtool.FullName sign /f $env:WINDOWS_PFX_PATH /p $env:WINDOWS_CERTIFICATE_PASSWORD `
-    /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d Prism $File
+    /fd sha256 /tr http://timestamp.digicert.com /td sha256 /d "Prism Relay" $File
 if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }

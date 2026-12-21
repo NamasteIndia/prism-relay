@@ -309,7 +309,7 @@ impl AppClient {
                     if !allow_launch {
                         return Err((
                             codes::APP_NOT_RUNNING,
-                            format!("Prism is not running ({why})"),
+                            format!("Prism Relay is not running ({why})"),
                         ));
                     }
                     if launched {
@@ -358,7 +358,7 @@ impl AppClient {
         }
         Err((
             codes::APP_UNREACHABLE,
-            format!("Prism did not start within {} s", LAUNCH_WAIT.as_secs()),
+            format!("Prism Relay did not start within {} s", LAUNCH_WAIT.as_secs()),
         ))
     }
 }

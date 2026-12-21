@@ -1377,5 +1377,9 @@
   "File icons": "Iconos de archivo",
   "How file types look in the lists and windows": "Cómo se ven los tipos de archivo en las listas y ventanas",
   "Glass": "Cristal",
-  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Desactivado: Prism Relay no hace ninguna conexión BitTorrent (DHT, pares, trackers, UPnP), aunque haya torrents en la lista. Al desactivarlo se detienen los torrents en curso; tras volver a activarlo, reinicia Prism Relay."
+  "Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.": "Desactivado: Prism Relay no hace ninguna conexión BitTorrent (DHT, pares, trackers, UPnP), aunque haya torrents en la lista. Al desactivarlo se detienen los torrents en curso; tras volver a activarlo, reinicia Prism Relay.",
+  "When a download is added": "Al añadir una descarga",
+  "From the browser, the clipboard or the Add window": "Desde el navegador, el portapapeles o la ventana Añadir",
+  "When a download starts": "Cuando empieza una descarga",
+  "As soon as the first data arrives": "En cuanto llegan los primeros datos"
 }

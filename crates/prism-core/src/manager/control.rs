@@ -39,7 +39,7 @@ impl Core {
         }
         if !enabled {
             return json!({"ok": false, "error": {"code": "disabled", "message":
-                "Prism doesn't let agents and scripts control it: turn it on in Prism › Settings › MCP & CLI."}});
+                "Prism Relay doesn't let agents and scripts control it: turn it on in Prism Relay › Settings › MCP & CLI."}});
         }
         tracing::info!("agent/command line: {ty}");
         let reply = match ty.as_str() {
@@ -249,7 +249,7 @@ impl Core {
                 return Err(fail(
                     "unsupported",
                     format!(
-                        "{url} is a Hugging Face model page: give the address of one of its files, or download the model in Prism's model window"
+                        "{url} is a Hugging Face model page: give the address of one of its files, or download the model in Prism Relay's model window"
                     ),
                 ));
             }
@@ -315,7 +315,7 @@ impl Core {
             return Err(fail(
                 "unsupported",
                 format!(
-                    "{url} is a playlist: give the address of one of its videos, or download it in Prism's Download video window"
+                    "{url} is a playlist: give the address of one of its videos, or download it in Prism Relay's Download video window"
                 ),
             ));
         }
