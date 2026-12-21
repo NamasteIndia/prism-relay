@@ -8,7 +8,8 @@ import { resolve } from "node:path";
 
 if (process.platform !== "win32") process.exit(0);
 
-const rcedit = createRequire(import.meta.url)("rcedit");
+// rcedit is a devDependency of app/, the folder Tauri runs this from.
+const rcedit = createRequire(resolve(process.cwd(), "package.json"))("rcedit");
 const triple = process.env.TAURI_ENV_TARGET_TRIPLE;
 const root = resolve(process.cwd(), "..", "target");
 const candidates = [

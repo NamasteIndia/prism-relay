@@ -48,6 +48,11 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 
 ## Releasing
 
+Build and test in the cloud: push and let GitHub Actions (`ci.yml`, `fork-build.yml`) compile,
+test and build the installers. Don't run cargo builds, tests or clippy in the session first; read
+the workflow results (`gh run view <id> --log-failed`) instead. Quick app checks (`tsc`, `vitest`)
+are fine locally.
+
 1. Bump the version in `Cargo.toml` (workspace), the prism-* entries in `Cargo.lock`,
    `app/package.json`, `app/package-lock.json` (top two entries) and `app/src-tauri/tauri.conf.json`.
 2. Add `## What's new in <version>` at the top of `docs/RELEASE_NOTES.md` and update its `# Prism <version>` title.
