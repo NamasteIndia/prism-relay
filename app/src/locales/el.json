@@ -1357,5 +1357,7 @@
   "When a download is added": "Όταν προστίθεται μια λήψη",
   "From the browser, the clipboard or the Add window": "Από το πρόγραμμα περιήγησης, το πρόχειρο ή το παράθυρο Προσθήκη",
   "When a download starts": "Όταν ξεκινά μια λήψη",
-  "As soon as the first data arrives": "Μόλις φτάσουν τα πρώτα δεδομένα"
+  "As soon as the first data arrives": "Μόλις φτάσουν τα πρώτα δεδομένα",
+  ".torrent files": "Αρχεία .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Με τα torrent ανενεργά, οι σύνδεσμοι προς αρχεία .torrent αποθηκεύονται ως απλά αρχεία. Οι σύνδεσμοι magnet χρειάζονται ενεργά torrent."
 }

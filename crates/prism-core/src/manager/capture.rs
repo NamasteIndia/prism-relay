@@ -186,6 +186,41 @@ pub(crate) fn is_torrent_link(url: &str) -> bool {
             || lower.starts_with("https://"))
 }
 
+/// The link the `.torrent` file itself can be downloaded from, without BitTorrent: a link to one,
+/// or a magnet's own web link to it (`xs`, `as`), which most magnets don't have.
+pub(crate) fn torrent_file_link(url: &str) -> Option<String> {
+    let url = url.trim();
+    if ItemKind::from_url(url) != ItemKind::Torrent {
+        return None;
+    }
+    if !url.to_ascii_lowercase().starts_with("magnet:") {
+        return Some(url.to_string());
+    }
+    url::Url::parse(url)
+        .ok()?
+        .query_pairs()
+        .filter(|(k, _)| k == "xs" || k == "as")
+        .map(|(_, v)| v.into_owned())
+        .find(|v| !v.to_ascii_lowercase().starts_with("magnet:") && is_torrent_link(v))
+}
+
+/// With torrents turned off, a link to a `.torrent` file is a download like any other: the file
+/// is saved, not opened as a torrent.
+fn torrent_link_as_file(n: &mut NewItem, settings: &Settings) {
+    if settings.connection.torrents_enabled || n.kind.is_some() {
+        return;
+    }
+    if let Some(link) = torrent_file_link(&n.url) {
+        let lower = link.to_ascii_lowercase();
+        n.kind = Some(if lower.starts_with("ftp") {
+            ItemKind::Ftp
+        } else {
+            ItemKind::Http
+        });
+        n.url = link;
+    }
+}
+
 /// A plain GET (what a link click is), as opposed to a form the browser posted.
 fn is_get(n: &NewItem) -> bool {
     n.method
@@ -316,7 +351,8 @@ impl Core {
         )
     }
 
-    fn build_item(&self, n: NewItem, settings: &Settings) -> DownloadItem {
+    fn build_item(&self, mut n: NewItem, settings: &Settings) -> DownloadItem {
+        torrent_link_as_file(&mut n, settings);
         let kind = n.kind.unwrap_or_else(|| ItemKind::from_url(&n.url));
         let file_name = n
             .file_name
@@ -488,6 +524,7 @@ impl Core {
                 ..Default::default()
             };
         }
+        torrent_link_as_file(&mut n, &self.settings());
         // A torrent link (a magnet, or a link to a .torrent file) opens "Add torrent", where
         // its files are picked, instead of downloading the link as a file (#20).
         if n.kind.is_none() && is_get(&n) && is_torrent_link(&n.url) {
@@ -1295,6 +1332,11 @@ impl Core {
         &self,
         source: prism_torrent::TorrentSource,
     ) -> Result<prism_torrent::TorrentMeta> {
+        if !self.settings().connection.torrents_enabled
+            && matches!(&source, prism_torrent::TorrentSource::Url(u) if torrent_file_link(u).is_none())
+        {
+            return Err(anyhow!(jobs::MAGNET_WHILE_OFF));
+        }
         let engine = self.torrent_engine().await?;
         engine.inspect(&source).await
     }
@@ -1429,7 +1471,8 @@ impl Core {
                 return;
             }
             let name = n.file_name.clone().unwrap_or_else(|| name_from_url(&n.url));
-            match core.fetch_torrent_file(&n).await {
+            let request = jobs::request_json(&n, &core.settings());
+            match core.fetch_torrent_file(request).await {
                 Ok(bytes) => match mode {
                     None => match save_torrent_file(&name, &bytes) {
                         Ok(path) => core.emit(CoreEvent::OpenTorrent {
@@ -1475,11 +1518,11 @@ impl Core {
         });
     }
 
-    /// Reads the `.torrent` file a link points to, with the download's headers and cookies.
-    async fn fetch_torrent_file(&self, n: &NewItem) -> Result<Vec<u8>> {
+    /// Reads the `.torrent` file a link points to, with the download's headers and cookies
+    /// (`request`, as [`jobs::request_json`] makes it).
+    pub(crate) async fn fetch_torrent_file(&self, request: serde_json::Value) -> Result<Vec<u8>> {
         let settings = self.settings();
-        let mut req: prism_engine::DownloadRequest =
-            serde_json::from_value(jobs::request_json(n, &settings))?;
+        let mut req: prism_engine::DownloadRequest = serde_json::from_value(request)?;
         req.proxy = Some(jobs::proxy_for(&settings, &req.url));
         req.http = jobs::http_preference(&settings);
         let cfg = jobs::engine_config(&settings);
@@ -1714,7 +1757,10 @@ impl Core {
                     return serde_json::json!({"ok": true, "accepted": false, "reason": "browserOnly"});
                 }
                 // Check the destination before the deadline check: a network folder can be slow.
-                let torrent = is_get(&n) && is_torrent_link(&n.url);
+                // With torrents off, a .torrent file is downloaded like any other file.
+                let as_file =
+                    !settings.connection.torrents_enabled && torrent_file_link(&n.url).is_some();
+                let torrent = !as_file && is_get(&n) && is_torrent_link(&n.url);
                 let probe = probed.as_ref().and_then(|p| p.as_ref().ok());
                 let show_dialog = !torrent && self.show_browser_dialog(&settings, &n, probe).await;
                 // The extension stops waiting at its deadline and lets the browser download the

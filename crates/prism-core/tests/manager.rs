@@ -1279,6 +1279,86 @@ async fn torrent_links_always_have_a_torrent_source() {
     core.shutdown().await;
 }
 
+/// With torrents turned off, `.torrent` links are ordinary downloads, a torrent already in the
+/// list gives its `.torrent` file, and a magnet says why it can't be downloaded.
+#[tokio::test]
+async fn torrents_off_saves_the_torrent_file() {
+    let site = torrent_site().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    core.update_settings(&serde_json::json!({"connection": {"torrentsEnabled": false}}))
+        .unwrap();
+    let mut rx = core.subscribe();
+    let link = format!("{site}/dl/movie.torrent");
+
+    // From the browser, with its cookie, dialog off.
+    let reply = core
+        .handle(serde_json::json!({
+            "id": "1", "type": "download", "url": link, "filename": "Movie Pack.torrent",
+            "cookies": "session=ok", "method": "GET",
+        }))
+        .await;
+    assert_eq!(reply["accepted"], true, "{reply}");
+    let id = reply["downloadId"].as_str().expect("added").to_string();
+    let path = wait_completed(&mut rx, &id).await;
+    assert!(path.ends_with("Movie Pack.torrent"), "{path:?}");
+    assert_eq!(std::fs::read(&path).unwrap(), tiny_torrent());
+    assert_eq!(core.item(&id).unwrap().kind, ItemKind::Http);
+
+    // The Download File dialog instead of "Add torrent", also for a magnet that names the
+    // web address of its .torrent file.
+    let hash = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=x";
+    for url in [link.clone(), format!("{hash}&xs={link}")] {
+        let info = core.capture(
+            NewItem {
+                url,
+                ..Default::default()
+            },
+            CaptureSource::Manual,
+        );
+        assert_eq!(info.kind, ItemKind::Http);
+        assert_eq!(info.url, link);
+        assert_eq!(info.file_name, "movie.torrent");
+    }
+
+    // A torrent that is in the list already: its .torrent file is saved.
+    let item = core
+        .add_torrent(
+            prism_torrent::TorrentSource::File(tiny_torrent()),
+            "Show S01 1080p".into(),
+            None,
+            None,
+            None,
+            None,
+            StartMode::Now,
+        )
+        .unwrap();
+    let path = wait_completed(&mut rx, &item.id).await;
+    assert!(path.ends_with("Show S01 1080p.torrent"), "{path:?}");
+    assert_eq!(std::fs::read(&path).unwrap(), tiny_torrent());
+
+    // A plain magnet has no file to save.
+    let items = core
+        .add_items(
+            vec![NewItem {
+                url: hash.into(),
+                ..Default::default()
+            }],
+            StartMode::Now,
+        )
+        .unwrap();
+    let error = wait_event(&mut rx, 10, |ev| match ev {
+        CoreEvent::Failed(i) if i.id == items[0].id => i.error.clone(),
+        _ => None,
+    })
+    .await;
+    assert!(
+        error.contains("magnet link has no .torrent file"),
+        "{error}"
+    );
+    core.shutdown().await;
+}
+
 type Seen<T> = std::sync::Arc<std::sync::Mutex<Vec<T>>>;
 
 /// A Hugging Face lookalike: the model API, `/resolve/` links that need the token and redirect

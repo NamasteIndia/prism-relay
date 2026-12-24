@@ -1333,5 +1333,7 @@
   "When a download is added": "添加下载时",
   "From the browser, the clipboard or the Add window": "来自浏览器、剪贴板或添加窗口",
   "When a download starts": "下载开始时",
-  "As soon as the first data arrives": "收到第一批数据时"
+  "As soon as the first data arrives": "收到第一批数据时",
+  ".torrent files": ".torrent 文件",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "关闭种子功能后，指向 .torrent 文件的链接会保存为普通文件。磁力链接需要开启种子功能。"
 }

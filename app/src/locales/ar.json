@@ -1453,5 +1453,7 @@
   "When a download is added": "عند إضافة تنزيل",
   "From the browser, the clipboard or the Add window": "من المتصفح أو الحافظة أو نافذة الإضافة",
   "When a download starts": "عند بدء تنزيل",
-  "As soon as the first data arrives": "فور وصول أول البيانات"
+  "As soon as the first data arrives": "فور وصول أول البيانات",
+  ".torrent files": "ملفات ‎.torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "عند إيقاف التورنت، تُحفَظ روابط ملفات ‎.torrent كملفات عادية. أما روابط magnet فتحتاج إلى تشغيل التورنت."
 }

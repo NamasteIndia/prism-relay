@@ -95,7 +95,8 @@ export const actions = {
   },
 
   addUrl: async (url: string) => {
-    if (isTorrentLink(url)) {
+    // With torrents off, the core downloads the .torrent file like any other.
+    if (isTorrentLink(url) && useApp.getState().settings?.connection.torrentsEnabled !== false) {
       await attempt(api.openWindow("torrent", hexEncode(url.trim())), t("Could not open the torrent"));
       return true;
     }

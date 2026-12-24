@@ -1333,5 +1333,7 @@
   "When a download is added": "Saat unduhan ditambahkan",
   "From the browser, the clipboard or the Add window": "Dari peramban, papan klip, atau jendela Tambah",
   "When a download starts": "Saat unduhan dimulai",
-  "As soon as the first data arrives": "Begitu data pertama tiba"
+  "As soon as the first data arrives": "Begitu data pertama tiba",
+  ".torrent files": "Berkas .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Saat torrent mati, tautan ke berkas .torrent disimpan sebagai berkas biasa. Tautan magnet memerlukan torrent aktif."
 }

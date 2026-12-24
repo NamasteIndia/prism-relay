@@ -348,7 +348,7 @@ pub struct Connection {
     pub torrent_trackers: Vec<String>,
     /// Settings › Connection › Torrents › "Torrents": off, the torrent session never starts, so
     /// Prism makes no BitTorrent connections at all (no DHT, peers, trackers or UPnP), even with
-    /// torrents in the list.
+    /// torrents in the list. `.torrent` files are then downloaded as ordinary files.
     pub torrents_enabled: bool,
 }
 

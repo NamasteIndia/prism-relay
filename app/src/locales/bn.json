@@ -1357,5 +1357,7 @@
   "When a download is added": "ডাউনলোড যোগ করা হলে",
   "From the browser, the clipboard or the Add window": "ব্রাউজার, ক্লিপবোর্ড বা যোগ করার উইন্ডো থেকে",
   "When a download starts": "ডাউনলোড শুরু হলে",
-  "As soon as the first data arrives": "প্রথম ডেটা আসামাত্র"
+  "As soon as the first data arrives": "প্রথম ডেটা আসামাত্র",
+  ".torrent files": ".torrent ফাইল",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "টরেন্ট বন্ধ থাকলে .torrent ফাইলের লিংক সাধারণ ফাইল হিসেবে সংরক্ষিত হয়। ম্যাগনেট লিংকের জন্য টরেন্ট চালু থাকতে হবে।"
 }

@@ -1381,5 +1381,7 @@
   "When a download is added": "Quand un téléchargement est ajouté",
   "From the browser, the clipboard or the Add window": "Depuis le navigateur, le presse-papiers ou la fenêtre Ajouter",
   "When a download starts": "Quand un téléchargement démarre",
-  "As soon as the first data arrives": "Dès l'arrivée des premières données"
+  "As soon as the first data arrives": "Dès l'arrivée des premières données",
+  ".torrent files": "Fichiers .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrents désactivés, les liens vers des fichiers .torrent sont enregistrés comme des fichiers ordinaires. Les liens magnet nécessitent les torrents activés."
 }
