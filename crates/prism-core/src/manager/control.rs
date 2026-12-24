@@ -255,7 +255,7 @@ impl Core {
             }
             let torrents = self.settings().connection.torrents_enabled;
             if !torrents && lower.starts_with("magnet:") && torrent_file_link(&url).is_none() {
-                return Err(fail("unsupported", super::jobs::MAGNET_WHILE_OFF.into()));
+                return Err(fail("unsupported", super::jobs::MAGNET_WHILE_OFF));
             }
             // With torrents off, a .torrent file is downloaded like any other file.
             if torrents && (lower.starts_with("magnet:") || is_torrent_link(&url)) {
