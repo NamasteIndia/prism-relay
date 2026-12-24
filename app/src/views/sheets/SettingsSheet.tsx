@@ -492,6 +492,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.")} align="start">
                 <ListField value={s.proxy.relayExclude ?? []} onCommit={(v) => save({ proxy: { relayExclude: v } })} label={t("Excluded sites")} placeholder="devuploads.com" rows={3} />
               </Row>
+              <Toggle title={t("Strict relay mode")} hint={t("If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.")} value={!!s.proxy.relayStrict} onChange={(v) => save({ proxy: { relayStrict: v } })} />
               <Toggle title={t("Torrents too (beta)")} hint={t("Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.")} value={!!s.proxy.relayTorrents} onChange={(v) => save({ proxy: { relayTorrents: v } })} />
             </>
           )}

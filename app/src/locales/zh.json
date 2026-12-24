@@ -1335,5 +1335,9 @@
   "When a download starts": "下载开始时",
   "As soon as the first data arrives": "收到第一批数据时",
   ".torrent files": ".torrent 文件",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "关闭种子功能后，指向 .torrent 文件的链接会保存为普通文件。磁力链接需要开启种子功能。"
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "关闭种子功能后，指向 .torrent 文件的链接会保存为普通文件。磁力链接需要开启种子功能。",
+  "Strict relay mode": "严格中继模式",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "如果 Worker 无法获取某个下载，该下载会失败，而不会直接连接。视频、流媒体和 FTP 不会开始，除非你为其跳过中继或排除其网站。种子、视频格式查询和站点抓取仍会直接连接。",
+  "Relay skipped": "已跳过中继",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "中继无法用于此文件，因此已直接连接：服务器会看到你自己的地址。"
 }

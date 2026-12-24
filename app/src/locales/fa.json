@@ -1359,5 +1359,9 @@
   "When a download starts": "وقتی دانلودی شروع می‌شود",
   "As soon as the first data arrives": "به محض رسیدن نخستین داده‌ها",
   ".torrent files": "فایل‌های ‎.torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "وقتی تورنت‌ها خاموش باشند، پیوندهای فایل ‎.torrent به‌صورت فایل معمولی ذخیره می‌شوند. پیوندهای مگنت به روشن بودن تورنت‌ها نیاز دارند."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "وقتی تورنت‌ها خاموش باشند، پیوندهای فایل ‎.torrent به‌صورت فایل معمولی ذخیره می‌شوند. پیوندهای مگنت به روشن بودن تورنت‌ها نیاز دارند.",
+  "Strict relay mode": "حالت سخت‌گیرانهٔ رله",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "اگر Worker نتواند دانلودی را دریافت کند، به‌جای اتصال مستقیم ناموفق می‌شود. ویدیوها، پخش‌ها و FTP شروع نمی‌شوند، مگر اینکه رله را برایشان رد کنید یا سایتشان را استثنا کنید. تورنت‌ها، جست‌وجوی قالب‌های ویدیو و دریافت‌کنندهٔ سایت همچنان مستقیم وصل می‌شوند.",
+  "Relay skipped": "رله رد شد",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "رله برای این فایل کار نکرد، پس مستقیم وصل شد: سرور نشانی خود شما را می‌بیند."
 }

@@ -1407,5 +1407,9 @@
   "When a download starts": "Když stahování začne",
   "As soon as the first data arrives": "Jakmile dorazí první data",
   ".torrent files": "Soubory .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Když jsou torrenty vypnuté, odkazy na soubory .torrent se uloží jako běžné soubory. Odkazy magnet potřebují torrenty zapnuté."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Když jsou torrenty vypnuté, odkazy na soubory .torrent se uloží jako běžné soubory. Odkazy magnet potřebují torrenty zapnuté.",
+  "Strict relay mode": "Přísný režim relé",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Když Worker stahovaný soubor nezíská, stahování selže, místo aby se připojilo přímo. Videa, streamy a FTP se nespustí, pokud u nich relé nepřeskočíte nebo nevyloučíte jejich web. Torrenty, zjišťování formátů videa a stahování webů se dál připojují přímo.",
+  "Relay skipped": "Relé přeskočeno",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Relé u tohoto souboru nefungovalo, proto se připojil přímo: server vidí vaši vlastní adresu."
 }

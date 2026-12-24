@@ -1407,5 +1407,9 @@
   "When a download starts": "Когда скачивание начинается",
   "As soon as the first data arrives": "Как только придут первые данные",
   ".torrent files": "Файлы .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Когда торренты выключены, ссылки на файлы .torrent сохраняются как обычные файлы. Для magnet-ссылок торренты должны быть включены."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Когда торренты выключены, ссылки на файлы .torrent сохраняются как обычные файлы. Для magnet-ссылок торренты должны быть включены.",
+  "Strict relay mode": "Строгий режим ретранслятора",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Если Worker не может получить загрузку, она завершается ошибкой, а не подключается напрямую. Видео, потоки и FTP не запускаются, если не пропустить для них ретранслятор или не исключить их сайт. Торренты, запрос форматов видео и сборщик сайтов по-прежнему подключаются напрямую.",
+  "Relay skipped": "Ретранслятор пропущен",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Ретранслятор не сработал для этого файла, поэтому подключение прямое: сервер видит ваш собственный адрес."
 }

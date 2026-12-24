@@ -1383,5 +1383,9 @@
   "When a download starts": "Quand un téléchargement démarre",
   "As soon as the first data arrives": "Dès l'arrivée des premières données",
   ".torrent files": "Fichiers .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrents désactivés, les liens vers des fichiers .torrent sont enregistrés comme des fichiers ordinaires. Les liens magnet nécessitent les torrents activés."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrents désactivés, les liens vers des fichiers .torrent sont enregistrés comme des fichiers ordinaires. Les liens magnet nécessitent les torrents activés.",
+  "Strict relay mode": "Mode relais strict",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Si le Worker ne peut pas récupérer un téléchargement, celui-ci échoue au lieu de se connecter directement. Les vidéos, les flux et le FTP ne démarrent pas, sauf si vous ignorez le relais pour eux ou excluez leur site. Les torrents, la recherche des formats vidéo et l'aspirateur de sites se connectent toujours directement.",
+  "Relay skipped": "Relais ignoré",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Le relais n'a pas fonctionné pour ce fichier, qui s'est donc connecté directement : le serveur voit votre propre adresse."
 }

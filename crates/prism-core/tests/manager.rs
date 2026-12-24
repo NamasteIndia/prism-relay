@@ -403,6 +403,102 @@ async fn an_empty_queue_run_does_not_run_its_finish_action() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pausing_a_queue_does_not_run_its_finish_action() {
+    // Pausing the last downloads counted as finishing: with "shut down when done" the computer
+    // began its countdown. (The finish action here is the queue sound.)
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let mut queue: Queue = core.queues().into_iter().find(|q| q.id == "main").unwrap();
+    queue.max_concurrent = 1;
+    queue.schedule.on_complete = prism_core::model::PostAction::Sound;
+    core.upsert_queue(queue).unwrap();
+    // One downloads, one waits its turn.
+    let entries = (0..2)
+        .map(|i| NewItem {
+            url: server.url(&format!(
+                "/file/p{i}.bin?size=3000000&seed={i}&throttle=262144"
+            )),
+            ..Default::default()
+        })
+        .collect();
+    let items = core
+        .add_items(entries, StartMode::Queue("main".into()))
+        .unwrap();
+    core.start_queue("main");
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while !items
+            .iter()
+            .any(|i| core.item(&i.id).unwrap().downloaded > 0)
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("nothing started");
+    let mut rx = core.subscribe();
+    core.pause_all();
+    let mut ended = Vec::new();
+    let _ = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            match rx.recv().await {
+                Ok(CoreEvent::QueueFinished { .. }) => ended.push("finished"),
+                Ok(CoreEvent::PlaySound { kind }) if kind == "queue" => ended.push("action"),
+                Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(_) => break,
+            }
+        }
+    })
+    .await;
+    assert!(ended.is_empty(), "pausing ended the queue: {ended:?}");
+    for i in &items {
+        assert_eq!(core.item(&i.id).unwrap().status, Status::Paused);
+    }
+    let main = core.queues().into_iter().find(|q| q.id == "main").unwrap();
+    assert!(!main.running, "a paused queue stops");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn downloading_again_keeps_control_of_a_running_download() {
+    // The old run's "cancelled" removed the new one: it ran on, but couldn't be paused.
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let size: u64 = 6 << 20;
+    let items = core
+        .add_items(
+            vec![NewItem {
+                url: server.url(&format!(
+                    "/file/again.bin?size={size}&seed=21&throttle=524288"
+                )),
+                ..Default::default()
+            }],
+            StartMode::Now,
+        )
+        .unwrap();
+    let id = items[0].id.clone();
+    wait_downloaded(&core, &id, 512 * 1024).await;
+    core.redownload(&id).unwrap();
+    // It starts from zero …
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while core.item(&id).unwrap().downloaded >= 512 * 1024 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("didn't start over");
+    wait_downloaded(&core, &id, 256 * 1024).await;
+    // … and still answers to Pause.
+    core.pause_items(std::slice::from_ref(&id));
+    let item = wait_paused(&core, &id).await;
+    assert!(item.downloaded < size);
+    let mut rx = core.subscribe();
+    core.start_items(std::slice::from_ref(&id));
+    let path = wait_completed(&mut rx, &id).await;
+    assert_eq!(sha256_file(&path), expected_sha256(21, size));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn browser_messages_follow_protocol() {
     let server = TestServer::start(ServerConfig::default()).await.unwrap();
     let tmp = tempfile::tempdir().unwrap();

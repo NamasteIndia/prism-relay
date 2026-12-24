@@ -9,9 +9,14 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Cloudflare Worker relay for downloads, and torrents through it (beta): `crates/prism-engine/src/http/relay.rs`,
   `crates/prism-engine/src/tunnel.rs`, Worker in `relay/cloudflare-worker.js`, guide in `relay/README.md`.
   The Worker reports where redirects ended (`x-relay-final-url`) so segments skip one-time links; after
-  `RELAY_STRIKES` relayed failures (or one at probe) a download goes direct (`DownloadEvent::RelayBypassed`,
-  saved as `direct` in the item's request). Exclusions: `proxy.relayExclude`, the progress window's
+  `RELAY_STRIKES` relayed failures (at probe, one if it won't pass by itself) a download goes direct for
+  that run (`DownloadEvent::RelayBypassed`, saved as `relayBypassed` in the item's request). Exclusions: `proxy.relayExclude`, the progress window's
   "Skip relay" (`ItemPatch.direct`, restarts a running job).
+- The Worker follows redirects itself (`follow`), dropping cookies and logins when the site changes;
+  never go back to `redirect: "follow"`. Its tests: `node --test relay/cloudflare-worker.test.mjs`.
+- Strict relay (`proxy.relayStrict`, `RelayConfig::strict`): the engine never falls back to a direct
+  connection, and `jobs::strict_refusal` stops the kinds the Worker can't carry. "Skip relay",
+  excluded sites and local addresses still connect directly; torrents have their own switch.
 - Torrents can be turned off (`connection.torrentsEnabled`): `torrent_engine()` refuses, startup skips the
   session, and turning it off pauses torrents and shuts the session down (`stop_torrents`). While off,
   `.torrent` links are ordinary downloads (`torrent_link_as_file`), unstarted torrents in the list save

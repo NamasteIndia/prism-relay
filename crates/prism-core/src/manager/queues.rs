@@ -1,6 +1,6 @@
 //! Queues, categories, schedule evaluation and post-queue actions.
 
-use super::Core;
+use super::{Core, QueueRun};
 use crate::events::CoreEvent;
 use crate::model::*;
 use crate::platform::{self, PowerAction};
@@ -257,6 +257,7 @@ impl Core {
             });
             if has_work {
                 st.queue_was_busy.insert(id.to_string());
+                st.queue_runs.remove(id);
             } else if let Some(q) = st.queues.iter_mut().find(|q| q.id == id) {
                 q.running = false;
             }
@@ -408,7 +409,8 @@ impl Core {
     }
 
     fn detect_finished_queues(&self) {
-        let finished: Vec<Queue> = {
+        let mut paused = false;
+        let finished: Vec<(Queue, QueueRun)> = {
             let mut st = self.0.state.lock();
             let mut done = Vec::new();
             let busy_ids: Vec<String> = st.queue_was_busy.iter().cloned().collect();
@@ -418,19 +420,31 @@ impl Core {
                         && !i.trashed
                         && (i.status == Status::Queued
                             || i.status.is_active()
-                            || st.jobs.contains_key(&i.id))
+                            || st.jobs.contains_key(&i.id)
+                            || st.restarting.contains(&i.id))
                 });
                 if !pending {
                     st.queue_was_busy.remove(&qid);
+                    let run = st.queue_runs.remove(&qid).unwrap_or_default();
                     if let Some(q) = st.queues.iter_mut().find(|q| q.id == qid) {
                         q.running = false;
-                        done.push(q.clone());
+                        if run.paused {
+                            // Pausing the last downloads stops the queue, as "Stop queue" does.
+                            // It isn't finished, so no finish action (it could shut down).
+                            tracing::info!(queue = %qid, "queue stopped: its downloads were paused");
+                            paused = true;
+                        } else {
+                            done.push((q.clone(), run));
+                        }
                     }
                 }
             }
             done
         };
-        for q in finished {
+        if paused {
+            self.save_queues();
+        }
+        for (q, run) in finished {
             self.save_queues();
             tracing::info!(queue = %q.id, "queue finished");
             self.emit(CoreEvent::QueueFinished {
@@ -443,7 +457,13 @@ impl Core {
                     kind: "queue".into(),
                 });
             }
-            if q.schedule.enabled || q.schedule.on_complete != PostAction::None {
+            let ends_session = matches!(
+                q.schedule.on_complete,
+                PostAction::Exit | PostAction::Sleep | PostAction::Hibernate | PostAction::Shutdown
+            );
+            if ends_session && !run.completed {
+                tracing::info!(queue = %q.id, "nothing was downloaded: finish action skipped");
+            } else if q.schedule.enabled || q.schedule.on_complete != PostAction::None {
                 self.run_post_action(q.schedule.on_complete.clone());
             }
             if q.schedule.once_date.is_some() {

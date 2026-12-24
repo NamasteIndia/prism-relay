@@ -2,6 +2,7 @@
 //! requests, response validation, auth handshakes, mirror/redirect fallback.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use bytes::Bytes;
 use reqwest::StatusCode;
@@ -101,6 +102,27 @@ fn relay_reason(status: u16, headers: &reqwest::header::HeaderMap) -> String {
         None => format!("HTTP {status} through the relay"),
     }
 }
+
+/// A failure through the relay that may pass on its own (a rate limit, a server error), so the
+/// relay gets another try before the download goes direct.
+fn relay_failure_is_temporary(status: u16, headers: &reqwest::header::HeaderMap) -> bool {
+    matches!(status, 429 | 500..=599) && relay_setup_error(headers).is_none()
+}
+
+/// The relay refused the request itself because of how it is set up; trying again won't help.
+fn relay_setup_error(headers: &reqwest::header::HeaderMap) -> Option<EngineError> {
+    let message = match headers.get(super::relay::ERROR_HEADER)?.to_str().ok()? {
+        "key" => "the relay refused the key (check the Worker key in Settings › Proxy)",
+        "host" => "the relay isn't allowed to fetch from this site (its ALLOWED_HOSTS setting)",
+        _ => return None,
+    };
+    Some(EngineError::Unsupported {
+        message: message.into(),
+    })
+}
+
+/// Pause before the first request is tried through the relay again (times the failures so far).
+const RELAY_RETRY_DELAY: Duration = Duration::from_millis(500);
 
 /// Creates fetchers for workers.
 pub(crate) struct HttpFactory {
@@ -283,6 +305,13 @@ impl HttpFetcher {
         let own_site = self.ctx.sources.is_own_site(url);
         let mut rounds = 0;
         loop {
+            if self.ctx.strict_blocks(url, self.ctx.auth.uses_ntlm()) {
+                return Err(FetchError::fatal(EngineError::Unsupported {
+                    message: "strict relay mode is on, and the relay can't carry form downloads \
+                              or Windows (NTLM) logins. Skip relay lets this one connect directly"
+                        .into(),
+                }));
+            }
             let resp = if own_site && self.ctx.auth.uses_ntlm() && !self.ntlm_ready {
                 self.ntlm_handshake(&client, url, range, if_range).await?
             } else {
@@ -375,21 +404,46 @@ impl HttpFetcher {
     ) -> Result<Probe, FetchError> {
         let url = self.ctx.sources.original();
         let mut use_ranges = use_ranges;
+        let mut relay_tries = 0u32;
         loop {
             let range = use_ranges.then_some((0, first_chunk));
             let relayed = self.relayed(&url);
             let resp = match self.send(&url, range, None).await {
                 Ok(r) => r,
-                // The relay can't be reached or failed: try the link directly instead.
-                Err(e) if relayed && self.ctx.relay_failed(&e.error.to_string(), 1) => continue,
+                // The relay can't be reached: once more through it, then directly. A timeout has
+                // already taken long enough.
+                Err(e) if relayed && !self.ctx.relay_strict() => {
+                    let once = e.kind == FailKind::Fatal || e.error == EngineError::Timeout;
+                    let strikes = if once { 1 } else { super::RELAY_STRIKES };
+                    if !self.ctx.relay_failed(&e.error.to_string(), strikes) {
+                        relay_tries += 1;
+                        tokio::time::sleep(RELAY_RETRY_DELAY * relay_tries).await;
+                    }
+                    continue;
+                }
                 Err(e) => return Err(e),
             };
             let status = resp.status().as_u16();
             if relayed && relay_refused(status, resp.headers()) {
-                let why = relay_reason(status, resp.headers());
-                if self.ctx.relay_failed(&why, 1) {
+                if self.ctx.relay_strict() {
+                    if let Some(e) = relay_setup_error(resp.headers()) {
+                        return Err(FetchError::fatal(e));
+                    }
+                } else {
+                    let strikes = if relay_failure_is_temporary(status, resp.headers()) {
+                        super::RELAY_STRIKES
+                    } else {
+                        1
+                    };
+                    let why = relay_reason(status, resp.headers());
+                    if !self.ctx.relay_failed(&why, strikes) {
+                        relay_tries += 1;
+                        tokio::time::sleep(RELAY_RETRY_DELAY * relay_tries).await;
+                    }
                     continue;
                 }
+            } else if relayed {
+                self.ctx.relay_ok();
             }
             self.ctx
                 .sources
@@ -540,6 +594,12 @@ impl HttpFetcher {
                     .relay_failed(&relay_reason(status, resp.headers()), super::RELAY_STRIKES)
             {
                 continue;
+            }
+            if relayed
+                && self.ctx.relay_strict()
+                && let Some(e) = relay_setup_error(resp.headers())
+            {
+                return Err(FetchError::fatal(e));
             }
             self.ctx
                 .sources

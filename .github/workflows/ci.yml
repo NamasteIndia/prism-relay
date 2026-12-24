@@ -64,6 +64,8 @@ jobs:
         run: |
           npm run typecheck --prefix app
           npm test --prefix app
+      - name: Relay Worker tests
+        run: node --test relay/cloudflare-worker.test.mjs
       - name: Extension typecheck + tests
         run: |
           npm run typecheck --prefix extension

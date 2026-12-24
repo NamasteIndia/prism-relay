@@ -1383,5 +1383,9 @@
   "When a download starts": "Quando un download inizia",
   "As soon as the first data arrives": "Appena arrivano i primi dati",
   ".torrent files": "File .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Con i torrent disattivati, i link ai file .torrent vengono salvati come file normali. I link magnet richiedono i torrent attivi."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Con i torrent disattivati, i link ai file .torrent vengono salvati come file normali. I link magnet richiedono i torrent attivi.",
+  "Strict relay mode": "Modalità relay rigorosa",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Se il Worker non riesce a recuperare un download, questo fallisce invece di connettersi direttamente. Video, streaming e FTP non partono, a meno che tu non salti il relay per loro o escluda il loro sito. I torrent, la ricerca dei formati video e il grabber dei siti si connettono comunque direttamente.",
+  "Relay skipped": "Relay saltato",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Il relay non ha funzionato per questo file, quindi la connessione è diretta: il server vede il tuo indirizzo."
 }

@@ -1359,5 +1359,9 @@
   "When a download starts": "Bir indirme başladığında",
   "As soon as the first data arrives": "İlk veriler gelir gelmez",
   ".torrent files": ".torrent dosyaları",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrentler kapalıyken .torrent dosyalarına giden bağlantılar sıradan dosya olarak kaydedilir. Magnet bağlantıları için torrentler açık olmalıdır."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrentler kapalıyken .torrent dosyalarına giden bağlantılar sıradan dosya olarak kaydedilir. Magnet bağlantıları için torrentler açık olmalıdır.",
+  "Strict relay mode": "Katı aktarıcı modu",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Worker bir indirmeyi alamazsa indirme doğrudan bağlanmak yerine başarısız olur. Videolar, yayınlar ve FTP, onlar için aktarıcıyı atlamadıkça veya sitelerini hariç tutmadıkça başlamaz. Torrentler, video biçimi sorguları ve site yakalayıcı yine doğrudan bağlanır.",
+  "Relay skipped": "Aktarıcı atlandı",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Aktarıcı bu dosyada çalışmadı, bu yüzden doğrudan bağlanıldı: sunucu kendi adresinizi görür."
 }

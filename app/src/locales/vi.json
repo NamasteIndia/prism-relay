@@ -1335,5 +1335,9 @@
   "When a download starts": "Khi một mục tải xuống bắt đầu",
   "As soon as the first data arrives": "Ngay khi dữ liệu đầu tiên đến",
   ".torrent files": "Tệp .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Khi tắt torrent, liên kết tới tệp .torrent được lưu như tệp thông thường. Liên kết magnet cần bật torrent."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Khi tắt torrent, liên kết tới tệp .torrent được lưu như tệp thông thường. Liên kết magnet cần bật torrent.",
+  "Strict relay mode": "Chế độ chuyển tiếp nghiêm ngặt",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Nếu Worker không thể lấy một bản tải, bản tải đó sẽ thất bại thay vì kết nối trực tiếp. Video, luồng phát và FTP không bắt đầu trừ khi bạn bỏ qua chuyển tiếp cho chúng hoặc loại trừ trang của chúng. Torrent, tra cứu định dạng video và trình thu thập trang vẫn kết nối trực tiếp.",
+  "Relay skipped": "Đã bỏ qua chuyển tiếp",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Chuyển tiếp không hoạt động với tệp này nên đã kết nối trực tiếp: máy chủ thấy địa chỉ của chính bạn."
 }

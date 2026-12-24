@@ -42,8 +42,17 @@ redirects ended at, and Prism sends the download's other connections there, not 
 original link. That is what one-time links (devuploads.com's `?op=dl_go` links, for example)
 need: they redirect once and refuse a second visit. Use the Worker code from Prism 1.3.10 or later
 for this. If the Worker still refuses a file (403, 404, 410, 429, a server error, or a whole file
-where a part was asked for) three times in a row, or on the first request, Prism stops using it for
-that download and continues directly.
+where a part was asked for) three times in a row, or on the first request for errors that won't pass
+by themselves, Prism stops using it for that run of the download and continues directly. The progress
+window then shows **Relay skipped**.
+
+**Strict relay mode** (same Settings group) turns that off: a download the Worker can't fetch fails
+instead of connecting directly. Videos, streams, FTP, POST downloads and NTLM logins don't start
+unless the site is excluded or **Skip relay** is on. Torrents, video format lookups and the site
+grabber still connect directly.
+
+**Logins.** The Worker (from Prism 1.3.14) follows redirects step by step and drops cookies and
+passwords when a redirect leaves the site, as a browser does. Older Worker code passed them on.
 
 The proxy set above it in Settings still applies to Prism's connection to the Worker.
 

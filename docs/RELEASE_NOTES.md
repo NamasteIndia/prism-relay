@@ -1,7 +1,28 @@
-# Prism Relay 1.3.13 — One beam. Many rays. Any route.
+# Prism Relay 1.3.14 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.14
+
+**Update your Worker for this version:** paste the new `relay/cloudflare-worker.js` into it and deploy.
+
+- **Your logins stay with their site.** When a download through the relay was redirected to another
+  site, the Worker sent your cookies there too. It now drops cookies and passwords as soon as the
+  site changes, and checks `ALLOWED_HOSTS` at every step.
+- **Strict relay mode.** Settings › Proxy › **Strict relay mode**: a download the Worker can't fetch
+  fails instead of connecting directly. Videos, streams and FTP don't start unless you turn on
+  **Skip relay** for them or exclude their site. Torrents, video format lookups and the site
+  grabber still connect directly. Off by default.
+- **One hiccup no longer ends the relay for a download.** A rate limit or server error on the first
+  request is tried through the relay again before the download connects directly. When it does, the
+  progress window shows **Relay skipped**, and the next start tries the relay again.
+- **Pausing a queue no longer shuts the computer down.** Pausing the last downloads counted as
+  finishing, so the queue's "when finished" action ran. A queue in which nothing was downloaded no
+  longer exits the app, sleeps or shuts down either.
+- **Schedules past midnight stop on time.** With 23:00 to 06:00, a one-time schedule or the last
+  chosen weekday never stopped in the morning.
+- **Download again on a running download** starts over properly, and Pause keeps working.
 
 ## What's new in 1.3.13
 
