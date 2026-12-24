@@ -1455,5 +1455,9 @@
   "When a download starts": "عند بدء تنزيل",
   "As soon as the first data arrives": "فور وصول أول البيانات",
   ".torrent files": "ملفات ‎.torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "عند إيقاف التورنت، تُحفَظ روابط ملفات ‎.torrent كملفات عادية. أما روابط magnet فتحتاج إلى تشغيل التورنت."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "عند إيقاف التورنت، تُحفَظ روابط ملفات ‎.torrent كملفات عادية. أما روابط magnet فتحتاج إلى تشغيل التورنت.",
+  "Strict relay mode": "وضع المرحِّل الصارم",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "إذا تعذّر على Worker جلب تنزيل، فإنه يفشل بدلًا من الاتصال مباشرة. لا تبدأ مقاطع الفيديو والبث وFTP إلا إذا تخطّيت المرحِّل لها أو استثنيت موقعها. أما التورنت والبحث عن صيغ الفيديو وجامع المواقع فتظل تتصل مباشرة.",
+  "Relay skipped": "تم تخطي المرحِّل",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "لم يعمل المرحِّل مع هذا الملف، فاتصل مباشرة: يرى الخادم عنوانك الحقيقي."
 }

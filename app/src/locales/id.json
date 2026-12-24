@@ -1335,5 +1335,9 @@
   "When a download starts": "Saat unduhan dimulai",
   "As soon as the first data arrives": "Begitu data pertama tiba",
   ".torrent files": "Berkas .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Saat torrent mati, tautan ke berkas .torrent disimpan sebagai berkas biasa. Tautan magnet memerlukan torrent aktif."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Saat torrent mati, tautan ke berkas .torrent disimpan sebagai berkas biasa. Tautan magnet memerlukan torrent aktif.",
+  "Strict relay mode": "Mode relai ketat",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Jika Worker tidak dapat mengambil unduhan, unduhan itu gagal alih-alih terhubung langsung. Video, streaming, dan FTP tidak dimulai kecuali Anda melewati relai untuknya atau mengecualikan situsnya. Torrent, pencarian format video, dan pengambil situs tetap terhubung langsung.",
+  "Relay skipped": "Relai dilewati",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Relai tidak berfungsi untuk berkas ini, jadi terhubung langsung: server melihat alamat Anda sendiri."
 }

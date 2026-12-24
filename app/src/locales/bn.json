@@ -1359,5 +1359,9 @@
   "When a download starts": "ডাউনলোড শুরু হলে",
   "As soon as the first data arrives": "প্রথম ডেটা আসামাত্র",
   ".torrent files": ".torrent ফাইল",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "টরেন্ট বন্ধ থাকলে .torrent ফাইলের লিংক সাধারণ ফাইল হিসেবে সংরক্ষিত হয়। ম্যাগনেট লিংকের জন্য টরেন্ট চালু থাকতে হবে।"
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "টরেন্ট বন্ধ থাকলে .torrent ফাইলের লিংক সাধারণ ফাইল হিসেবে সংরক্ষিত হয়। ম্যাগনেট লিংকের জন্য টরেন্ট চালু থাকতে হবে।",
+  "Strict relay mode": "কঠোর রিলে মোড",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Worker কোনো ডাউনলোড আনতে না পারলে সরাসরি সংযোগের বদলে সেটি ব্যর্থ হয়। ভিডিও, স্ট্রিম ও FTP শুরু হয় না, যদি না আপনি সেগুলোর জন্য রিলে এড়িয়ে যান বা সাইটটি বাদ দেন। টরেন্ট, ভিডিও ফরম্যাট খোঁজা ও সাইট গ্র্যাবার তবু সরাসরি সংযোগ করে।",
+  "Relay skipped": "রিলে এড়ানো হয়েছে",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "এই ফাইলের জন্য রিলে কাজ করেনি, তাই সরাসরি সংযোগ হয়েছে: সার্ভার আপনার নিজের ঠিকানা দেখতে পায়।"
 }

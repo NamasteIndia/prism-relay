@@ -94,6 +94,15 @@ pub struct ItemPatch {
     pub direct: Option<bool>,
 }
 
+/// What a queue's run did so far.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct QueueRun {
+    /// At least one download completed.
+    pub completed: bool,
+    /// The latest thing to end a download was the user pausing it.
+    pub paused: bool,
+}
+
 pub(crate) struct State {
     pub settings: Settings,
     pub items: HashMap<String, DownloadItem>,
@@ -111,6 +120,10 @@ pub(crate) struct State {
     pub dirty: HashSet<String>,
     /// Queues that were running in the previous tick (to detect "queue finished").
     pub queue_was_busy: HashSet<String>,
+    /// How each busy queue's run is going (for its finish action).
+    pub queue_runs: HashMap<String, QueueRun>,
+    /// Downloads being stopped to start again at once (see [`Core::when_stopped`]).
+    pub restarting: HashSet<String>,
     pub last_schedule_tick: chrono::NaiveDateTime,
 }
 
@@ -229,6 +242,8 @@ impl Core {
             speed_history: HashMap::new(),
             dirty: HashSet::new(),
             queue_was_busy: HashSet::new(),
+            queue_runs: HashMap::new(),
+            restarting: HashSet::new(),
             last_schedule_tick: chrono::Local::now().naive_local(),
         };
         let core = Core(Arc::new(Inner {
@@ -702,19 +717,36 @@ impl Core {
     /// Pauses a running download and starts it again once it has stopped (it resumes from
     /// what it has), so a changed request takes effect.
     pub(crate) fn restart_job(&self, id: &str) {
-        let _rt = crate::rt::enter();
+        if !self.0.state.lock().restarting.insert(id.to_string()) {
+            // Already on its way: the new start reads the item as it is then.
+            return;
+        }
         self.pause_items(&[id.to_string()]);
+        self.when_stopped(id, |core, id| core.start_items(&[id]));
+    }
+
+    /// Runs `then` once the item's job has ended. The caller has put the item in
+    /// `State::restarting`, which keeps its queue from counting as finished meanwhile.
+    fn when_stopped(&self, id: &str, then: impl FnOnce(&Core, String) + Send + 'static) {
+        let _rt = crate::rt::enter();
         let core = self.clone();
         let id = id.to_string();
         tokio::spawn(async move {
-            for _ in 0..200 {
-                if !core.0.state.lock().jobs.contains_key(&id) {
-                    core.start_items(&[id]);
-                    return;
-                }
+            let mut stopped = false;
+            for _ in 0..600 {
+                stopped = !core.0.state.lock().jobs.contains_key(&id);
+                // Once more after the job is gone: its outcome is still being written down.
                 tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                if stopped {
+                    break;
+                }
             }
-            tracing::warn!("{id}: didn't stop in time to restart");
+            if stopped {
+                then(&core, id.clone());
+            } else {
+                tracing::warn!("{id}: didn't stop in time to restart");
+            }
+            core.0.state.lock().restarting.remove(&id);
         });
     }
 
@@ -731,6 +763,17 @@ impl Core {
             };
             if !job_exists {
                 // Queued/idle items simply leave the queue's waiting list.
+                {
+                    let mut st = self.0.state.lock();
+                    let queue = st
+                        .items
+                        .get(id)
+                        .filter(|i| i.status == Status::Queued)
+                        .and_then(|i| i.queue_id.clone());
+                    if let Some(q) = queue {
+                        st.queue_runs.entry(q).or_default().paused = true;
+                    }
+                }
                 self.with_item(id, |i| {
                     if i.status == Status::Queued {
                         i.status = Status::Paused;
@@ -969,9 +1012,31 @@ impl Core {
     /// Download again from scratch (keeps settings, discards data).
     pub fn redownload(&self, id: &str) -> Result<()> {
         let _rt = crate::rt::enter();
-        if let Some(job) = self.0.state.lock().jobs.remove(id) {
+        // A running download first has to end: until then it holds its files, and its report
+        // of having been cancelled would be taken for the new run's.
+        let running = {
+            let mut st = self.0.state.lock();
+            let running = st.jobs.get(id).cloned();
+            if running.is_some() && !st.restarting.insert(id.to_string()) {
+                return Err(anyhow!("The download is still stopping. Try again in a moment."));
+            }
+            running
+        };
+        if let Some(job) = running {
             job.cancel(true);
+            self.when_stopped(id, |core, id| {
+                if core.reset_item(&id).is_ok() {
+                    core.start_items(&[id]);
+                }
+            });
+            return Ok(());
         }
+        self.reset_item(id)?;
+        self.start_item(id)
+    }
+
+    /// Discards what an item has downloaded, so its next start begins from zero.
+    fn reset_item(&self, id: &str) -> Result<()> {
         let item = self.item(id).ok_or_else(|| anyhow!("unknown item"))?;
         remove_item_files(&item);
         self.with_item(id, |i| {
@@ -982,7 +1047,7 @@ impl Core {
             i.finished_at = None;
             i.trashed = false;
         });
-        self.start_item(id)
+        Ok(())
     }
 
     pub fn item_details(&self, id: &str) -> Option<ItemDetails> {
@@ -1119,7 +1184,22 @@ impl Core {
 
     async fn handle_outcome(&self, outcome: JobOutcome) {
         let id = outcome.id.clone();
-        self.0.state.lock().jobs.remove(&id);
+        {
+            let mut st = self.0.state.lock();
+            st.jobs.remove(&id);
+            if let Some(q) = st.items.get(&id).and_then(|i| i.queue_id.clone()) {
+                let run = st.queue_runs.entry(q).or_default();
+                match &outcome.result {
+                    jobs::JobResult::Completed { .. } => {
+                        run.completed = true;
+                        run.paused = false;
+                    }
+                    jobs::JobResult::Failed { .. } => run.paused = false,
+                    jobs::JobResult::Paused { .. } => run.paused = true,
+                    jobs::JobResult::Cancelled => {}
+                }
+            }
+        }
         platform_keep_awake(self);
         match outcome.result {
             jobs::JobResult::Completed { path, size } => {

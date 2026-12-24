@@ -35,6 +35,8 @@ pub(crate) struct Relay {
     key: Option<HeaderValue>,
     /// Hosts and domains that connect directly (lower case, no leading dot).
     exclude: Vec<String>,
+    /// See [`RelayConfig::strict`].
+    strict: bool,
 }
 
 impl Relay {
@@ -68,7 +70,17 @@ impl Relay {
             .map(|d| normalize_site(d))
             .filter(|d| !d.is_empty())
             .collect();
-        Ok(Self { base, key, exclude })
+        Ok(Self {
+            base,
+            key,
+            exclude,
+            strict: cfg.strict,
+        })
+    }
+
+    /// Whether downloads must never fall back to a direct connection.
+    pub(crate) fn strict(&self) -> bool {
+        self.strict
     }
 
     /// The key to send in [`KEY_HEADER`].
@@ -96,13 +108,7 @@ impl Relay {
 
     /// Whether `target`'s host is on the exclusion list.
     pub(crate) fn excludes(&self, target: &Url) -> bool {
-        let Some(host) = target.host_str() else {
-            return false;
-        };
-        let host = host.trim_end_matches('.').to_ascii_lowercase();
-        self.exclude
-            .iter()
-            .any(|d| host == *d || host.strip_suffix(d.as_str()).is_some_and(|p| p.ends_with('.')))
+        site_in_list(target, self.exclude.iter().map(String::as_str))
     }
 
     /// The link an answer of the relay belongs to: the file server's address the relay reports
@@ -142,6 +148,18 @@ impl Relay {
     }
 }
 
+/// Whether `url`'s host is one of `sites` or a subdomain of one.
+pub(crate) fn site_in_list<'a>(url: &Url, sites: impl Iterator<Item = &'a str>) -> bool {
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    sites.map(normalize_site).any(|d| {
+        !d.is_empty()
+            && (host == d || host.strip_suffix(d.as_str()).is_some_and(|p| p.ends_with('.')))
+    })
+}
+
 /// `https://www.Example.com/x` or `.example.com` → `www.example.com` / `example.com`.
 pub(crate) fn normalize_site(s: &str) -> String {
     let s = s.trim();
@@ -153,7 +171,7 @@ pub(crate) fn normalize_site(s: &str) -> String {
 }
 
 /// This computer or its local network.
-fn is_local(url: &Url) -> bool {
+pub(crate) fn is_local(url: &Url) -> bool {
     match url.host() {
         Some(Host::Domain(d)) => {
             let d = d.trim_end_matches('.').to_ascii_lowercase();
@@ -199,6 +217,7 @@ mod tests {
     fn relay(url: &str, key: &str) -> Relay {
         Relay::from_config(Some(&RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: url.into(),
             key: key.into(),
         }))
@@ -214,6 +233,7 @@ mod tests {
     fn excluded_sites_go_direct() {
         let r = Relay::from_config(Some(&RelayConfig {
             exclude: vec!["https://DevUploads.com/x".into(), "s1.upfiles.download".into()],
+            strict: false,
             url: "https://dl.me.workers.dev/".into(),
             key: "k".into(),
         }))
@@ -245,6 +265,7 @@ mod tests {
         assert!(Relay::from_config(None).unwrap().is_none());
         let empty = RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: "  ".into(),
             key: "k".into(),
         };
@@ -252,6 +273,7 @@ mod tests {
         for bad in ["not a url", "ftp://relay.example/", "file:///tmp/x"] {
             let c = RelayConfig {
                 exclude: Vec::new(),
+            strict: false,
                 url: bad.into(),
                 key: String::new(),
             };
@@ -259,6 +281,7 @@ mod tests {
         }
         let newline = RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: "https://relay.example/".into(),
             key: "a\nb".into(),
         };

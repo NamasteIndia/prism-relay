@@ -241,16 +241,33 @@ impl HttpCtx {
         })
     }
 
+    /// Whether this download must never connect directly ([`crate::RelayConfig::strict`]).
+    pub(crate) fn relay_strict(&self) -> bool {
+        self.relay.as_ref().is_some_and(|r| r.strict())
+    }
+
+    /// In strict mode: `url` belongs to the relay, but this request can't go through it (a POST
+    /// or an NTLM login), so it must not be sent.
+    pub(crate) fn strict_blocks(&self, url: &Url, ntlm: bool) -> bool {
+        self.relay
+            .as_ref()
+            .is_some_and(|r| r.strict() && r.covers(url))
+            && self.relay_for(url, ntlm).is_none()
+    }
+
     /// A request through the relay worked.
     pub(crate) fn relay_ok(&self) {
         self.relay_strikes.store(0, Ordering::Relaxed);
     }
 
     /// A request through the relay failed. After `strikes` failures in a row the download goes
-    /// on directly; returns `true` once it does (retry the request at once).
+    /// on directly; returns `true` once it does (retry the request at once). Never in strict mode.
     pub(crate) fn relay_failed(&self, why: &str, strikes: u32) -> bool {
         if self.relay_off.load(Ordering::Relaxed) {
             return true;
+        }
+        if self.relay_strict() {
+            return false;
         }
         let n = self.relay_strikes.fetch_add(1, Ordering::Relaxed) + 1;
         if n < strikes.max(1) {

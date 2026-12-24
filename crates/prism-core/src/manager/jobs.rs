@@ -361,7 +361,32 @@ pub(crate) fn relay_config(s: &Settings) -> Option<RelayConfig> {
         url: url.to_string(),
         key: p.relay_key.trim().to_string(),
         exclude: p.relay_exclude.clone(),
+        strict: p.relay_strict,
     })
+}
+
+/// Strict relay mode: why `item` may not start, when only a direct connection could fetch it.
+/// Excluded sites, local addresses and "Skip relay" stay allowed, and torrents have their own
+/// switch (Settings › Connection). What the relay does carry is kept to it by the engine.
+fn strict_refusal(item: &DownloadItem, s: &Settings) -> Option<&'static str> {
+    let p = &s.proxy;
+    if !p.relay_enabled || !p.relay_strict || item.kind == ItemKind::Torrent || request_direct(item)
+    {
+        return None;
+    }
+    let sites = RelayConfig {
+        exclude: p.relay_exclude.clone(),
+        ..Default::default()
+    };
+    if Url::parse(&item.url).is_ok_and(|u| sites.allows_direct(&u)) {
+        return None;
+    }
+    if p.relay_url.trim().is_empty() {
+        return Some("Strict relay mode is on, but no Worker address is set (Settings › Proxy).");
+    }
+    (item.kind != ItemKind::Http).then_some(
+        "Strict relay mode is on, and the Worker can't carry videos, streams or FTP. Turn on Skip relay for this download, or exclude its site in Settings › Proxy.",
+    )
 }
 
 /// Beta: the relay the torrents' peer connections go through, when the relay is on and
@@ -515,6 +540,21 @@ pub(crate) fn set_request_direct(item: &mut DownloadItem, direct: bool) {
         }
     }
 }
+
+/// Marks a download that went on directly because the relay failed (`request.relayBypassed`), so
+/// the progress window can say so. Unlike `direct` it doesn't last: the next start tries the
+/// relay again.
+fn set_relay_bypassed(item: &mut DownloadItem, on: bool) {
+    if let Some(req) = item.request.as_mut().and_then(|r| r.as_object_mut()) {
+        if on {
+            req.insert(RELAY_BYPASSED.into(), serde_json::json!(true));
+        } else {
+            req.remove(RELAY_BYPASSED);
+        }
+    }
+}
+
+const RELAY_BYPASSED: &str = "relayBypassed";
 
 /// Whether one download is excluded from the relay.
 pub(crate) fn request_direct(item: &DownloadItem) -> bool {
@@ -735,6 +775,9 @@ pub(crate) async fn probe(
 // ----- spawning -----------------------------------------------------------------------------
 
 pub(crate) fn spawn(core: &Core, item: &DownloadItem) -> Result<Job> {
+    if let Some(why) = strict_refusal(item, &core.settings()) {
+        return Err(anyhow!(why));
+    }
     match item.kind {
         ItemKind::Http | ItemKind::Ftp => spawn_engine(core, item, false),
         ItemKind::Hls | ItemKind::Dash => spawn_engine(core, item, true),
@@ -792,6 +835,13 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
         .resume
         .clone()
         .and_then(|v| serde_json::from_value::<ResumeState>(v).ok());
+    if item
+        .request
+        .as_ref()
+        .is_some_and(|r| r.get(RELAY_BYPASSED).is_some())
+    {
+        core.with_item(&item.id, |i| set_relay_bypassed(i, false));
+    }
     let limiters = limiters_for(core, item);
     let handle = if media {
         let mut m = MediaRequest::new(req.url.clone(), req.destination.dir.clone());
@@ -863,12 +913,10 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
                 DownloadEvent::LinkExpired => {
                     *job2.detail.lock() = Some("Link expired — use Refresh address".into());
                 }
-                // The relay failsafe: the download went on directly; a resume stays direct.
+                // The relay failsafe: this run goes on directly, and the progress window says so.
                 DownloadEvent::RelayBypassed { reason } => {
                     tracing::info!("{id}: relay bypassed: {reason}");
-                    core2.with_item(&id, |i| set_request_direct(i, true));
-                    *job2.detail.lock() =
-                        Some("The relay didn't work for this file — downloading directly".into());
+                    core2.with_item(&id, |i| set_relay_bypassed(i, true));
                 }
                 DownloadEvent::StateChanged {
                     state: DownloadState::Downloading,
@@ -2423,6 +2471,7 @@ mod tests {
                 url: "https://dl.me.workers.dev/".into(),
                 key: "k3y".into(),
                 exclude: vec![],
+                strict: false,
             })
         );
         assert_eq!(torrent_relay(&s), None);
@@ -2431,6 +2480,40 @@ mod tests {
         s.proxy.relay_url = "  ".into();
         assert_eq!(engine_config(&s).relay, None);
         assert_eq!(torrent_relay(&s), None);
+    }
+
+    #[test]
+    fn strict_relay_refuses_what_the_worker_cant_carry() {
+        let mut s = Settings::default();
+        s.proxy.relay_enabled = true;
+        s.proxy.relay_url = "https://dl.me.workers.dev/".into();
+        s.proxy.relay_exclude = vec!["videos.example".into()];
+        let item = |kind, url: &str| DownloadItem {
+            kind,
+            url: url.into(),
+            request: Some(serde_json::json!({"url": url})),
+            ..Default::default()
+        };
+        let ftp = item(ItemKind::Ftp, "ftp://files.example/a.zip");
+        let http = item(ItemKind::Http, "https://files.example/a.zip");
+        assert!(strict_refusal(&ftp, &s).is_none());
+
+        s.proxy.relay_strict = true;
+        assert!(engine_config(&s).relay.unwrap().strict);
+        assert!(strict_refusal(&http, &s).is_none());
+        for kind in [ItemKind::Hls, ItemKind::Dash, ItemKind::Video] {
+            assert!(strict_refusal(&item(kind, "https://tv.example/a"), &s).is_some());
+            assert!(strict_refusal(&item(kind, "https://www.videos.example/a"), &s).is_none());
+        }
+        assert!(strict_refusal(&ftp, &s).is_some());
+        assert!(strict_refusal(&item(ItemKind::Ftp, "ftp://192.168.1.4/a"), &s).is_none());
+        let mut skipped = ftp.clone();
+        set_request_direct(&mut skipped, true);
+        assert!(strict_refusal(&skipped, &s).is_none());
+
+        // Without an address nothing could go through the Worker, so nothing starts.
+        s.proxy.relay_url = String::new();
+        assert!(strict_refusal(&http, &s).is_some());
     }
 
     /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.

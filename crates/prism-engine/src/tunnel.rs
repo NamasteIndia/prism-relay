@@ -388,6 +388,7 @@ mod tests {
         let echo = echo_server().await;
         let socks = start_tcp_tunnel(&RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: format!("http://{worker}/"),
             key: "s3cret".into(),
         })
@@ -420,6 +421,7 @@ mod tests {
         };
         let socks = start_tcp_tunnel(&RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: format!("http://{worker}/"),
             key: String::new(),
         })
@@ -433,6 +435,7 @@ mod tests {
     fn relay_addresses() {
         let r = Relay::new(&RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: "https://dl.me.workers.dev/?key=x".into(),
             key: " k ".into(),
         })
@@ -443,6 +446,7 @@ mod tests {
         assert_eq!(r.key.as_deref(), Some("k"));
         let plain = Relay::new(&RelayConfig {
             exclude: Vec::new(),
+            strict: false,
             url: "http://127.0.0.1:8787/relay/".into(),
             key: String::new(),
         })
@@ -452,6 +456,7 @@ mod tests {
         assert!(
             Relay::new(&RelayConfig {
                 exclude: Vec::new(),
+            strict: false,
                 url: "ftp://x/".into(),
                 key: String::new()
             })

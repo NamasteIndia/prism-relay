@@ -5,6 +5,9 @@
  *   GET /?url=<encoded link>        key in the x-proxy-key header (what Prism sends)
  *   GET /?key=<KEY>&url=<...>       key in the address (for a browser or another app)
  *
+ * Redirects are followed here one by one: cookies and logins go only to the site they were sent
+ * for, and every address on the way must be in ALLOWED_HOSTS (when that is set).
+ *
  * Every request (each download segment) follows the link's redirects again, so expiring
  * signed CDN links never go stale when a download resumes.
  *
@@ -37,7 +40,7 @@ const FORWARD_REQ = [
 ];
 const FORWARD_RES = [
   "content-type", "content-length", "content-range", "accept-ranges", "content-disposition",
-  "etag", "last-modified", "content-md5", "retry-after", "www-authenticate",
+  "etag", "last-modified", "content-md5", "x-ms-blob-content-md5", "x-goog-hash", "retry-after", "www-authenticate",
 ];
 
 export default {
@@ -89,19 +92,16 @@ async function handle(req, env) {
     // Raw bytes only: a compressed body breaks Content-Length and byte ranges.
     fwd.set("accept-encoding", "identity");
 
-    if (u.searchParams.get("test") === "1") return upTest(req, target, fwd);
+    if (u.searchParams.get("test") === "1") return upTest(req, target, fwd, env.ALLOWED_HOSTS);
 
     const started = Date.now();
-    let up;
+    let up, finalUrl;
     try {
-      up = await fetch(target.toString(), { method: req.method, headers: fwd, redirect: "follow" });
+      ({ up, finalUrl } = await follow(target, req.method, fwd, env.ALLOWED_HOSTS));
     } catch (e) {
+      if (e instanceof HostNotAllowed) return text(403, "redirect target host not allowed", { "x-relay-error": "host" });
       return text(502, `upstream fetch failed: ${e.message}`, { "x-relay-error": "upstream" });
     }
-
-    // Redirects are followed above, but the final hop still has to be allowed.
-    const finalUrl = new URL(up.url || target.toString());
-    if (!hostAllowed(finalUrl.hostname, env.ALLOWED_HOSTS)) return text(403, "redirect target host not allowed", { "x-relay-error": "host" });
 
     const out = new Headers();
     for (const k of FORWARD_RES) {
@@ -115,9 +115,9 @@ async function handle(req, env) {
     // no-transform stops Cloudflare from compressing the body on the way out.
     out.set("cache-control", "private, no-store, no-transform");
     out.set("x-upstream-host", finalUrl.hostname);
-  // Where the redirects ended: Prism sends the other segments there, not back to a one-time
-  // link (devuploads "dl_go" links refuse a second use and the download would stall).
-  out.set("x-relay-final-url", finalUrl.toString());
+    // Where the redirects ended: Prism sends the other segments there, not back to a one-time
+    // link (devuploads "dl_go" links refuse a second use and the download would stall).
+    out.set("x-relay-final-url", finalUrl.toString());
     out.set("x-relay-colo", colo(req));
     // Time until the file host answered (redirects included).
     out.set("server-timing", `upstream;dur=${Date.now() - started}`);
@@ -127,19 +127,63 @@ async function handle(req, env) {
   }
 }
 
+class HostNotAllowed extends Error {}
+
+const MAX_REDIRECTS = 20;
+
+/**
+ * Fetches `url`, following redirects. fetch() can follow them itself, but then it sends the
+ * Cookie header on to whatever site the redirect points to; here a login stays with its site.
+ */
+async function follow(url, method, headers, allowed) {
+  headers = new Headers(headers);
+  for (let hops = 0; ; hops++) {
+    const up = await fetch(url.toString(), { method, headers, redirect: "manual" });
+    const location = [301, 302, 303, 307, 308].includes(up.status) ? up.headers.get("location") : null;
+    if (!location) return { up, finalUrl: url };
+    if (hops >= MAX_REDIRECTS) throw new Error("too many redirects");
+    const next = new URL(utf8(location), url);
+    if (next.protocol !== "https:" && next.protocol !== "http:") throw new Error("redirect to an unsupported address");
+    if (!hostAllowed(next.hostname, allowed)) throw new HostNotAllowed();
+    if (!sameSite(url, next)) {
+      headers.delete("cookie");
+      headers.delete("authorization");
+    }
+    await up.body?.cancel();
+    url = next;
+  }
+}
+
+/** The same server, or its https address after its http one. */
+function sameSite(from, to) {
+  return from.origin === to.origin ||
+    (from.hostname === to.hostname && from.protocol === "http:" && to.protocol === "https:" && !from.port && !to.port);
+}
+
+/** A Location with raw UTF-8 in it, if it was read byte by byte. */
+function utf8(s) {
+  if (!/[\x80-\xff]/.test(s) || /[^\x00-\xff]/.test(s)) return s;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
+  } catch {
+    return s;
+  }
+}
+
 function colo(req) {
   return String(req.cf?.colo ?? "?");
 }
 
 /** Cloudflare → file host: download part of the link inside the Worker and time it. */
-async function upTest(req, target, fwd) {
+async function upTest(req, target, fwd, allowed) {
   const LIMIT_BYTES = 32 * 1024 * 1024;
   const LIMIT_MS = 8000;
   const t0 = Date.now();
-  let up;
+  let up, finalUrl;
   try {
-    up = await fetch(target.toString(), { headers: fwd, redirect: "follow" });
+    ({ up, finalUrl } = await follow(target, "GET", fwd, allowed));
   } catch (e) {
+    if (e instanceof HostNotAllowed) return text(403, "redirect target host not allowed", { "x-relay-error": "host" });
     return text(502, `upstream fetch failed: ${e.message}`, { "x-relay-error": "upstream" });
   }
   const ttfb = Date.now() - t0;
@@ -163,7 +207,7 @@ async function upTest(req, target, fwd) {
   const lines = [
     `Cloudflare -> file host: ${mbps.toFixed(2)} MB/s (${(mbps * 8.39).toFixed(1)} Mbit/s)`,
     `  ${(bytes / 1048576).toFixed(1)} MB in ${secs.toFixed(1)} s on one connection; first answer after ${ttfb} ms`,
-    `  upstream status ${up.status}, host ${new URL(up.url || target).hostname}, server "${up.headers.get("server") ?? "?"}"`,
+    `  upstream status ${up.status}, host ${finalUrl.hostname}, server "${up.headers.get("server") ?? "?"}"`,
     `  size ${up.headers.get("content-length") ?? "unknown"}, ranges "${up.headers.get("accept-ranges") ?? "not advertised"}"`,
     `Worker ran in data centre ${colo(req)}`,
     `You reached it from ${cf.country ?? "?"}, network ${cf.asOrganization ?? "?"} (AS${cf.asn ?? "?"})`,

@@ -63,8 +63,9 @@ export interface DownloadItem {
   media?: MediaInfo | null;
   /** The server that answered, for the flag in the details. */
   server?: ServerInfo | null;
-  /** What the engine was asked for; `direct` keeps this download off the Cloudflare relay. */
-  request?: { direct?: boolean } | null;
+  /** What the engine was asked for; `direct` keeps this download off the Cloudflare relay;
+   * `relayBypassed` marks one that connected directly because the relay failed. */
+  request?: { direct?: boolean; relayBypassed?: boolean } | null;
 }
 
 /** Where a download comes from: the address that answered and its country (DB-IP Lite). */
@@ -322,6 +323,8 @@ export interface Settings {
     relayKey?: string;
     /** Beta: torrent peers and HTTP trackers through the Worker too. */
     relayTorrents?: boolean;
+    /** Downloads the relay can't fetch fail instead of connecting directly. */
+    relayStrict?: boolean;
     /** Sites that never go through the relay: a host or a domain with its subdomains. */
     relayExclude?: string[];
   };

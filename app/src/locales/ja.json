@@ -1335,5 +1335,9 @@
   "When a download starts": "ダウンロードが始まったとき",
   "As soon as the first data arrives": "最初のデータが届いたらすぐに",
   ".torrent files": ".torrent ファイル",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "トレントがオフのとき、.torrent ファイルへのリンクは通常のファイルとして保存されます。マグネットリンクにはトレントをオンにする必要があります。"
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "トレントがオフのとき、.torrent ファイルへのリンクは通常のファイルとして保存されます。マグネットリンクにはトレントをオンにする必要があります。",
+  "Strict relay mode": "厳格リレーモード",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Worker がダウンロードを取得できない場合、直接接続せずに失敗します。動画、ストリーム、FTP は、リレーをスキップするかサイトを除外しない限り開始されません。トレント、動画形式の取得、サイトグラバーは引き続き直接接続します。",
+  "Relay skipped": "リレーをスキップ",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "このファイルではリレーが機能しなかったため、直接接続しました。サーバーにはあなた自身のアドレスが見えます。"
 }

@@ -44,14 +44,21 @@ pub fn due(schedule: &Schedule, prev: NaiveDateTime, now: NaiveDateTime) -> Due 
         return Due::default();
     }
     let prev = prev.max(now - CATCH_UP);
-    let crossed = |time: Option<NaiveTime>| -> bool {
+    let start = schedule.start_time.as_deref().and_then(parse_time);
+    let stop = schedule.stop_time.as_deref().and_then(parse_time);
+    // A stop time at or before the start time ends the run that began the day before.
+    let overnight = matches!((start, stop), (Some(a), Some(b)) if b <= a);
+    let crossed = |time: Option<NaiveTime>, next_day: bool| -> bool {
         let Some(t) = time else { return false };
         // A window can span midnight, so check each day touched by (prev, now].
         let mut day = prev.date();
         while day <= now.date() {
             let moment = day.and_time(t);
-            if moment > prev && moment <= now && runs_on(schedule, day) {
-                return true;
+            if moment > prev && moment <= now {
+                let began = if next_day { day.pred_opt() } else { Some(day) };
+                if began.is_some_and(|d| runs_on(schedule, d)) {
+                    return true;
+                }
             }
             day = day.succ_opt().unwrap_or(day);
             if day == NaiveDate::MAX {
@@ -61,8 +68,8 @@ pub fn due(schedule: &Schedule, prev: NaiveDateTime, now: NaiveDateTime) -> Due 
         false
     };
     Due {
-        start: crossed(schedule.start_time.as_deref().and_then(parse_time)),
-        stop: crossed(schedule.stop_time.as_deref().and_then(parse_time)),
+        start: crossed(start, false),
+        stop: crossed(stop, overnight),
     }
 }
 
@@ -111,6 +118,25 @@ mod tests {
         let s = sched("00:00", None, &[4]);
         assert!(!due(&s, dt("2026-10-13 23:59"), dt("2026-10-14 00:01")).start);
         assert!(due(&s, dt("2026-10-14 23:59"), dt("2026-10-15 00:01")).start);
+    }
+
+    #[test]
+    fn a_stop_time_past_midnight_ends_the_run_of_the_day_before() {
+        // Mon-Fri 23:00-06:00. 2026-10-16 is a Friday.
+        let s = sched("23:00", Some("06:00"), &[1, 2, 3, 4, 5]);
+        assert!(due(&s, dt("2026-10-16 22:59"), dt("2026-10-16 23:00")).start);
+        assert!(due(&s, dt("2026-10-17 05:59"), dt("2026-10-17 06:00")).stop);
+        // Nothing began on Sunday, so nothing ends on Monday morning.
+        assert!(!due(&s, dt("2026-10-19 05:59"), dt("2026-10-19 06:00")).stop);
+        // Once.
+        let mut s = sched("23:00", Some("06:00"), &[]);
+        s.once_date = Some("2026-10-20".into());
+        assert!(!due(&s, dt("2026-10-20 05:59"), dt("2026-10-20 06:00")).stop);
+        assert!(due(&s, dt("2026-10-21 05:59"), dt("2026-10-21 06:00")).stop);
+        // A run within one day ends on that day.
+        let s = sched("02:00", Some("06:00"), &[3]);
+        assert!(due(&s, dt("2026-10-14 05:59"), dt("2026-10-14 06:00")).stop);
+        assert!(!due(&s, dt("2026-10-15 05:59"), dt("2026-10-15 06:00")).stop);
     }
 
     #[test]

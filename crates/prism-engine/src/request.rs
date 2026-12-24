@@ -92,6 +92,19 @@ pub struct RelayConfig {
     /// all its subdomains (`devuploads.com`).
     #[serde(default)]
     pub exclude: Vec<String>,
+    /// Never fall back to a direct connection: a download the relay can't carry waits or fails.
+    /// Excluded sites, local addresses and [`DownloadRequest::direct`] still connect directly.
+    #[serde(default)]
+    pub strict: bool,
+}
+
+impl RelayConfig {
+    /// Whether `url` connects directly even in strict mode: an excluded site, or an address on
+    /// this computer or its network.
+    pub fn allows_direct(&self, url: &Url) -> bool {
+        crate::http::relay::is_local(url)
+            || crate::http::relay::site_in_list(url, self.exclude.iter().map(String::as_str))
+    }
 }
 
 /// What to do when the destination file already exists.

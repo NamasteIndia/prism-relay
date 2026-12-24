@@ -61,8 +61,9 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
   const samples = history.length ? [...history.slice(0, -1), speed || history[history.length - 1]] : [];
   const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
 
-  // "Skip relay": only where the Cloudflare relay would carry this download.
-  const relayOn = !!settings?.proxy.relayEnabled && !!settings.proxy.relayUrl?.trim() && item.kind === "http";
+  // "Skip relay": where the Cloudflare relay would carry this download, or strict mode holds it back.
+  const relayKind = item.kind === "http" || (!!settings?.proxy.relayStrict && item.kind !== "torrent");
+  const relayOn = !!settings?.proxy.relayEnabled && !!settings.proxy.relayUrl?.trim() && relayKind;
   const host = hostnameOf(item.url);
   const site = host.replace(/^www\./, "");
   const excludedSite = relayOn ? (settings?.proxy.relayExclude ?? []).find((e) => siteMatches(host, e)) : undefined;
@@ -115,6 +116,11 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
           {sv.label}
         </span>
         {item.server && <ServerBadge server={item.server} />}
+        {item.request?.relayBypassed && (
+          <span className="badge badge--warning" data-tip={t("The relay didn't work for this file, so it connected directly: the server sees your own address.")}>
+            {t("Relay skipped")}
+          </span>
+        )}
         {item.media?.section && <span className="badge">{t("Part {range}", { range: ltr(formatRange(item.media.section)) })}</span>}
         {item.resumable !== false && (
           <span className="badge badge--success">

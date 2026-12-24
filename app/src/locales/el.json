@@ -1359,5 +1359,9 @@
   "When a download starts": "Όταν ξεκινά μια λήψη",
   "As soon as the first data arrives": "Μόλις φτάσουν τα πρώτα δεδομένα",
   ".torrent files": "Αρχεία .torrent",
-  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Με τα torrent ανενεργά, οι σύνδεσμοι προς αρχεία .torrent αποθηκεύονται ως απλά αρχεία. Οι σύνδεσμοι magnet χρειάζονται ενεργά torrent."
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Με τα torrent ανενεργά, οι σύνδεσμοι προς αρχεία .torrent αποθηκεύονται ως απλά αρχεία. Οι σύνδεσμοι magnet χρειάζονται ενεργά torrent.",
+  "Strict relay mode": "Αυστηρή λειτουργία αναμετάδοσης",
+  "If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.": "Αν ο Worker δεν μπορεί να φέρει μια λήψη, αυτή αποτυγχάνει αντί να συνδεθεί απευθείας. Βίντεο, ροές και FTP δεν ξεκινούν, εκτός αν παρακάμψετε την αναμετάδοση για αυτά ή εξαιρέσετε τον ιστότοπό τους. Τα torrent, η αναζήτηση μορφών βίντεο και η συλλογή ιστότοπων συνδέονται ακόμη απευθείας.",
+  "Relay skipped": "Η αναμετάδοση παρακάμφθηκε",
+  "The relay didn't work for this file, so it connected directly: the server sees your own address.": "Η αναμετάδοση δεν λειτούργησε για αυτό το αρχείο, οπότε συνδέθηκε απευθείας: ο διακομιστής βλέπει τη δική σας διεύθυνση."
 }
