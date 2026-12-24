@@ -1333,5 +1333,7 @@
   "When a download is added": "Khi thêm một mục tải xuống",
   "From the browser, the clipboard or the Add window": "Từ trình duyệt, bộ nhớ tạm hoặc cửa sổ Thêm",
   "When a download starts": "Khi một mục tải xuống bắt đầu",
-  "As soon as the first data arrives": "Ngay khi dữ liệu đầu tiên đến"
+  "As soon as the first data arrives": "Ngay khi dữ liệu đầu tiên đến",
+  ".torrent files": "Tệp .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Khi tắt torrent, liên kết tới tệp .torrent được lưu như tệp thông thường. Liên kết magnet cần bật torrent."
 }

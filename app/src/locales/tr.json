@@ -1357,5 +1357,7 @@
   "When a download is added": "Bir indirme eklendiğinde",
   "From the browser, the clipboard or the Add window": "Tarayıcıdan, panodan veya Ekle penceresinden",
   "When a download starts": "Bir indirme başladığında",
-  "As soon as the first data arrives": "İlk veriler gelir gelmez"
+  "As soon as the first data arrives": "İlk veriler gelir gelmez",
+  ".torrent files": ".torrent dosyaları",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Torrentler kapalıyken .torrent dosyalarına giden bağlantılar sıradan dosya olarak kaydedilir. Magnet bağlantıları için torrentler açık olmalıdır."
 }

@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { t } from "../lib/i18n";
 import { isTorrentLink, looksLikeUrl } from "../lib/present";
 import { hexEncode } from "../lib/route";
+import { useApp } from "../lib/store";
 import { readClipboardText, win } from "../lib/win";
 
 export default function AddUrlWindow() {
@@ -27,7 +28,9 @@ export default function AddUrlWindow() {
   // A Hugging Face model's name ("Qwen/Qwen3-8B") opens the model window.
   const model = /^(datasets\/)?[A-Za-z0-9][\w-]*\/[\w.-]+$/.test(url.trim());
   const valid = model || looksLikeUrl(url) || /^ftps?:\/\//i.test(url.trim());
-  const torrent = isTorrentLink(url);
+  const torrentsOn = useApp((s) => s.settings?.connection.torrentsEnabled !== false);
+  const torrentLink = isTorrentLink(url);
+  const torrent = torrentLink && torrentsOn;
 
   const submit = async () => {
     if (!valid || busy) return;
@@ -65,7 +68,12 @@ export default function AddUrlWindow() {
             onEnter={submit}
           />
           <span className={`field__hint${error ? " text-danger" : ""}`}>
-            {error || (torrent ? t("Torrent — you will choose the files next.") : t("Prism Relay checks the address and shows the Download File dialog."))}
+            {error ||
+              (torrent
+                ? t("Torrent — you will choose the files next.")
+                : torrentLink
+                  ? t("With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.")
+                  : t("Prism Relay checks the address and shows the Download File dialog."))}
           </span>
         </div>
         <button type="button" className="disclose" aria-expanded={auth} onClick={() => setAuth(!auth)}>

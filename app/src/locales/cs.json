@@ -1405,5 +1405,7 @@
   "When a download is added": "Když se přidá stahování",
   "From the browser, the clipboard or the Add window": "Z prohlížeče, schránky nebo okna Přidat",
   "When a download starts": "Když stahování začne",
-  "As soon as the first data arrives": "Jakmile dorazí první data"
+  "As soon as the first data arrives": "Jakmile dorazí první data",
+  ".torrent files": "Soubory .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Když jsou torrenty vypnuté, odkazy na soubory .torrent se uloží jako běžné soubory. Odkazy magnet potřebují torrenty zapnuté."
 }

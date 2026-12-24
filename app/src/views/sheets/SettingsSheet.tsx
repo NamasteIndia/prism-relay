@@ -432,6 +432,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             value={s.connection.torrentsEnabled ?? true}
             onChange={(v) => save({ connection: { torrentsEnabled: v } })}
           />
+          {s.connection.torrentsEnabled === false && <Row title={t(".torrent files")} hint={t("With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.")} />}
           {(s.connection.torrentsEnabled ?? true) && (
           <Row title={t("Extra trackers")} hint={t("Added to every torrent next to its own; private torrents keep only theirs")} align="start">
             <ListField value={s.connection.torrentTrackers ?? []} onCommit={(v) => save({ connection: { torrentTrackers: v } })} label={t("Extra trackers")} placeholder="udp://tracker.example.org:1337/announce" rows={3} />

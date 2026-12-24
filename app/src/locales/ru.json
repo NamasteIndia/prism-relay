@@ -1405,5 +1405,7 @@
   "When a download is added": "Когда добавлено скачивание",
   "From the browser, the clipboard or the Add window": "Из браузера, буфера обмена или окна добавления",
   "When a download starts": "Когда скачивание начинается",
-  "As soon as the first data arrives": "Как только придут первые данные"
+  "As soon as the first data arrives": "Как только придут первые данные",
+  ".torrent files": "Файлы .torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "Когда торренты выключены, ссылки на файлы .torrent сохраняются как обычные файлы. Для magnet-ссылок торренты должны быть включены."
 }

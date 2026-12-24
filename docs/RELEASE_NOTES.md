@@ -1,7 +1,18 @@
-# Prism Relay 1.3.12 — One beam. Many rays. Any route.
+# Prism Relay 1.3.13 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.13
+
+- **With torrents off, .torrent files download as files.** Instead of the "Torrents are turned off"
+  error, a link to a `.torrent` file is saved like any other download, from the browser, Add URL,
+  the clipboard or a list of links. A torrent already in your list that hasn't downloaded anything
+  gives its `.torrent` file when you resume it.
+- **Magnet links with torrents off** still can't be downloaded: a magnet has no file behind it, only
+  other people's computers know its contents, and Prism Relay doesn't contact them while torrents
+  are off. It now says so. The few magnets that name a web address for their `.torrent` file
+  download that file.
 
 ## What's new in 1.3.12
 

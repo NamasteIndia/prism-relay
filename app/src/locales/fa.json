@@ -1357,5 +1357,7 @@
   "When a download is added": "وقتی دانلودی اضافه می‌شود",
   "From the browser, the clipboard or the Add window": "از مرورگر، کلیپ‌بورد یا پنجرهٔ افزودن",
   "When a download starts": "وقتی دانلودی شروع می‌شود",
-  "As soon as the first data arrives": "به محض رسیدن نخستین داده‌ها"
+  "As soon as the first data arrives": "به محض رسیدن نخستین داده‌ها",
+  ".torrent files": "فایل‌های ‎.torrent",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "وقتی تورنت‌ها خاموش باشند، پیوندهای فایل ‎.torrent به‌صورت فایل معمولی ذخیره می‌شوند. پیوندهای مگنت به روشن بودن تورنت‌ها نیاز دارند."
 }

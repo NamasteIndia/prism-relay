@@ -13,7 +13,10 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   saved as `direct` in the item's request). Exclusions: `proxy.relayExclude`, the progress window's
   "Skip relay" (`ItemPatch.direct`, restarts a running job).
 - Torrents can be turned off (`connection.torrentsEnabled`): `torrent_engine()` refuses, startup skips the
-  session, and turning it off pauses torrents and shuts the session down (`stop_torrents`).
+  session, and turning it off pauses torrents and shuts the session down (`stop_torrents`). While off,
+  `.torrent` links are ordinary downloads (`torrent_link_as_file`), unstarted torrents in the list save
+  their `.torrent` file (`save_as_torrent_file`), and magnets fail with `MAGNET_WHILE_OFF`; never
+  resolve a magnet through peers then.
 - Connection log: lines starting `connection:` for every automatic connection (updates.rs, the tools'
   `log_connection`, the torrent session, each download's `ServerInfo::describe`). Keep new automatic
   network calls logged the same way.

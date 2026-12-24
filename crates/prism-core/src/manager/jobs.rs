@@ -550,6 +550,56 @@ pub(crate) fn torrent_source(item: &DownloadItem) -> Result<prism_torrent::Torre
     }
 }
 
+/// Why a magnet link does nothing while torrents are turned off: what it stands for is known
+/// only to BitTorrent peers, which the switch keeps Prism from contacting.
+pub(crate) const MAGNET_WHILE_OFF: &str =
+    "Torrents are off (Settings › Connection), and a magnet link has no .torrent file to save.";
+
+/// With torrents turned off, a torrent in the list that hasn't downloaded anything gives its
+/// `.torrent` file, saved in the item's folder; no peer is contacted.
+async fn save_as_torrent_file(core: &Core, item: &DownloadItem) -> Result<(PathBuf, u64)> {
+    let settings = core.settings();
+    let bytes = match torrent_source(item)? {
+        prism_torrent::TorrentSource::File(bytes) => bytes,
+        prism_torrent::TorrentSource::Url(url) => {
+            let link =
+                super::capture::torrent_file_link(&url).ok_or_else(|| anyhow!(MAGNET_WHILE_OFF))?;
+            // Links from the browser carry its cookies; torrents added by address have only that.
+            let request = item
+                .request
+                .clone()
+                .filter(|r| {
+                    r.get("url")
+                        .and_then(|u| u.as_str())
+                        .is_some_and(|u| u.starts_with("http"))
+                })
+                .unwrap_or_else(|| {
+                    let n = NewItem {
+                        url: link,
+                        referer: item.referer.clone(),
+                        ..Default::default()
+                    };
+                    request_json(&n, &settings)
+                });
+            core.fetch_torrent_file(request).await?
+        }
+    };
+    let mut name = super::sanitize_name(&item.file_name);
+    if !name.to_ascii_lowercase().ends_with(".torrent") {
+        name.push_str(".torrent");
+    }
+    tokio::fs::create_dir_all(&item.save_dir).await?;
+    let path = if settings.downloads.conflict == ConflictAction::Overwrite {
+        item.save_dir.join(&name)
+    } else {
+        prism_engine::filename::unique_path(&item.save_dir, &name, "", false)
+            .ok_or_else(|| anyhow!("no free file name for {name}"))?
+    };
+    tokio::fs::write(&path, &bytes).await?;
+    tracing::info!(id = %item.id, "torrents are off: saved the .torrent file");
+    Ok((path, bytes.len() as u64))
+}
+
 /// The files a torrent item downloads (indexes), when not all of them.
 fn only_files(spec: &serde_json::Value) -> Option<Vec<usize>> {
     spec.get("onlyFiles")
@@ -1796,6 +1846,12 @@ impl TorrentJob {
 
     /// Returns `Ok(Some(..))` when finished, `Ok(None)` when paused by the user.
     async fn run(&self, core: &Core, item: &DownloadItem) -> Result<Option<(PathBuf, u64)>> {
+        if !core.settings().connection.torrents_enabled && item.downloaded == 0 {
+            return tokio::select! {
+                r = save_as_torrent_file(core, item) => r.map(Some),
+                _ = self.stop.cancelled() => Ok(None),
+            };
+        }
         let engine = core.torrent_engine().await?;
         let spec = item.request.clone().unwrap_or_default();
         let existing = self.hash.lock().clone();

@@ -1333,5 +1333,7 @@
   "When a download is added": "ダウンロードを追加したとき",
   "From the browser, the clipboard or the Add window": "ブラウザー、クリップボード、または追加ウィンドウから",
   "When a download starts": "ダウンロードが始まったとき",
-  "As soon as the first data arrives": "最初のデータが届いたらすぐに"
+  "As soon as the first data arrives": "最初のデータが届いたらすぐに",
+  ".torrent files": ".torrent ファイル",
+  "With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.": "トレントがオフのとき、.torrent ファイルへのリンクは通常のファイルとして保存されます。マグネットリンクにはトレントをオンにする必要があります。"
 }
