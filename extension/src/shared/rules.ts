@@ -195,6 +195,58 @@ export function filenameFromContentDisposition(header: string | undefined): stri
   return undefined;
 }
 
+/** Types browsers save rather than show, whatever the Content-Disposition. */
+const SAVED_MIMES = [
+  'application/zip',
+  'application/x-zip*',
+  'application/x-7z*',
+  'application/x-rar*',
+  'application/vnd.rar',
+  'application/gzip',
+  'application/x-gzip',
+  'application/x-tar',
+  'application/x-gtar',
+  'application/x-compressed*',
+  'application/x-bzip*',
+  'application/x-xz',
+  'application/zstd',
+  'application/x-msdownload',
+  'application/x-msdos-program',
+  'application/x-msi',
+  'application/x-ms-installer',
+  'application/vnd.microsoft.portable-executable',
+  'application/x-iso9660-image',
+  'application/x-apple-diskimage',
+  'application/vnd.android.package-archive',
+  'application/vnd.debian.binary-package',
+  'application/x-debian-package',
+  'application/x-rpm',
+  'application/java-archive',
+  'application/x-bittorrent',
+  'application/epub+zip',
+  'application/msword',
+  'application/vnd.ms-*',
+  'application/vnd.openxmlformats-*',
+  'application/vnd.oasis.opendocument.*',
+];
+
+/** Names a browser may show or install even when the server sends a generic type. */
+const HANDLED_EXTS = new Set([
+  ...['XPI', 'PDF', 'HTM', 'HTML', 'XHTML', 'XML', 'TXT', 'JSON', 'SVG', 'PNG', 'JPG', 'JPEG', 'GIF', 'WEBP', 'AVIF'],
+  ...['MP4', 'M4V', 'M4A', 'WEBM', 'MKV', 'MOV', 'MP3', 'OGG', 'OGV', 'OGA', 'OPUS', 'WAV', 'FLAC', 'AAC'],
+]);
+
+/**
+ * Whether a page load with this response certainly becomes a download although it isn't marked as
+ * an attachment (a plain link to a .zip). Unsure → false: the page may show or play it.
+ */
+export function isSavedByBrowser(mime: string | undefined, filename: string | undefined): boolean {
+  const m = (mime ?? '').split(';')[0]!.trim().toLowerCase();
+  const ext = fileExtension(filename);
+  if (HANDLED_EXTS.has(ext)) return false;
+  return matchesMime(m, SAVED_MIMES) || (GENERIC_MIMES.has(m) && !!ext && !SCRIPT_EXTS.has(ext));
+}
+
 export function isAttachment(header: string | undefined): boolean {
   return !!header && /^\s*attachment/i.test(header);
 }

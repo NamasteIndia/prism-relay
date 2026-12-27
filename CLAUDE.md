@@ -25,6 +25,11 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Connection log: lines starting `connection:` for every automatic connection (updates.rs, the tools'
   `log_connection`, the torrent session, each download's `ServerInfo::describe`). Keep new automatic
   network calls logged the same way.
+- Captured downloads: Chromium stops holding a download 15 s after `onDeterminingFilename`, so the
+  extension pauses it and stops waiting at 14 s (`CAPTURE_TIMEOUT_MS`); the app declines past the
+  message's `deadline` (`browser_deadline`, sooner for extensions up to 1.3.1). Bump the version in
+  `extension/package.json` (and its lock) to the app's when the extension changes. The stores carry
+  upstream's extension: extension fixes reach only those who load the bundled one.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the

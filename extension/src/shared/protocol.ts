@@ -116,6 +116,11 @@ export interface DownloadRequest extends DownloadPayload {
   source: DownloadSource;
   /** Epoch ms after which the app must not open a dialog (it answers accepted: false). */
   deadline?: number;
+  /**
+   * `deadline` is within the time the browser itself holds the download. Extensions up to 1.3.1
+   * sent one that Chromium didn't wait for, so without this the app answers them sooner.
+   */
+  deadlineFitsBrowser?: boolean;
 }
 
 export interface DownloadReply extends OkReply {

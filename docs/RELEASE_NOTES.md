@@ -1,7 +1,19 @@
-# Prism Relay 1.3.14 — One beam. Many rays. Any route.
+# Prism Relay 1.3.15 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.15
+
+- **The browser and Prism Relay no longer both download the file.** While Prism Relay checked a
+  link, the browser went on downloading it, and after 15 seconds Chrome kept the file even though
+  Prism Relay then added it too. The browser's download now stands still until Prism Relay
+  answers, and Prism Relay leaves the file to the browser if it can't answer in time.
+- **Firefox:** plain links to archives, installers and documents are taken over before Firefox
+  starts them, and a download Prism Relay left to Firefox is no longer offered to it a second time.
+- **This needs the browser extension that comes with this version** (Settings › Browser
+  integration). With the one from the Chrome Web Store or Firefox Add-ons, only the 15-second case
+  is fixed.
 
 ## What's new in 1.3.14
 

@@ -25,11 +25,14 @@ export function detectBrowser(): BrowserName {
  * start the app (8 s) and the app to try the link (2.5 s). The browser holds its own download
  * meanwhile; the request carries a deadline, after which the app opens no dialog, so a reply
  * that comes too late never leaves both the browser and Prism downloading the file.
+ *
+ * Chromium stops holding a download 15 s after `onDeterminingFilename`, whatever the extension
+ * does, so there the wait must end before that. Firefox holds a response without a limit.
  */
-export const CAPTURE_TIMEOUT_MS = 20_000;
+export const CAPTURE_TIMEOUT_MS = IS_FIREFOX ? 20_000 : 14_000;
 
 /** The app must answer a captured download this much before the extension stops waiting. */
-export const CAPTURE_DEADLINE_MARGIN_MS = 2_000;
+export const CAPTURE_DEADLINE_MARGIN_MS = 1_500;
 
 /**
  * Timeout for user-initiated requests: short when the app is known to be up,
