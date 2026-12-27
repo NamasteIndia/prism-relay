@@ -1,9 +1,9 @@
-# Prism Relay 1.3.15 — One beam. Many rays. Any route.
+# Prism Relay 1.3.17 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
 
-## What's new in 1.3.15
+## What's new in 1.3.17
 
 - **The browser and Prism Relay no longer both download the file.** While Prism Relay checked a
   link, the browser went on downloading it, and after 15 seconds Chrome kept the file even though
