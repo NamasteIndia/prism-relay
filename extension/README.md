@@ -147,7 +147,7 @@ to the app's).
   "incognito": false,
   "source": "capture",                      // "capture" (intercepted) | "contextMenu" (Download with Prism)
   "deadline": 1798384345000,                // capture only: epoch ms after which the app must decline
-  "deadlineFitsBrowser": true }             // since 1.3.15: the browser holds the download until then
+  "deadlineFitsBrowser": true }             // since 1.3.17: the browser holds the download until then
 ```
 Reply: `{ "ok": true, "accepted": true, "downloadId": "…" }`. `accepted: false` → for
 `capture` the browser keeps the download itself. Any error → also fail-open.
