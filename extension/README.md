@@ -5,7 +5,7 @@ One TypeScript source, two Manifest V3 builds:
 | Build | Background | Download capture |
 |---|---|---|
 | `build/chromium/` (Chrome, Edge, Brave, Opera, Vivaldi, Chromium) | service worker | `downloads.onDeterminingFilename` (before the Save-As dialog) |
-| `build/firefox/` (Firefox ≥ 140, gecko id `prism@prismdl.site`) | event page (`background.scripts`) | blocking `webRequest.onHeadersReceived` for `Content-Disposition: attachment`, `downloads.onCreated` + cancel as backstop |
+| `build/firefox/` (Firefox ≥ 140, gecko id `prism@prismdl.site`) | event page (`background.scripts`) | blocking `webRequest.onHeadersReceived` for `Content-Disposition: attachment` and types the browser only saves (`isSavedByBrowser`), `downloads.onCreated` + cancel as backstop |
 
 **Stable Chromium extension ID: `mmcdeiglkbfbicdjboocmhehodogilfl`** (from the public key in
 `keys/`, see `keys/README.md`). The native host allows this origin by default.
@@ -42,7 +42,8 @@ of them can win, so disable them while using Prism.
   Referer (the header the browser really sent, via `webRequest.onSendHeaders` + `extraHeaders`),
   page URL, file name, size, MIME, the `Cookie` header (sent header merged with
   `cookies.getAll({url})` from the right — incl. incognito — store), Origin, user agent and the
-  incognito flag. On acceptance the browser download is cancelled and erased before any Save-As
+  incognito flag. In Chromium the browser download is paused while the app decides (at most 14 s: Chromium
+  itself stops holding it after 15 s). On acceptance the browser download is cancelled and erased before any Save-As
   dialog. **Fail open:** if the host/app is unreachable or the app declines, the browser keeps the
   download and the toolbar shows a red `!` badge.
 * **Bypass key** (default Alt, configurable): a content script reports links clicked with the key
@@ -144,7 +145,9 @@ to the app's).
   "finalUrlCookies": "cdn_token=…",         // only when finalUrl is on another origin
   "userAgent": "Mozilla/5.0 …",
   "incognito": false,
-  "source": "capture" }                     // "capture" (intercepted) | "contextMenu" (Download with Prism)
+  "source": "capture",                      // "capture" (intercepted) | "contextMenu" (Download with Prism)
+  "deadline": 1798384345000,                // capture only: epoch ms after which the app must decline
+  "deadlineFitsBrowser": true }             // since 1.3.15: the browser holds the download until then
 ```
 Reply: `{ "ok": true, "accepted": true, "downloadId": "…" }`. `accepted: false` → for
 `capture` the browser keeps the download itself. Any error → also fail-open.
@@ -258,7 +261,8 @@ testing with a real browser.
 
 * Firefox build: compiles, passes `web-ext lint` (0 errors), same features, but has not been run
   end-to-end here. The blocking-webRequest path only handles `Content-Disposition: attachment`
-  responses; other matches go through `downloads.onCreated` + cancel (a download entry flashes).
+  responses and types the browser never shows; other matches go through `downloads.onCreated` + cancel (a download entry flashes, and a file that
+  finishes before the app answers is downloaded by both).
 * Opera/Vivaldi/Brave use Chrome's registration; Opera's Linux/macOS directories are unverified.
 * Partitioned (CHIPS) cookies are only included when the browser sent them on the captured request.
 * Downloads started by `<a download>` on `blob:`/`data:` URLs, and POST form downloads, always stay in the browser.

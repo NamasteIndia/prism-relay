@@ -1765,11 +1765,7 @@ impl Core {
                 let show_dialog = !torrent && self.show_browser_dialog(&settings, &n, probe).await;
                 // The extension stops waiting at its deadline and lets the browser download the
                 // file: past it, a dialog would start the same download a second time (#130, #98).
-                if msg
-                    .get("deadline")
-                    .and_then(|v| v.as_i64())
-                    .is_some_and(|d| crate::model::now_ms() > d)
-                {
+                if browser_deadline(&msg).is_some_and(|d| crate::model::now_ms() > d) {
                     tracing::info!("the browser stopped waiting; the download is left to it");
                     return serde_json::json!({"ok": true, "accepted": false, "reason": "late"});
                 }
@@ -2225,6 +2221,26 @@ fn sec_fetch_site(from: Option<&str>, target: &str) -> &'static str {
     } else {
         "cross-site"
     }
+}
+
+/// When the browser stops holding a captured download (ms since epoch), if the message says.
+///
+/// Chromium lets a held download go on after 15 s, but extensions up to 1.3.1 sent a deadline 18 s
+/// away: an answer in between left the file downloaded by both. Theirs is moved to 13.5 s. Firefox
+/// holds a download for as long as the extension wants.
+fn browser_deadline(msg: &serde_json::Value) -> Option<i64> {
+    const TOO_LONG_BY_MS: i64 = 4_500;
+    let deadline = msg.get("deadline")?.as_i64()?;
+    let fits = msg.get("deadlineFitsBrowser").and_then(|v| v.as_bool()) == Some(true)
+        || msg
+            .get("userAgent")
+            .and_then(|v| v.as_str())
+            .is_some_and(|ua| ua.contains("Firefox/"));
+    Some(if fits {
+        deadline
+    } else {
+        deadline - TOO_LONG_BY_MS
+    })
 }
 
 /// Sites where the in-page button asks the app for formats (yt-dlp) instead of only
@@ -3447,6 +3463,26 @@ mod file_name_tests {
             .await;
         assert_eq!(old["accepted"], true, "{old}");
         core.shutdown().await;
+    }
+
+    #[test]
+    fn an_old_extensions_deadline_ends_before_chromium_stops_waiting() {
+        let chrome = "Mozilla/5.0 Chrome/150.0.0.0 Safari/537.36";
+        let firefox = "Mozilla/5.0 (rv:150.0) Gecko/20100101 Firefox/150.0";
+        let at = |m: serde_json::Value| browser_deadline(&m);
+        assert_eq!(
+            at(json!({"deadline": 18_000, "userAgent": chrome})),
+            Some(13_500)
+        );
+        assert_eq!(
+            at(json!({"deadline": 12_500, "deadlineFitsBrowser": true, "userAgent": chrome})),
+            Some(12_500)
+        );
+        assert_eq!(
+            at(json!({"deadline": 18_000, "userAgent": firefox})),
+            Some(18_000)
+        );
+        assert_eq!(at(json!({"userAgent": chrome})), None);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

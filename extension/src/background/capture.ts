@@ -3,19 +3,21 @@ import { t } from '../shared/i18n';
  * Download capture.
  *
  * Chromium: `downloads.onDeterminingFilename` fires after the response headers
- * and before the Save-As dialog; we hold the download (return true), ask the
+ * and before the Save-As dialog; we hold the download (return true) and pause it
+ * (the browser would otherwise go on fetching the file meanwhile), ask the
  * app, and on acceptance cancel + erase it. If the app is unreachable or
- * declines we call `suggest()` and the browser downloads normally (fail open).
+ * declines we resume it, call `suggest()` and the browser downloads normally (fail open).
  *
  * Firefox (no onDeterminingFilename): blocking `webRequest.onHeadersReceived`
- * cancels `Content-Disposition: attachment` navigations before the download
- * starts; `downloads.onCreated` + cancel/erase is the backstop for the rest.
+ * cancels navigations that become a download (`Content-Disposition: attachment`
+ * or a type the browser only saves) before the download starts;
+ * `downloads.onCreated` + cancel/erase is the backstop for the rest.
  */
 import { BypassTracker } from '../shared/bypass';
 import { api } from '../shared/api';
 import type { NativeError } from '../shared/correlator';
 import type { DownloadRequest } from '../shared/protocol';
-import { type CaptureCandidate, decideCapture, filenameFromContentDisposition, filenameFromUrl, isAttachment } from '../shared/rules';
+import { type CaptureCandidate, decideCapture, filenameFromContentDisposition, filenameFromUrl, isAttachment, isSavedByBrowser } from '../shared/rules';
 import { showUnreachable } from './badge';
 import { CAPTURE_DEADLINE_MARGIN_MS, CAPTURE_TIMEOUT_MS, cookieHeaderFor, tabInfo, userAgent } from './context';
 import { native } from './native';
@@ -45,14 +47,20 @@ interface HandOffInput {
   candidate: CaptureCandidate;
   req?: RequestInfo;
   incognito: boolean;
+  /** Called once the download is to be captured, before the app is asked. */
+  hold?: () => Promise<void>;
 }
+
+/** `skipped`: the capture rules leave it to the browser, and the app wasn't asked. */
+export type HandOff = 'accepted' | 'declined' | 'skipped';
 
 /**
  * Decides and, if captured, hands the download to the app.
- * Resolves `true` only when the app accepted it (the caller then cancels the browser download).
+ * Resolves `accepted` only when the app took it (the caller then cancels the browser download).
  */
-export async function maybeHandOff({ candidate, req, incognito }: HandOffInput): Promise<boolean> {
+export async function maybeHandOff({ candidate, req, incognito, hold }: HandOffInput): Promise<HandOff> {
   const t0 = performance.now();
+  const giveUpAt = Date.now() + CAPTURE_TIMEOUT_MS;
   const st = await getState();
   const isBypass = bypass.isActive([candidate.url, candidate.finalUrl, req?.originalUrl]);
   const decision = decideCapture(candidate, st.settings, { paused: st.paused, bypass: isBypass });
@@ -63,8 +71,9 @@ export async function maybeHandOff({ candidate, req, incognito }: HandOffInput):
   if (!decision.capture) {
     lastCapture.result = `skipped: ${decision.reason}`;
     console.debug('[prism] not captured:', decision.reason, candidate.url);
-    return false;
+    return 'skipped';
   }
+  await hold?.();
   const url = candidate.url;
   const finalUrl = candidate.finalUrl && candidate.finalUrl !== url ? candidate.finalUrl : undefined;
   // The page that started the download, as the browser's Referer names it: a download another site
@@ -97,18 +106,18 @@ export async function maybeHandOff({ candidate, req, incognito }: HandOffInput):
   };
   try {
     // The app opens no dialog after the deadline: the browser has the file by then.
-    const deadline = Date.now() + CAPTURE_TIMEOUT_MS - CAPTURE_DEADLINE_MARGIN_MS;
-    const reply = await native.request({ ...msg, deadline, type: 'download' }, { timeoutMs: CAPTURE_TIMEOUT_MS });
+    const deadline = giveUpAt - CAPTURE_DEADLINE_MARGIN_MS;
+    const reply = await native.request({ ...msg, deadline, deadlineFitsBrowser: true, type: 'download' }, { timeoutMs: Math.max(0, giveUpAt - Date.now()) });
     lastCapture.deliveredMs = performance.now() - t0;
     lastCapture.result = reply.accepted === true ? 'handed off' : 'declined by app';
-    return reply.accepted === true;
+    return reply.accepted === true ? 'accepted' : 'declined';
   } catch (e) {
     const err = e as NativeError;
     lastCapture.deliveredMs = performance.now() - t0;
     lastCapture.result = `fail-open: ${err.code}`;
     console.warn('[prism] hand-off failed, letting the browser download:', err.code, err.message);
     showUnreachable(true, t('downloadKept', err.code));
-    return false;
+    return 'declined';
   }
 }
 
@@ -117,6 +126,12 @@ async function cancelAndErase(id: number): Promise<void> {
     await api.downloads.cancel(id);
   } catch {
     /* already gone */
+  }
+  // Too late to cancel: the file is on disk, so its entry stays in the browser's list.
+  const [left] = await api.downloads.search({ id }).catch(() => []);
+  if (left?.state === 'complete') {
+    console.warn('[prism] the browser had already finished this download');
+    return;
   }
   try {
     await api.downloads.erase({ id });
@@ -129,9 +144,11 @@ async function cancelAndErase(id: number): Promise<void> {
 
 async function onDetermining(item: chrome.downloads.DownloadItem, suggest: (s?: chrome.downloads.FilenameSuggestion) => void): Promise<void> {
   let released = false;
-  const release = () => {
+  let paused = false;
+  const release = async () => {
     if (released) return;
     released = true;
+    if (paused) await api.downloads.resume(item.id).catch(() => {}); // cancelled, or the user resumed it
     try {
       suggest();
     } catch {
@@ -139,13 +156,13 @@ async function onDetermining(item: chrome.downloads.DownloadItem, suggest: (s?: 
     }
   };
   try {
-    if (item.byExtensionId && item.byExtensionId === api.runtime.id) return release();
+    if (item.byExtensionId && item.byExtensionId === api.runtime.id) return await release();
     const req = requestByUrl(item.finalUrl) ?? requestByUrl(item.url);
     const tab = await tabInfo(req?.tabId);
     const pageUrl = tab?.url && /^https?:/i.test(tab.url) ? tab.url : item.referrer || undefined;
     const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize > 0 ? item.fileSize : undefined;
     const filename = basename(item.filename) || filenameFromUrl(item.finalUrl || item.url) || undefined;
-    const accepted = await maybeHandOff({
+    const handOff = await maybeHandOff({
       candidate: {
         url: item.url,
         finalUrl: item.finalUrl,
@@ -158,14 +175,25 @@ async function onDetermining(item: chrome.downloads.DownloadItem, suggest: (s?: 
       },
       ...(req ? { req } : {}),
       incognito: item.incognito,
+      // Holding the name doesn't stop the transfer: a small file would be here in full, and a big
+      // one well on its way, before Prism even starts.
+      hold: async () => {
+        try {
+          await api.downloads.pause(item.id);
+          paused = true;
+        } catch {
+          /* it goes on in the background, as without the pause */
+        }
+      },
     });
-    if (!accepted) return release();
+    if (handOff !== 'accepted') return await release();
     // Cancel before releasing so no Save-As dialog ever appears.
     await cancelAndErase(item.id);
-    release();
+    paused = false;
+    await release();
   } catch (e) {
     console.error('[prism] capture error', e);
-    release();
+    await release();
   }
 }
 
@@ -181,13 +209,22 @@ export function initChromiumCapture(): boolean {
 
 // ---- Firefox --------------------------------------------------------------
 
-/** URLs already handed off by the webRequest path (so onCreated doesn't double-handle). */
-const handedOff = new Map<string, number>();
+/**
+ * URLs the webRequest path already asked the app about, whatever it answered. Asking again from
+ * onCreated about a download the app left to the browser could end with both downloading it.
+ */
+const asked = new Map<string, number>();
+const ASKED_TTL_MS = 30_000;
 
-function markHandedOff(url: string): void {
+function markAsked(url: string): void {
   const now = Date.now();
-  for (const [k, t] of handedOff) if (now - t > 30_000) handedOff.delete(k);
-  handedOff.set(url, now);
+  for (const [k, t] of asked) if (now - t > ASKED_TTL_MS) asked.delete(k);
+  asked.set(url, now);
+}
+
+function wasAsked(url: string): boolean {
+  const t = asked.get(url);
+  return t !== undefined && Date.now() - t <= ASKED_TTL_MS;
 }
 
 export function initFirefoxCapture(): void {
@@ -197,10 +234,11 @@ export function initFirefoxCapture(): void {
       if (d.statusCode !== 200 || d.method !== 'GET') return {};
       const h = (n: string) => d.responseHeaders?.find((x) => x.name.toLowerCase() === n)?.value;
       const cd = h('content-disposition');
-      if (!isAttachment(cd)) return {}; // inline responses: left to downloads.onCreated
       const len = Number(h('content-length'));
       const req = requestByUrl(d.url);
       const filename = filenameFromContentDisposition(cd) || filenameFromUrl(d.url) || undefined;
+      // What the browser may show instead is left to downloads.onCreated.
+      if (!isAttachment(cd) && !isSavedByBrowser(h('content-type'), filename)) return {};
       const pageUrl = d.documentUrl || d.originUrl;
       return maybeHandOff({
         candidate: {
@@ -215,9 +253,9 @@ export function initFirefoxCapture(): void {
         },
         ...(req ? { req } : {}),
         incognito: !!d.incognito,
-      }).then((accepted) => {
-        if (accepted) markHandedOff(d.url);
-        return accepted ? { cancel: true } : {};
+      }).then((handOff) => {
+        if (handOff !== 'skipped') markAsked(d.url);
+        return handOff === 'accepted' ? { cancel: true } : {};
       });
     }) as unknown as (d: chrome.webRequest.OnHeadersReceivedDetails) => chrome.webRequest.BlockingResponse | undefined,
     { urls: ['<all_urls>'], types: ['main_frame', 'sub_frame'] as chrome.webRequest.ResourceType[] },
@@ -226,11 +264,11 @@ export function initFirefoxCapture(): void {
 
   api.downloads.onCreated.addListener((item) => {
     void (async () => {
-      if (item.state !== 'in_progress' || handedOff.has(item.url)) return;
+      if (item.state !== 'in_progress' || wasAsked(item.url)) return;
       const req = requestByUrl(item.url);
       const filename = basename(item.filename) || filenameFromUrl(item.url) || undefined;
       const size = item.totalBytes > 0 ? item.totalBytes : undefined;
-      const accepted = await maybeHandOff({
+      const handOff = await maybeHandOff({
         candidate: {
           url: req?.originalUrl ?? item.url,
           finalUrl: item.url,
@@ -243,7 +281,7 @@ export function initFirefoxCapture(): void {
         ...(req ? { req } : {}),
         incognito: item.incognito,
       });
-      if (accepted) await cancelAndErase(item.id);
+      if (handOff === 'accepted') await cancelAndErase(item.id);
     })();
   });
 }
