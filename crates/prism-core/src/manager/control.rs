@@ -474,12 +474,12 @@ impl Core {
     pub(crate) async fn browser_activity(&self, wait: bool) -> Value {
         // Before the first look: a download starting in between isn't missed.
         let mut events = self.subscribe();
-        if wait && self.running_count() == 0 {
+        if wait && self.active_items() == 0 {
             let started = async {
                 loop {
                     match events.recv().await {
                         Err(RecvError::Closed) => break,
-                        _ if self.running_count() > 0 => break,
+                        _ if self.active_items() > 0 => break,
                         _ => {}
                     }
                 }
@@ -510,7 +510,7 @@ impl Core {
         })
     }
 
-    fn running_count(&self) -> usize {
+    fn active_items(&self) -> usize {
         let st = self.0.state.lock();
         st.items.values().filter(|i| i.status.is_active()).count()
     }
