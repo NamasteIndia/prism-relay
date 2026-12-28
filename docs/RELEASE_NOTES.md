@@ -1,7 +1,17 @@
-# Prism Relay 1.3.20 — One beam. Many rays. Any route.
+# Prism Relay 1.3.21 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.21
+
+- **The browser extension stays.** Chrome, Edge, Brave, Opera and Vivaldi drop an extension added by hand
+  when its folder is gone, and that folder was inside the program's own: uninstalling before an update,
+  changing between the installers or unzipping a new portable version could take the extension with
+  it. Prism Relay now keeps it in a folder of its own that none of these touch.
+- **Add it from the new folder, once.** Settings › Browser integration shows the new path: on the browser's
+  extensions page click **Load unpacked** and choose it. It takes the place of the one you have, and its
+  settings stay.
 
 ## What's new in 1.3.20
 

@@ -39,6 +39,10 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   upstream's extension: extension fixes reach only those who load the bundled one, so Settings ›
   Browser integration, the first start and What's new guide to its folder and warn about the Chrome
   Web Store's copy (`isStoreCopy`). Only Firefox still uses its store (it drops loaded add-ons).
+- The browser loads the bundled extension from a copy in `%APPDATA%\Prism\extension` (`paths::extension_dir`,
+  the portable copy too), refreshed file by file at each start (`integration.rs`, `sync_dir`): browsers drop
+  an unpacked extension whose folder is missing, or whose ID changed, when they start. Never point them
+  at the install folder again, and don't change `extension/keys`.
 - Capture like Motrix's extension: `capture.allTypes` (`captureAll`: every file but web pages) and
   `capture.magnetLinks` (`captureMagnets`, sent as false while torrents are off; the click is caught
   in `extension/src/content/magnet.ts`). For a captured download, `refused` in `manager/capture.rs`

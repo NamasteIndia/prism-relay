@@ -155,7 +155,7 @@ fn main() {
                     tracing::warn!("native messaging registration failed: {e}");
                 }
             });
-            // macOS: bring the extension copy the browser loads up to this version.
+            // Bring the extension copy the browser loads up to this version.
             let h = handle.clone();
             std::thread::spawn(move || integration::refresh_extension_copies(&h));
             handle_args(&handle, &std::env::args().collect::<Vec<_>>());
