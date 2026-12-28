@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON((inputs.run || '52342966321') && '["release", "build"]' || '["release"]') }}
+        what: ${{ fromJSON((inputs.run || '52342966321') && '["build"]' || '["release"]') }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:

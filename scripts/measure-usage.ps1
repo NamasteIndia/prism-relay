@@ -4,7 +4,7 @@
 # Memory is each process's private working set, as Task Manager shows it. Processor time is in
 # percent of one core. The runner has no graphics card, so drawing costs processor time there that
 # a graphics card takes over elsewhere: compare the rows with each other, not with your computer.
-param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 15)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 2)
 $ErrorActionPreference = "Stop"
 New-Item $Out -ItemType Directory -Force | Out-Null
 $data = Join-Path ([IO.Path]::GetTempPath()) "prism-usage"
@@ -70,6 +70,8 @@ function Save-Screen([string]$Name) {
   $bmp = [Drawing.Bitmap]::new($area.Width, $area.Height)
   [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
   $bmp.Save((Join-Path $Out "$Name.png"))
+  $small = [Drawing.Bitmap]::new($bmp, 800, [int](800 * $area.Height / $area.Width)); $m = [IO.MemoryStream]::new(); $small.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+  $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "IMG $Name $($b.Substring($i, [math]::Min(4000, $b.Length - $i)))" }
 }
 function Start-App([string[]]$Arguments = @("--show")) {
   $script:app = Start-Process $exe -ArgumentList $Arguments -PassThru
@@ -129,6 +131,7 @@ try {
   [Win]::ShowWindow($window, 9) | Out-Null
   Start-Sleep 3
   Save-Screen "restored"
+  Start-Downloads "20M"; Save-Screen "restored-busy"; return
   Stop-App
   Remove-Item (Join-Path $data "files") -Recurse -Force -ErrorAction SilentlyContinue
 
