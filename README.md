@@ -91,7 +91,8 @@ downloads and settings. Prism Relay is for Windows: 1.3.18 is the last version w
 
 Prism Relay comes with its own extension. **Settings → Browser integration** walks you through adding
 it to Chrome, Edge, Brave, Opera, Vivaldi or Helium: turn on **Developer mode**, click **Load
-unpacked**, choose the folder shown there, and it says **Connected**. After a Prism Relay update, click
+unpacked**, choose the folder shown there, and it says **Connected**. That folder stays where it is when
+Prism Relay is updated or installed again. After a Prism Relay update, click
 ↻ next to it on the extensions page.
 
 The extension in the Chrome Web Store belongs to the original Prism and doesn't have this edition's

@@ -1092,7 +1092,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     }
   },
   extension_dir: () => "C:\\Program Files\\Prism\\extension",
-  extension_folder: ({ firefox }) => `C:\\Users\\you\\AppData\\Local\\Prism\\extension\\${firefox ? "firefox" : "chromium"}`,
+  extension_folder: ({ firefox }) => `C:\\Users\\you\\AppData\\Roaming\\Prism\\extension\\${firefox ? "firefox" : "chromium"}`,
   open_browser: () => {
     // Demo: pretend the user installs the extension a few seconds after the page opens.
     if (!mockExtSeen) setTimeout(() => (mockExtSeen = Date.now()), 6000);
