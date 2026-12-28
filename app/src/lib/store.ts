@@ -4,9 +4,10 @@
 import { create } from "zustand";
 import { api, onCoreEvent } from "./api";
 import { parseHex, setCustomAccent } from "./color";
-import { customSoundFile, NATIVE_SOUNDS, soundFile } from "./sounds";
+import { customSoundFile, soundFile } from "./sounds";
 import { applyZoom, uiZoom } from "./zoom";
 import type {
+  AutoLimit,
   Bootstrap,
   Category,
   CoreEvent,
@@ -15,6 +16,7 @@ import type {
   Progress,
   Queue,
   Settings,
+  SharedTorrent,
   Status,
 } from "./types";
 
@@ -47,6 +49,9 @@ export interface AppState {
   postAction: { action: string; deadline: number } | null;
   /** Finished downloads whose file is gone from its folder (#225), checked by `refreshMissing`. */
   missing: Record<string, true>;
+  /** Torrents being shared now. */
+  sharing: SharedTorrent[];
+  autoLimit: AutoLimit | null;
 
   init: () => Promise<void>;
   refreshMissing: () => Promise<void>;
@@ -82,6 +87,8 @@ export const useApp = create<AppState>((set, get) => ({
   sort: { key: "added", dir: -1 },
   postAction: null,
   missing: {},
+  sharing: [],
+  autoLimit: null,
 
   refreshMissing: async () => {
     const ids = await api.missingFiles().catch(() => null);
@@ -106,6 +113,8 @@ export const useApp = create<AppState>((set, get) => ({
       queues: boot.queues,
       settings: boot.settings,
       grabberProjects: boot.grabberProjects,
+      sharing: boot.sharing ?? [],
+      autoLimit: boot.autoLimit ?? null,
       // The list it opens on (#213); the compact view has no sidebar to leave it.
       ...(boot.settings.appearance.startView === "unfinished" && !boot.settings.appearance.compactView
         ? { view: { kind: "status" as const, id: "unfinished" as const } }
@@ -187,9 +196,14 @@ export function handleEvent(e: CoreEvent) {
     case "settingsChanged":
       st.applySettings(e.payload);
       break;
+    case "sharing":
+      useApp.setState({ sharing: e.payload });
+      break;
+    case "autoLimit":
+      useApp.setState({ autoLimit: e.payload });
+      break;
     case "playSound":
-      // On Linux the app plays it (once), not each window.
-      if (!NATIVE_SOUNDS) playSound(e.payload.kind);
+      playSound(e.payload.kind);
       break;
     case "postActionPending":
       useApp.setState({
@@ -209,7 +223,7 @@ export function handleEvent(e: CoreEvent) {
 /** Reflect appearance settings on <html> (theme, accent, density, glass, motion). */
 /**
  * Whether the OS puts a material behind the window (Mica on Windows 11, vibrancy on macOS).
- * Without one (Linux, Windows 10) the window keeps its own background: a see-through canvas would
+ * Without one (Windows 10) the window keeps its own background: a see-through canvas would
  * show the desktop, whatever it looks like, behind the light or dark theme.
  */
 let nativeMaterial = true;
@@ -267,10 +281,6 @@ const customCache: Record<string, Promise<string>> = {};
 export function playSound(kind: string, completeSound?: string) {
   const s = useApp.getState().settings;
   if (!s?.sounds.enabled) return;
-  if (NATIVE_SOUNDS) {
-    void api.playSound(kind, completeSound).catch(() => undefined);
-    return;
-  }
   const complete = completeSound ?? s.sounds.completeSound;
   const volume = Math.max(0, Math.min(1, s.sounds.volume));
   const builtIn = () => {

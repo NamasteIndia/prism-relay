@@ -12,6 +12,10 @@ export interface RequestInfo {
   /** First URL of a redirect chain. */
   originalUrl?: string;
   method: string;
+  /** Method of the first request of a redirect chain. */
+  originalMethod?: string;
+  /** The addresses it was redirected through before `url`, first one first. */
+  via?: string[];
   tabId: number;
   frameId: number;
   type: string;
@@ -66,7 +70,13 @@ export function initRequestTracking(): void {
         origin: header(d.requestHeaders, 'origin'),
         cookie: header(d.requestHeaders, 'cookie'),
         ts: Date.now(),
-        ...(prev ? { originalUrl: prev.originalUrl ?? prev.url } : {}),
+        ...(prev
+          ? {
+              originalUrl: prev.originalUrl ?? prev.url,
+              originalMethod: prev.originalMethod ?? prev.method,
+              via: [...(prev.via ?? []), prev.url],
+            }
+          : {}),
       };
       byId.set(d.requestId, info);
       remember(info);

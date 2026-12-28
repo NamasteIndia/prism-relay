@@ -13,8 +13,7 @@ welcome.
 
 ## Development setup
 
-Requirements and full build instructions: [BUILD.md](BUILD.md) (Windows, Linux) and
-[docs/BUILD_MACOS.md](docs/BUILD_MACOS.md).
+Requirements and full build instructions: [BUILD.md](BUILD.md).
 
 ```bash
 npm ci --prefix app && npm ci --prefix extension

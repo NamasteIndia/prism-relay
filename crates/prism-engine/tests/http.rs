@@ -453,10 +453,11 @@ async fn server_connection_limit_is_detected() {
 async fn random_connection_drops_are_survived() {
     let srv = default_server().await;
     let dir = tempfile::tempdir().unwrap();
+    // 512 blocks of 64 KiB: at 2 % each, a run without any drop is about 1 in 30,000.
     let size = 32 * MIB;
     let h = engine().start(
         request(
-            &srv.url(&format!("/file/d.bin?size={size}&seed=15&drop_prob=0.01")),
+            &srv.url(&format!("/file/d.bin?size={size}&seed=15&drop_prob=0.02")),
             dir.path(),
             8,
         ),

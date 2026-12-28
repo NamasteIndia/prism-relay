@@ -427,6 +427,56 @@ pub fn media_clear(core: State<'_, Core>) -> Vec<prism_core::media::MediaJob> {
     core.media_clear()
 }
 
+/// "Create torrent": what a torrent of this file or folder would hold.
+#[tauri::command]
+pub async fn torrent_content(
+    core: State<'_, Core>,
+    path: PathBuf,
+) -> CmdResult<prism_core::manager::TorrentContent> {
+    core.torrent_content(path)
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// Writes the .torrent file; progress comes as `torrentCreation` events.
+#[tauri::command]
+pub async fn create_torrent(
+    core: State<'_, Core>,
+    args: prism_core::manager::CreateTorrent,
+) -> CmdResult<prism_core::manager::CreatedTorrent> {
+    core.create_torrent(args)
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
+#[tauri::command]
+pub async fn cancel_create_torrent(core: State<'_, Core>) -> CmdResult<()> {
+    core.cancel_create_torrent();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn stop_sharing(core: State<'_, Core>, info_hash: String) -> CmdResult<()> {
+    core.stop_sharing(&info_hash).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn tracker_list_status(
+    core: State<'_, Core>,
+) -> CmdResult<prism_core::manager::TrackerListStatus> {
+    Ok(core.tracker_list_status())
+}
+
+#[tauri::command]
+pub async fn update_tracker_lists(
+    core: State<'_, Core>,
+) -> CmdResult<prism_core::manager::TrackerListStatus> {
+    core.update_tracker_lists()
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
 /// Open (or bring forward) the Tools window: `{tab, paths?, preset?}`.
 #[tauri::command]
 pub async fn open_tools(app: AppHandle, request: serde_json::Value) -> CmdResult<()> {
@@ -616,7 +666,6 @@ pub async fn start_files_drag(
 
 /// Ends when the drag has started (macOS) or the file was dropped (Windows), with the reason
 /// when it couldn't start: it used to fail without a word (#245).
-#[cfg(any(windows, target_os = "macos"))]
 async fn start_native_drag(window: tauri::WebviewWindow, paths: Vec<PathBuf>) -> CmdResult<()> {
     const DRAG_ICON: &[u8] = include_bytes!("../icons/64x64.png");
     let target = window.clone();
@@ -671,11 +720,6 @@ fn mouse_button_down() -> bool {
     };
     // The high bit (a negative value) means "down now".
     unsafe { GetAsyncKeyState(VK_LBUTTON as i32) < 0 || GetAsyncKeyState(VK_RBUTTON as i32) < 0 }
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-async fn start_native_drag(_window: tauri::WebviewWindow, _paths: Vec<PathBuf>) -> CmdResult<()> {
-    Err("dragging files out is not supported on this platform yet".into())
 }
 
 #[tauri::command]
@@ -914,8 +958,6 @@ pub async fn open_browser(browser: String) -> CmdResult<()> {
     crate::integration::open_browser(&browser)
 }
 
-/// Linux: plays a sound through the system's player (Settings › Sounds' preview); elsewhere the
-/// window plays it itself.
 /// A sound file of the user's own, for the window to play (#67). Only the files chosen in
 /// Settings › Sounds are read, and only audio files of a sound's size.
 #[tauri::command]
@@ -941,26 +983,6 @@ pub async fn read_sound_file(
     }
     let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
     Ok(tauri::ipc::Response::new(bytes))
-}
-
-#[tauri::command]
-pub async fn play_sound(
-    core: State<'_, Core>,
-    kind: String,
-    complete_sound: Option<String>,
-) -> CmdResult<()> {
-    #[cfg(target_os = "linux")]
-    {
-        let s = core.settings().sounds;
-        let complete = complete_sound.unwrap_or(s.complete_sound.clone());
-        let custom = s
-            .custom_file(&kind, &complete)
-            .map(std::path::PathBuf::from);
-        crate::sound::play(&kind, &complete, s.volume, custom);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = (core, kind, complete_sound);
-    Ok(())
 }
 
 /// Opens Prism's page in Firefox Add-ons in `browser`, or in the default browser when that one
@@ -1067,10 +1089,6 @@ pub async fn set_autostart(app: AppHandle, enabled: bool) -> CmdResult<bool> {
     }
     let al = app.autolaunch();
     if enabled { al.enable() } else { al.disable() }.map_err(err)?;
-    #[cfg(target_os = "linux")]
-    if enabled {
-        crate::appimage::fix_autostart_entry(&app.package_info().name);
-    }
     al.is_enabled().map_err(err)
 }
 

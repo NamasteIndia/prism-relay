@@ -1575,6 +1575,9 @@ impl Core {
         let s = self.settings();
         serde_json::json!({
             "captureEnabled": s.capture.enabled,
+            "captureAll": s.capture.all_types,
+            // Without torrents they stay with the system's torrent program.
+            "captureMagnets": s.capture.magnet_links && s.connection.torrents_enabled,
             "extensions": s.capture.extensions.iter().map(|e| e.trim_start_matches('.').to_ascii_uppercase()).collect::<Vec<_>>(),
             "mimeTypes": s.capture.mime_types,
             "excludedSites": s.capture.excluded_sites,
@@ -1661,6 +1664,22 @@ impl Core {
                 self.emit(CoreEvent::ShowMain);
                 serde_json::json!({"ok": true})
             }
+            // The popup's list, and its pause and resume buttons.
+            "downloads" => self.popup_downloads(),
+            "control" => {
+                let Some(id) = s("downloadId") else {
+                    return fail("bad_request", "missing downloadId".into());
+                };
+                if self.item(&id).is_none_or(|i| i.trashed) {
+                    return fail("not_found", "the download is no longer in the list".into());
+                }
+                match s("action").as_deref() {
+                    Some("pause") => self.pause_items(&[id]),
+                    Some("resume") => self.start_items(&[id]),
+                    _ => return fail("bad_request", "unknown action".into()),
+                }
+                serde_json::json!({"ok": true})
+            }
             "download" => {
                 tracing::info!(
                     "browser download request from {}",
@@ -1717,15 +1736,15 @@ impl Core {
                 // answer Prism with a page only the browser gets past. Try the link first, briefly
                 // so the browser's download isn't held up, and leave such downloads to the browser.
                 let mut probed = self.try_link(&n, &settings).await;
+                let captured = s("source").as_deref() == Some("capture");
+                let browser_mime = mime.as_deref().filter(|_| captured);
                 // The browser got the file, so the site does let something other than a person
                 // through; what Prism replays of the browser's request is what it objects to (a
                 // cookie, the Origin, the redirect target or the page link). upfilesgo.com, for
                 // one, sends a web page for the replayed request but the file for the plain
                 // redirect target, as when it is pasted into Add URL. Every variant is tried at
                 // once, and the first one in order that gets the file is downloaded.
-                if let Some(Err(f)) = &probed
-                    && f.browser_only
-                {
+                if refused(&probed, captured, browser_mime).is_some() {
                     let variants = request_variants(&n, s("finalUrl"), s("url"), s("cookies"));
                     let results = futures_util::future::join_all(
                         variants.iter().map(|(_, v)| self.try_link(v, &settings)),
@@ -1738,20 +1757,24 @@ impl Core {
                             None => tracing::info!("retried ({label}): no answer in time"),
                         }
                     }
-                    if let Some(((label, v), r)) = variants
-                        .into_iter()
-                        .zip(results)
-                        .find(|(_, r)| matches!(r, Some(Ok(_))))
+                    if let Some(((label, v), r)) =
+                        variants.into_iter().zip(results).find(|(_, r)| {
+                            matches!(r, Some(Ok(_)))
+                                && refused(
+                                    r,
+                                    captured,
+                                    browser_mime.or(Some("application/octet-stream")),
+                                )
+                                .is_none()
+                        })
                     {
                         tracing::info!("downloading it as retried ({label})");
                         n = v;
                         probed = r;
                     }
                 }
-                if let Some(Err(f)) = &probed
-                    && f.browser_only
-                {
-                    tracing::info!("left to the browser: {}", f.message);
+                if let Some(why) = refused(&probed, captured, browser_mime) {
+                    tracing::info!("left to the browser: {why}");
                     let host = url::Url::parse(&n.url)
                         .ok()
                         .and_then(|u| u.host_str().map(str::to_string))
@@ -1764,6 +1787,9 @@ impl Core {
                 let as_file =
                     !settings.connection.torrents_enabled && torrent_file_link(&n.url).is_some();
                 let torrent = !as_file && is_get(&n) && is_torrent_link(&n.url);
+                if torrent && captured && !settings.connection.torrents_enabled {
+                    return serde_json::json!({"ok": true, "accepted": false, "reason": "torrentsOff"});
+                }
                 let probe = probed.as_ref().and_then(|p| p.as_ref().ok());
                 let show_dialog = !torrent && self.show_browser_dialog(&settings, &n, probe).await;
                 // The extension stops waiting at its deadline and lets the browser download the
@@ -2123,6 +2149,32 @@ impl Core {
             }
             _ => fail("bad_request", format!("unknown message type '{ty}'")),
         }
+    }
+}
+
+/// Why a link tried for the browser is left to it (`None`: Prism takes it): only a browser is let in,
+/// or, for a download the browser already has the file for (`captured`), a second request doesn't
+/// give that file: the link works only once, or it gives a web page where the browser (`mime`) got
+/// something else, as the address of a form does without the form's data.
+fn refused(
+    tried: &Option<std::result::Result<jobs::ProbeResult, jobs::ProbeFailure>>,
+    captured: bool,
+    mime: Option<&str>,
+) -> Option<String> {
+    let page = |m: &str| {
+        let m = m.split(';').next().unwrap_or("").trim();
+        m.eq_ignore_ascii_case("text/html") || m.eq_ignore_ascii_case("application/xhtml+xml")
+    };
+    match tried.as_ref()? {
+        Err(f) if f.browser_only || (captured && f.gone) => Some(f.message.clone()),
+        Ok(p)
+            if captured
+                && p.mime.as_deref().is_some_and(page)
+                && mime.is_some_and(|m| !m.trim().is_empty() && !page(m)) =>
+        {
+            Some("a second request gives a web page instead of the file".into())
+        }
+        _ => None,
     }
 }
 

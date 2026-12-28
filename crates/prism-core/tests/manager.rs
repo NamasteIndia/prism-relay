@@ -1119,6 +1119,8 @@ async fn browser_downloads_only_a_browser_can_get_are_left_to_it() {
             ),
             // A plain 403 for a link the browser itself just got: only the browser is let in.
             (server.url("/status/403"), "Nero-8.3.2.1.exe"),
+            // Nothing there the second time: the link works only once, and the browser has the file.
+            (server.url("/status/404"), "once.zip"),
         ] {
             let reply = core.handle(msg(url, name)).await;
             assert_eq!(reply["ok"], true, "{reply}");
@@ -1136,12 +1138,23 @@ async fn browser_downloads_only_a_browser_can_get_are_left_to_it() {
             left += 1;
         }
     }
-    assert_eq!(left, 6);
+    assert_eq!(left, 8);
 
-    // Other answers are Prism's to show, as before (the dialog explains a 404).
-    let reply = core
-        .handle(msg(server.url("/status/404"), "gone.zip"))
-        .await;
+    // A web page where the browser got a file of a type that could be text: not the file either.
+    // A page the browser itself got is one.
+    let page = server.url("/file/x?size=300000&seed=1&type=text/html");
+    for (mime, taken) in [("text/plain", false), ("text/html", true)] {
+        let mut m = msg(page.clone(), "notes.txt");
+        m["mime"] = mime.into();
+        let reply = core.handle(m).await;
+        assert_eq!(reply["accepted"], taken, "{mime}: {reply}");
+    }
+
+    // From the context menu the browser has nothing: Prism shows the answer (the dialog explains
+    // a 404).
+    let mut m = msg(server.url("/status/404"), "gone.zip");
+    m["source"] = "contextMenu".into();
+    let reply = core.handle(m).await;
     assert_eq!(reply["accepted"], true, "{reply}");
 
     // A normal download: taken over, and the dialog has the size right away.
@@ -1153,6 +1166,126 @@ async fn browser_downloads_only_a_browser_can_get_are_left_to_it() {
         .unwrap();
     assert!(!info.probing);
     assert_eq!(info.size, Some(200_000));
+    core.shutdown().await;
+}
+
+/// The extension's popup lists downloads (running and waiting ones first, no addresses) and
+/// pauses or resumes one.
+#[tokio::test]
+async fn the_popup_lists_and_controls_downloads() {
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let ids: Vec<String> = core
+        .add_items(
+            vec![
+                NewItem {
+                    url: server.url("/file/one.bin?size=1000&seed=1"),
+                    ..Default::default()
+                },
+                NewItem {
+                    url: server.url("/file/two.bin?size=1000&seed=2"),
+                    ..Default::default()
+                },
+            ],
+            StartMode::Later,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|i| i.id)
+        .collect();
+    let mut rx = core.subscribe();
+    let ask = |action: &str, id: &str| serde_json::json!({"id": "1", "type": "control", "action": action, "downloadId": id});
+    assert_eq!(core.handle(ask("resume", &ids[0])).await["ok"], true);
+    wait_event(&mut rx, 20, |ev| {
+        matches!(ev, CoreEvent::Completed(_)).then_some(())
+    })
+    .await;
+    let list = core
+        .handle(serde_json::json!({"id": "2", "type": "downloads"}))
+        .await;
+    assert_eq!(list["total"], 2, "{list}");
+    assert_eq!(list["active"], 0);
+    assert_eq!(list["downloads"][0]["downloadId"], ids[1].as_str());
+    assert_eq!(list["downloads"][0]["status"], "idle");
+    assert_eq!(list["downloads"][1]["status"], "completed");
+    assert!(!list.to_string().contains("http"), "no addresses: {list}");
+    assert_eq!(core.handle(ask("pause", "nope")).await["ok"], false);
+    assert_eq!(core.handle(ask("erase", &ids[1])).await["ok"], false);
+    core.shutdown().await;
+}
+
+/// "Create torrent" writes a .torrent file that reads back, without starting the torrent session,
+/// and never over the files it is for.
+#[tokio::test]
+async fn a_torrent_is_created_from_a_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let folder = tmp.path().join("Holiday");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("a.jpg"), vec![1u8; 30_000]).unwrap();
+    std::fs::write(folder.join("b.torrent"), vec![2u8; 10]).unwrap();
+    let content = core.torrent_content(folder.clone()).await.unwrap();
+    let content = serde_json::to_value(&content).unwrap();
+    assert_eq!(content["fileCount"], 2, "{content}");
+    assert_eq!(content["size"], 30_010);
+    let make = |save_to: PathBuf| {
+        serde_json::from_value(serde_json::json!({
+            "path": folder, "saveTo": save_to, "trackers": ["udp://t.example:1/announce", "nonsense"],
+        }))
+        .unwrap()
+    };
+    let save_to = tmp.path().join("Holiday.torrent");
+    let made = core.create_torrent(make(save_to.clone())).await.unwrap();
+    assert!(!made.sharing);
+    assert_eq!(made.name, "Holiday");
+    let magnet = made.magnet.unwrap();
+    assert!(magnet.contains(&made.info_hash) && magnet.matches("&tr=").count() == 1);
+    assert!(
+        std::fs::read(&save_to)
+            .unwrap()
+            .starts_with(b"d8:announce26:udp://")
+    );
+    for refused in [folder.join("b.torrent"), tmp.path().join("Holiday.txt")] {
+        assert!(core.create_torrent(make(refused)).await.is_err());
+    }
+    assert_eq!(std::fs::read(folder.join("b.torrent")).unwrap(), [2u8; 10]);
+    core.shutdown().await;
+}
+
+/// A magnet link clicked in the browser opens "Add torrent"; with torrents off the extension is
+/// told to leave them alone, and one that comes anyway goes back to the browser.
+#[tokio::test]
+async fn magnet_links_from_the_browser() {
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let mut rx = core.subscribe();
+    let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=x";
+    let msg = serde_json::json!({
+        "id": "1", "type": "download", "url": magnet, "filename": "x", "method": "GET", "source": "capture",
+    });
+    core.update_settings(&serde_json::json!({"general": {"showCaptureDialog": true}}))
+        .unwrap();
+    assert_eq!(core.capture_rules()["captureMagnets"], true);
+    assert_eq!(core.capture_rules()["captureAll"], false);
+    let reply = core.handle(msg.clone()).await;
+    assert_eq!(reply["accepted"], true, "{reply}");
+    let opened = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Ok(CoreEvent::OpenTorrent { source }) = rx.recv().await {
+                break source;
+            }
+        }
+    })
+    .await
+    .expect("Add torrent opens");
+    assert_eq!(opened, magnet);
+
+    core.update_settings(&serde_json::json!({"connection": {"torrentsEnabled": false}}))
+        .unwrap();
+    assert_eq!(core.capture_rules()["captureMagnets"], false);
+    let reply = core.handle(msg).await;
+    assert_eq!(reply["accepted"], false, "{reply}");
     core.shutdown().await;
 }
 

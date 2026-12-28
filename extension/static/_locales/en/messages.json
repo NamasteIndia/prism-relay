@@ -58,6 +58,9 @@
   "matchingOpenInPrism": {
     "message": "Matching files open in Prism Relay"
   },
+  "allOpenInPrism": {
+    "message": "All downloads open in Prism Relay"
+  },
   "pauseCapture": {
     "message": "Pause capture"
   },
@@ -122,6 +125,18 @@
   },
   "captureHint": {
     "message": "Hand matching browser downloads to Prism Relay."
+  },
+  "captureAll": {
+    "message": "Every type of file"
+  },
+  "captureAllHint": {
+    "message": "Not only the types below. Web pages you save stay in the browser."
+  },
+  "captureMagnets": {
+    "message": "Magnet links"
+  },
+  "captureMagnetsHint": {
+    "message": "Clicking one opens it in Prism Relay instead of in another torrent app."
   },
   "showVideoButton": {
     "message": "Show “Download” button on videos"
@@ -371,5 +386,47 @@
   },
   "quality": {
     "message": "Quality"
+  },
+  "downloads": {
+    "message": "Downloads"
+  },
+  "noDownloads": {
+    "message": "No downloads yet"
+  },
+  "pasteLink": {
+    "message": "Paste a link to download"
+  },
+  "notALink": {
+    "message": "Paste an address that starts with http, https, ftp or magnet"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "statusStopped": {
+    "message": "Not started"
+  },
+  "statusQueued": {
+    "message": "Waiting"
+  },
+  "statusConnecting": {
+    "message": "Connecting"
+  },
+  "statusRetrying": {
+    "message": "Retrying"
+  },
+  "statusPaused": {
+    "message": "Paused"
+  },
+  "statusFinishing": {
+    "message": "Finishing"
+  },
+  "statusCompleted": {
+    "message": "Finished"
+  },
+  "statusFailed": {
+    "message": "Failed"
   }
 }

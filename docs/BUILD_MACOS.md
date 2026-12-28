@@ -1,6 +1,7 @@
 # Building Prism on macOS
 
-Prism was developed and tested on Windows and Linux. The code base is fully
+These are the original project's notes. Prism Relay is built, tested and released for Windows only.
+The code base is fully
 macOS-buildable — every OS-specific piece sits behind `#[cfg(target_os = "macos")]`
 implementations — but it has **not been run on a Mac yet**. Follow these steps exactly and
 report anything that differs.

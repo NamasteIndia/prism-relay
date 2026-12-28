@@ -19,6 +19,10 @@ export type BypassKey = 'alt' | 'shift' | 'ctrl' | 'meta' | 'none';
 export interface CaptureSettings {
   /** Master switch for automatic download capture. */
   captureEnabled: boolean;
+  /** Capture every file the browser downloads, whatever its type (saved web pages stay). */
+  captureAll: boolean;
+  /** Open clicked magnet links in the app (the app sends false while its torrents are off). */
+  captureMagnets: boolean;
   /** File extensions without the dot, upper-case; `*` and `?` wildcards allowed (e.g. `R0*`). */
   extensions: string[];
   /** MIME types; entries ending with `/`, `-` or `*` are prefixes (e.g. `video/`, `application/x-`). */
@@ -266,7 +270,42 @@ export interface HostPingReply extends OkReply {
   host: { version: string; dataDir?: string };
 }
 
+// ---- the popup's downloads --------------------------------------------------
+
+export interface DownloadsRequest {
+  type: 'downloads';
+}
+
+/** What the popup shows of a download: no address or folder. */
+export interface PopupDownload {
+  downloadId: string;
+  name: string;
+  /** `idle`, `queued`, `connecting`, `downloading`, `retrying`, `paused`, `processing`, `completed` or `failed`. */
+  status: string;
+  percent?: number | null;
+  downloaded: number;
+  size?: number | null;
+  speed?: number | null;
+  etaSeconds?: number | null;
+}
+
+export interface DownloadsReply extends OkReply {
+  /** Downloads running now, and all in the list. */
+  active: number;
+  total: number;
+  /** The first few: running, waiting, stopped, then finished ones. */
+  downloads: PopupDownload[];
+}
+
+export interface ControlRequest {
+  type: 'control';
+  action: 'pause' | 'resume';
+  downloadId: string;
+}
+
 export type AppRequest =
+  | DownloadsRequest
+  | ControlRequest
   | HelloRequest
   | DownloadRequest
   | BatchRequest
@@ -278,6 +317,8 @@ export type AppRequest =
   | { type: 'hostPing' };
 
 export interface ReplyMap {
+  downloads: DownloadsReply;
+  control: OkReply;
   hello: HelloReply;
   download: DownloadReply;
   batch: BatchReply;

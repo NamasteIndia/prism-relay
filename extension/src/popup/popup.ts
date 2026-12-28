@@ -3,7 +3,8 @@ import { api, sendInternal } from '../shared/api';
 import { icons, prismMark } from '../shared/icons';
 import { type MediaItem, type StreamFamily, groupStreams, humanSize, variantLabel } from '../shared/media';
 import type { ActionResult, ConnectionInfo, PopupState } from '../shared/messages';
-import type { BatchKind } from '../shared/protocol';
+import { type DownloadAction, downloadAction, sameRows, shortTime } from '../shared/downloads';
+import type { BatchKind, DownloadsReply, PopupDownload } from '../shared/protocol';
 
 setDocumentLanguage();
 
@@ -13,6 +14,10 @@ let state: PopupState | null = null;
 let busy = false;
 /** The rendition picked in each stream's row (by family key); the best one otherwise. */
 const chosen = new Map<string, string>();
+/** The app's downloads; `null` while they aren't known (it isn't running, or is an older one). */
+let downloads: DownloadsReply | null = null;
+/** What is typed into the link field, kept while the popup is drawn again. */
+let link = '';
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -98,8 +103,85 @@ function mediaSection(media: MediaItem[]): string {
       }</div>`;
 }
 
+const STATUS_TEXT: Record<string, () => string> = {
+  idle: () => t('statusStopped'),
+  queued: () => t('statusQueued'),
+  connecting: () => t('statusConnecting'),
+  retrying: () => t('statusRetrying'),
+  paused: () => t('statusPaused'),
+  processing: () => t('statusFinishing'),
+  completed: () => t('statusCompleted'),
+  failed: () => t('statusFailed'),
+};
+
+function downloadMeta(d: PopupDownload): string {
+  const size = humanSize(d.size ?? undefined);
+  if (d.status === 'completed') return [t('statusCompleted'), size].filter(Boolean).join(' · ');
+  const done = humanSize(d.downloaded);
+  const amount = size ? `${done || '0 B'} / ${size}` : done;
+  if (d.status !== 'downloading') return [STATUS_TEXT[d.status]?.() ?? '', amount].filter(Boolean).join(' · ');
+  return [d.speed ? `${humanSize(d.speed)}/s` : '', amount, d.etaSeconds ? shortTime(d.etaSeconds) : ''].filter(Boolean).join(' · ');
+}
+
+function downloadRow(d: PopupDownload): string {
+  const action = downloadAction(d.status);
+  const label = action === 'pause' ? t('pause') : t('resume');
+  return `<div class="dl" data-id="${esc(d.downloadId)}" data-status="${esc(d.status)}">
+    <span class="tx"><span class="name" title="${esc(d.name)}">${esc(d.name)}</span>
+      <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(d.name)}"><span></span></span>
+      <span class="meta"></span></span>
+    ${
+      action
+        ? `<button class="btn ghost icon" data-act="control" data-id="${esc(d.downloadId)}" data-do="${action}" title="${label}" aria-label="${label}: ${esc(d.name)}">${action === 'pause' ? icons.pause(16) : icons.play(16)}</button>`
+        : ''
+    }
+  </div>`;
+}
+
+function downloadsSection(): string {
+  if (!downloads) return '';
+  const { active, total, downloads: list } = downloads;
+  return `<h2>${t('downloads')} <span class="count" id="dl-count">${active || total}</span></h2>
+    <div class="list" id="downloads">${list.length ? list.map(downloadRow).join('') : `<div class="empty">${t('noDownloads')}</div>`}</div>`;
+}
+
+/** The numbers only: the buttons stay as they are, so focus and clicks survive the updates. */
+function fillDownloads(): void {
+  for (const d of downloads?.downloads ?? []) {
+    const row = document.querySelector<HTMLElement>(`.dl[data-id="${CSS.escape(d.downloadId)}"]`);
+    if (!row) continue;
+    row.querySelector('.meta')!.textContent = downloadMeta(d);
+    const bar = row.querySelector<HTMLElement>('.bar')!;
+    bar.hidden = d.status === 'completed';
+    bar.firstElementChild!.setAttribute('style', `width:${Math.min(100, Math.max(0, d.percent ?? 0))}%`);
+    if (d.percent != null) bar.setAttribute('aria-valuenow', String(Math.round(d.percent)));
+  }
+}
+
+async function followDownloads(): Promise<void> {
+  if (state?.connection.state === 'connected') {
+    const r = await sendInternal<DownloadsReply | ActionResult>({ kind: 'downloads' });
+    const next = r?.ok && 'downloads' in r ? r : null;
+    // An app from before this list refuses the question: no reason to go on asking.
+    const old = !!r && !r.ok && (r as { code?: string }).code === 'bad_request';
+    const same = !!next && !!downloads && sameRows(downloads.downloads, next.downloads);
+    downloads = next;
+    const section = document.getElementById('dl-section');
+    if (section) {
+      if (!same) section.innerHTML = downloadsSection();
+      section.hidden = !downloads;
+      const count = document.getElementById('dl-count');
+      if (count && next) count.textContent = String(next.active || next.total);
+      fillDownloads();
+    }
+    if (old) return;
+  }
+  setTimeout(() => void followDownloads(), 1000);
+}
+
 function render(): void {
   if (!state) return;
+  const typing = document.activeElement?.id === 'link';
   const { connection, media, state: st } = state;
   const capturing = st.settings.captureEnabled && !st.paused;
   app.innerHTML = `
@@ -111,12 +193,17 @@ function render(): void {
     ${alertCard(connection)}
     <section class="row glass">
       <div class="tx"><b>${t('captureDownloads')}</b><span>${
-        !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : t('matchingOpenInPrism')
+        !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : st.settings.captureAll ? t('allOpenInPrism') : t('matchingOpenInPrism')
       }</span></div>
       <label class="switch" title="${t('pauseCapture')}"><input type="checkbox" id="capture" ${capturing ? 'checked' : ''} ${
         st.settings.captureEnabled ? '' : 'disabled'
       } aria-label="${t('captureDownloads')}"><span></span></label>
     </section>
+    <section class="paste glass">
+      <input id="link" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(t('pasteLink'))}" aria-label="${esc(t('pasteLink'))}" value="${esc(link)}">
+      <button class="btn" data-act="add">${icons.download(14)}${t('download')}</button>
+    </section>
+    <section class="section glass" id="dl-section" ${downloads ? '' : 'hidden'}>${downloadsSection()}</section>
     <section class="section glass" id="media-section">${mediaSection(media)}</section>
     <section class="grab">
       <button class="btn" data-act="collect" data-mode="links">${icons.link(18)}${t('allLinks')}</button>
@@ -128,6 +215,8 @@ function render(): void {
       <span class="spacer"></span>
       <button class="btn ghost icon" data-act="options" title="${t('options')}" aria-label="${t('options')}">${icons.gear(16)}</button>
     </footer>`;
+  fillDownloads();
+  if (typing) document.getElementById('link')?.focus();
 }
 
 async function load(): Promise<void> {
@@ -174,6 +263,10 @@ async function act(el: HTMLElement): Promise<void> {
     await api.runtime.openOptionsPage();
     return;
   }
+  if (a === 'add' && !link.trim()) {
+    document.getElementById('link')?.focus();
+    return;
+  }
   busy = true;
   (el as HTMLButtonElement).disabled = true;
   try {
@@ -182,6 +275,17 @@ async function act(el: HTMLElement): Promise<void> {
       case 'media':
         r = await sendInternal<ActionResult>({ kind: 'downloadMedia', tabId, key: el.dataset.key! });
         if (r?.ok) toast(t('sentToPrism'));
+        break;
+      case 'add':
+        r = await sendInternal<ActionResult>({ kind: 'addLink', url: link, tabId });
+        if (r?.ok) {
+          link = '';
+          (document.getElementById('link') as HTMLInputElement).value = '';
+          toast(t('sentToPrism'));
+        }
+        break;
+      case 'control':
+        r = await sendInternal<ActionResult>({ kind: 'controlDownload', downloadId: el.dataset.id!, action: el.dataset.do as DownloadAction });
         break;
       case 'clear':
         r = await sendInternal<ActionResult>({ kind: 'clearMedia', tabId });
@@ -221,6 +325,13 @@ app.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (el) void act(el);
 });
+app.addEventListener('input', (e) => {
+  const field = e.target as HTMLInputElement;
+  if (field.id === 'link') link = field.value;
+});
+app.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.target as HTMLElement).id === 'link') app.querySelector<HTMLElement>('[data-act="add"]')?.click();
+});
 app.addEventListener('change', async (e) => {
   const t = e.target as HTMLInputElement;
   if (t instanceof HTMLSelectElement && t.dataset.fam) {
@@ -248,4 +359,5 @@ api.runtime.onMessage.addListener((msg: { kind?: string; tabId?: number }) => {
   }
   await load();
   await refreshStatus();
+  await followDownloads();
 })();

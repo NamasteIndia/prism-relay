@@ -23,7 +23,7 @@ body:
     id: os
     attributes:
       label: Operating system
-      options: [Windows 11, Windows 10, macOS (Apple Silicon), macOS (Intel), Ubuntu / Debian, Fedora / RHEL, Arch / other Linux]
+      options: [Windows 11, Windows 10]
     validations:
       required: true
   - type: dropdown

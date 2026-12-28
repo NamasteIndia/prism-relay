@@ -1,4 +1,4 @@
-// Platform wording: macOS has Finder, Get Info, the menu bar and ⌘ where Windows and Linux have
+// Platform wording: macOS has Finder, Get Info, the menu bar and ⌘ where Windows has
 // folders, Properties, the tray and Ctrl. Every window can use this (`dataset.os` is set only by
 // the main window).
 

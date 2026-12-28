@@ -65,8 +65,8 @@ done"* or *"What is Prism Relay downloading right now?"*
 
 ## Command line
 
-Run the helper with a command. On Windows use its full path (Settings shows it), or add its folder
-to `PATH`; on Linux `deb`/`rpm` installs put it on `PATH` already.
+Run the helper with a command. Use its full path (Settings shows it), or add its folder
+to `PATH`.
 
 ```sh
 prism-native-host add https://example.com/file.zip --wait

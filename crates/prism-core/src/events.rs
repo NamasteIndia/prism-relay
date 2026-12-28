@@ -117,6 +117,21 @@ pub struct ZipProgress {
     pub total: u64,
 }
 
+/// A complete torrent whose data others can fetch from this computer.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedTorrent {
+    pub info_hash: String,
+    pub name: String,
+    /// The download it came from (`None`: a torrent created here).
+    pub item_id: Option<String>,
+    pub size: u64,
+    pub uploaded: u64,
+    /// Bytes per second.
+    pub upload_speed: u64,
+    pub peers: u32,
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "type", content = "payload", rename_all = "camelCase")]
 pub enum CoreEvent {
@@ -178,6 +193,15 @@ pub enum CoreEvent {
     },
     /// A Tools job (convert, make smaller, ZIP) was added or changed.
     MediaJob(crate::media::MediaJob),
+    /// Finished (or created) torrents being shared now, all of them, every 2 s while there are any.
+    Sharing(Vec<SharedTorrent>),
+    /// How far reading the files of a torrent being created has come.
+    TorrentCreation {
+        done: u64,
+        total: u64,
+    },
+    /// The automatic speed limit changed (`None`: none now).
+    AutoLimit(Option<crate::autolimit::AutoLimit>),
     /// Ask the shell to bring the main window forward (second instance, tray, ...).
     ShowMain,
     /// The app should exit (post action "exit").

@@ -32,7 +32,7 @@ describe("Repair in Settings › Browser integration", () => {
 
   it("stays hidden when every installed browser is ready", () => {
     expect(needsRepair(status([row("chrome"), row("helium", { installed: false, registered: false, pointsToThisHost: false })]))).toBe(false);
-    // A Flatpak browser can't be repaired from here.
+    // An unsupported browser can't be repaired from here.
     expect(needsRepair(status([row("chrome"), row("firefox", { supported: false, registered: false, pointsToThisHost: false })]))).toBe(false);
   });
 });

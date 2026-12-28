@@ -18,6 +18,9 @@ const LIST_MAX: usize = 500;
 /// The most links one `add` takes.
 const ADD_MAX: usize = 200;
 
+/// The downloads the extension's popup lists.
+const POPUP_MAX: usize = 6;
+
 type Reply = Result<Value, (&'static str, String)>;
 
 fn fail(code: &'static str, message: impl Into<String>) -> (&'static str, String) {
@@ -421,6 +424,44 @@ impl Core {
             }
         }
         Ok(json!({"total": total, "downloads": picked}))
+    }
+
+    /// The extension's popup: what runs, waits or stopped, then what finished last. Only what the
+    /// popup shows, so no addresses or folders.
+    pub(crate) fn popup_downloads(&self) -> Value {
+        let mut items: Vec<DownloadItem> = {
+            let st = self.0.state.lock();
+            st.items.values().filter(|i| !i.trashed).cloned().collect()
+        };
+        let rank = |s: Status| match s {
+            s if s.is_active() => 0,
+            Status::Queued => 1,
+            Status::Paused | Status::Failed | Status::Idle => 2,
+            _ => 3,
+        };
+        items.sort_by_key(|i| {
+            let at = i.finished_at.unwrap_or(0).max(i.added_at);
+            (rank(i.status), std::cmp::Reverse(at))
+        });
+        let active = items.iter().filter(|i| i.status.is_active()).count();
+        let list: Vec<Value> = items
+            .iter()
+            .take(POPUP_MAX)
+            .map(|i| {
+                let s = self.summary(i);
+                json!({
+                    "downloadId": s["id"],
+                    "name": s["fileName"],
+                    "status": s["status"],
+                    "percent": s["percent"],
+                    "downloaded": s["downloaded"],
+                    "size": s["size"],
+                    "speed": s["speed"],
+                    "etaSeconds": s["etaSeconds"],
+                })
+            })
+            .collect();
+        json!({"ok": true, "active": active, "total": items.len(), "downloads": list})
     }
 
     fn control_get(&self, msg: &Value) -> Reply {

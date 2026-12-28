@@ -2,14 +2,10 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(any(target_os = "linux", test))]
-mod appimage;
 mod commands;
 mod i18n;
 mod integration;
 mod packaged;
-#[cfg(target_os = "linux")]
-mod sound;
 mod tray;
 mod updates;
 mod windows;
@@ -29,11 +25,6 @@ pub(crate) static QUITTING: AtomicBool = AtomicBool::new(false);
 pub(crate) static STARTED_IN_BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 fn main() {
-    // Linux: WebKitGTK picks its renderer itself (#36, #41, #44). Prism 1.1.8–1.2.2 forced the
-    // previous one (WEBKIT_DISABLE_DMABUF_RENDERER=1) for less memory, which left windows empty,
-    // half drawn or no longer redrawn on KDE Plasma (Intel), Hyprland (AMD) and XWayland. A
-    // WEBKIT_DISABLE_DMABUF_RENDERER set by the user still applies, as for any WebKitGTK app.
-    limit_malloc_arenas();
     let args: Vec<String> = std::env::args().collect();
     // Microsoft Store installs start at sign-in through their startup task, without arguments.
     let background = args
@@ -42,10 +33,7 @@ fn main() {
         || (args.len() == 1 && packaged::started_by_startup_task());
     STARTED_IN_BACKGROUND.store(background, std::sync::atomic::Ordering::Relaxed);
     let _log_guard = init_logging();
-    match prism_core::platform::desktop_session() {
-        Some(session) => tracing::info!(%session, "Prism Relay {} starting", prism_core::APP_VERSION),
-        None => tracing::info!("Prism Relay {} starting", prism_core::APP_VERSION),
-    }
+    tracing::info!("Prism Relay {} starting", prism_core::APP_VERSION);
     // Release builds have no console: make sure a panic always reaches the log file.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -131,12 +119,6 @@ fn main() {
                     tracing::warn!("could not update the startup entry: {e}");
                 }
             }
-            // An entry written by an earlier version may still skip AppRun (#256).
-            #[cfg(target_os = "linux")]
-            if core.settings().general.launch_at_startup {
-                appimage::fix_autostart_entry(&handle.package_info().name);
-            }
-
             let settings = core.settings();
             if let Some(main) = app.get_webview_window("main") {
                 apply_window_material(&main, &settings);
@@ -146,8 +128,7 @@ fn main() {
                 // not: starting Prism again brings the window back (single instance).
                 let show = settings.general.starts_with_main_window(background);
                 if show && windows::SHOW_ON_CREATE {
-                    // macOS: WKWebView doesn't paint into a hidden window. Linux (#30): a hidden
-                    // WebKitGTK window sometimes stays blank when shown. The transparent window is
+                    // macOS: WKWebView doesn't paint into a hidden window. The transparent window is
                     // shown now and paints itself in.
                     let _ = main.show();
                 }
@@ -172,7 +153,7 @@ fn main() {
                     tracing::warn!("native messaging registration failed: {e}");
                 }
             });
-            // macOS and AppImage: bring the extension copy the browser loads up to this version.
+            // macOS: bring the extension copy the browser loads up to this version.
             let h = handle.clone();
             std::thread::spawn(move || integration::refresh_extension_copies(&h));
             handle_args(&handle, &std::env::args().collect::<Vec<_>>());
@@ -272,6 +253,12 @@ fn main() {
             commands::media_jobs,
             commands::media_clear,
             commands::open_tools,
+            commands::torrent_content,
+            commands::create_torrent,
+            commands::cancel_create_torrent,
+            commands::stop_sharing,
+            commands::tracker_list_status,
+            commands::update_tracker_lists,
             commands::open_file,
             commands::reveal_path,
             commands::start_items,
@@ -320,7 +307,6 @@ fn main() {
             commands::extension_folder,
             commands::open_browser,
             commands::open_extension_store,
-            commands::play_sound,
             commands::extract_item,
             commands::read_sound_file,
             commands::open_details,
@@ -423,10 +409,6 @@ pub fn apply_shell_settings(app: &AppHandle, settings: &Settings) {
         } else if !settings.general.launch_at_startup && on {
             let _ = al.disable();
         }
-        #[cfg(target_os = "linux")]
-        if settings.general.launch_at_startup {
-            appimage::fix_autostart_entry(&app.package_info().name);
-        }
     }
     if let Some(main) = app.get_webview_window("main") {
         apply_window_material(&main, settings);
@@ -461,7 +443,7 @@ fn startup_turned_off_in_windows(_app: &AppHandle) -> bool {
 }
 
 /// Whether the OS puts a material behind the window: Mica on Windows 11, vibrancy on macOS. On
-/// Linux and Windows 10 there is none, and the window keeps its own background.
+/// Windows 10 there is none, and the window keeps its own background.
 pub(crate) fn native_material_supported() -> bool {
     #[cfg(target_os = "windows")]
     {
@@ -471,10 +453,6 @@ pub(crate) fn native_material_supported() -> bool {
     #[cfg(target_os = "macos")]
     {
         true
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        false
     }
 }
 
@@ -554,10 +532,6 @@ pub(crate) fn apply_window_material(window: &tauri::WebviewWindow, settings: &Se
             );
         }
     }
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (window, settings);
-    }
 }
 
 /// URLs / files passed on the command line (file associations, magnet handler, "Open with").
@@ -568,13 +542,14 @@ fn open_targets(argv: &[String]) -> Vec<String> {
         .filter(|a| {
             a.starts_with("magnet:")
                 || a.contains("://")
+                || is_app_link(a)
                 || a.to_ascii_lowercase().ends_with(".torrent")
         })
         .map(|a| local_path(a).unwrap_or_else(|| a.clone()))
         .collect()
 }
 
-/// Linux desktops may hand a file over as a `file://` URL (the launcher's `Exec=prism %U`).
+/// A file handed over as a `file://` URL.
 fn local_path(arg: &str) -> Option<String> {
     if !arg.starts_with("file://") {
         return None;
@@ -586,6 +561,15 @@ fn local_path(arg: &str) -> Option<String> {
 fn handle_args(app: &AppHandle, argv: &[String]) {
     let core = app.state::<Core>().inner().clone();
     for target in open_targets(argv) {
+        if is_app_link(&target) {
+            match link_to_add(&target) {
+                Some(url) => {
+                    let _ = windows::open(app, "addurl", Some(&encode_path(&url)));
+                }
+                None => windows::show_main(app),
+            }
+            continue;
+        }
         let is_torrent_file = target.to_ascii_lowercase().ends_with(".torrent")
             && std::path::Path::new(&target).exists();
         if is_torrent_file || target.starts_with("magnet:") {
@@ -602,27 +586,30 @@ fn handle_args(app: &AppHandle, argv: &[String]) {
     }
 }
 
-/// Linux (#40): glibc gives threads that allocate their own memory arenas, and memory freed in
-/// them rarely goes back to the system, so a download with 32 connections left Prism holding a
-/// few times what it used. Two arenas are plenty (measured: same speed, half the peak).
-fn limit_malloc_arenas() {
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    // SAFETY: mallopt only changes an allocator setting; it runs before any thread starts.
-    unsafe {
-        libc::mallopt(libc::M_ARENA_MAX, 2);
-    }
+/// `prism-relay:` links, which the installer registers with Windows.
+fn is_app_link(arg: &str) -> bool {
+    arg.get(..12)
+        .is_some_and(|s| s.eq_ignore_ascii_case("prism-relay:"))
 }
 
-/// Linux (#40): when the last download stops, hand the memory it freed back to the system. On a
-/// thread of its own: the windows' events don't wait for it.
-fn release_free_memory() {
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    std::thread::spawn(|| {
-        // SAFETY: malloc_trim only returns free heap pages to the system.
-        unsafe {
-            libc::malloc_trim(0);
-        }
-    });
+/// The address in `prism-relay://add?url=<encoded address>`. Any web page can open such a link, so
+/// it does nothing by itself: the address is shown in Add URL, where the user goes on or not.
+fn link_to_add(link: &str) -> Option<String> {
+    let link = tauri::Url::parse(link).ok()?;
+    if link.host_str() != Some("add") {
+        return None;
+    }
+    let (_, url) = link.query_pairs().find(|(k, _)| k == "url")?;
+    let url = url.trim();
+    if url.len() > 4096 || url.chars().any(char::is_control) {
+        return None;
+    }
+    let scheme = tauri::Url::parse(url).ok()?.scheme().to_string();
+    matches!(
+        scheme.as_str(),
+        "http" | "https" | "ftp" | "ftps" | "magnet"
+    )
+    .then(|| url.to_string())
 }
 
 /// Hex-encode an argument so it can travel inside a window label/route.
@@ -685,8 +672,6 @@ struct Bursts {
     starts: Burst,
     /// Downloads already announced as started for their current active run.
     started: std::collections::HashSet<String>,
-    #[cfg(target_os = "linux")]
-    sound: Burst,
 }
 
 #[derive(Default)]
@@ -943,22 +928,6 @@ fn side_effects(
                 }
             }
         }
-        // Linux plays sounds here, once, instead of in every window (#41); each one starts a
-        // player, so a burst of finished downloads plays one sound a second at most (#153).
-        #[cfg(target_os = "linux")]
-        CoreEvent::PlaySound { kind } if settings.sounds.enabled => {
-            if bursts.sound.allow(1, std::time::Duration::from_secs(1)) {
-                sound::play(
-                    kind,
-                    &settings.sounds.complete_sound,
-                    settings.sounds.volume,
-                    settings
-                        .sounds
-                        .custom_file(kind, &settings.sounds.complete_sound)
-                        .map(std::path::PathBuf::from),
-                )
-            }
-        }
         CoreEvent::ShowMain => windows::show_main(app),
         CoreEvent::ExitRequested => {
             let app = app.clone();
@@ -1003,9 +972,6 @@ fn side_effects(
             let speed: u64 = list.iter().map(|p| p.speed).sum();
             let is_active = active > 0;
             if *was_active != Some(is_active) || last_tooltip.elapsed().as_secs() >= 1 {
-                if *was_active == Some(true) && !is_active {
-                    release_free_memory();
-                }
                 tray::update(app, active, speed, *was_active != Some(is_active));
                 *was_active = Some(is_active);
                 *last_tooltip = std::time::Instant::now();
@@ -1020,7 +986,6 @@ fn side_effects(
     ) {
         let active = core.active_count();
         if active == 0 && *was_active == Some(true) {
-            release_free_memory();
             tray::update(app, 0, 0, true);
             *was_active = Some(false);
         }
@@ -1058,7 +1023,7 @@ fn init_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Burst, mica_dark, open_targets};
+    use super::{Burst, is_app_link, link_to_add, mica_dark, open_targets};
     use prism_core::settings::Theme;
     use std::time::{Duration, Instant};
 
@@ -1109,6 +1074,33 @@ mod tests {
             open_targets(&args(&["Linux ISO.torrent"])),
             ["Linux ISO.torrent"]
         );
+    }
+
+    #[test]
+    fn app_links_only_fill_in_add_url() {
+        let link = "prism-relay://add?url=https%3A%2F%2Fexample.com%2Fa.zip%3Fx%3D1%262";
+        assert_eq!(open_targets(&args(&[link])), [link]);
+        assert_eq!(
+            link_to_add(link).as_deref(),
+            Some("https://example.com/a.zip?x=1&2")
+        );
+        assert_eq!(
+            link_to_add("PRISM-RELAY://add/?url=magnet%3A%3Fxt%3Durn%3Abtih%3Aabc").as_deref(),
+            Some("magnet:?xt=urn:btih:abc")
+        );
+        for bad in [
+            "prism-relay://",
+            "prism-relay:add?url=https%3A%2F%2Fexample.com",
+            "prism-relay://start?url=https%3A%2F%2Fexample.com",
+            "prism-relay://add?file=x",
+            "prism-relay://add?url=file%3A%2F%2F%2FC%3A%2Fx.exe",
+            "prism-relay://add?url=prism-relay%3A%2F%2Fadd",
+            "prism-relay://add?url=javascript%3Aalert(1)",
+        ] {
+            assert!(is_app_link(bad));
+            assert_eq!(link_to_add(bad), None, "{bad}");
+        }
+        assert!(!is_app_link("https://example.com/?x=prism-relay:"));
     }
 
     #[test]

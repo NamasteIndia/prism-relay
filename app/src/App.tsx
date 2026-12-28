@@ -21,6 +21,7 @@ const VideoWindow = lazy(() => import("./windows/VideoWindow"));
 const TorrentWindow = lazy(() => import("./windows/TorrentWindow"));
 const ModelWindow = lazy(() => import("./windows/ModelWindow"));
 const ToolsWindow = lazy(() => import("./windows/ToolsWindow"));
+const CreateTorrentWindow = lazy(() => import("./windows/CreateTorrentWindow"));
 const CompleteWindow = lazy(() => import("./windows/CompleteWindow"));
 const DetailsWindow = lazy(() => import("./windows/DetailsWindow"));
 const MiniWindow = lazy(() => import("./windows/MiniWindow"));
@@ -33,7 +34,9 @@ function View({ route }: { route: Route }) {
     case "capture":
       return <CaptureWindow id={route.id} />;
     case "addurl":
-      return <AddUrlWindow />;
+      return <AddUrlWindow initial={route.url} />;
+    case "maketorrent":
+      return <CreateTorrentWindow />;
     case "batch":
       return <BatchWindow id={route.id} />;
     case "video":

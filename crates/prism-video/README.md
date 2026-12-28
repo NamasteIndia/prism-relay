@@ -83,9 +83,9 @@ A custom ffmpeg path may be a directory. ffprobe is looked up next to it.
 
 | Tool | Source | Verification |
 |---|---|---|
-| yt-dlp | GitHub `yt-dlp/yt-dlp-nightly-builds` (nightly) or `yt-dlp/yt-dlp` (stable). Assets: `yt-dlp.exe`, `yt-dlp_arm64.exe`, `yt-dlp_x86.exe`, `yt-dlp_linux`, `yt-dlp_linux_aarch64`, `yt-dlp_macos` | `SHA2-256SUMS` from the **same tag**. `releases/latest` is first resolved to a concrete tag with a non-following request, so the checksum file and the binary cannot come from different releases. |
+| yt-dlp | GitHub `yt-dlp/yt-dlp-nightly-builds` (nightly) or `yt-dlp/yt-dlp` (stable). Assets: `yt-dlp.exe`, `yt-dlp_arm64.exe`, `yt-dlp_x86.exe`, `yt-dlp_macos` | `SHA2-256SUMS` from the **same tag**. `releases/latest` is first resolved to a concrete tag with a non-following request, so the checksum file and the binary cannot come from different releases. |
 | deno | `denoland/deno` latest `deno-<triple>.zip` | `<asset>.sha256sum`. The Windows files are PowerShell `Get-FileHash` output, not GNU format, and the parser handles both. |
-| ffmpeg + ffprobe (Windows, Linux) | BtbN `FFmpeg-Builds` `latest`: `ffmpeg-master-latest-{win64,winarm64}-gpl.zip` and `ffmpeg-master-latest-{linux64,linuxarm64}-gpl.tar.xz` | `checksums.sha256`. The `.tar.xz` files are decoded in pure Rust with `lzma-rust2` and `tar`. |
+| ffmpeg + ffprobe (Windows) | BtbN `FFmpeg-Builds` `latest`: `ffmpeg-master-latest-{win64,winarm64}-gpl.zip` | `checksums.sha256`. |
 | ffmpeg + ffprobe (macOS) | `ffmpeg.martin-riedl.de/redirect/latest/macos/{arm64,amd64}/release/{ffmpeg,ffprobe}.zip`. The redirect is resolved to the concrete build URL. | `<build url>.sha256`. `brew install ffmpeg` works too: a ffmpeg on PATH is preferred. |
 
 Installs work like this:
@@ -219,7 +219,7 @@ Note that `PRISMPP` lines arrive on **stderr** and `PRISM`/`PRISMFILE` lines arr
 ```
 cargo test -p prism-video                                   # 41 offline tests (6 run real local ffmpeg; skipped if ffmpeg is missing)
 cargo test -p prism-video --test live -- --ignored --nocapture --test-threads 1   # 7 network tests
-cargo test -p prism-video --lib -- --ignored --nocapture                          # 2 network tests (BtbN Linux .tar.xz, macOS ffprobe)
+cargo test -p prism-video --lib -- --ignored --nocapture                          # network tests (release assets, macOS ffprobe)
 ```
 
 The fixtures in `tests/fixtures/` are:
@@ -231,7 +231,6 @@ The fixtures in `tests/fixtures/` are:
 
 ## Known limitations
 
-* **Unix builds:** the Unix-only code paths (process groups, `chmod`, the macOS `xattr` call) were only checked by reading them. They have not been compiled. Cross-checking failed on this Windows host because `aws-lc-sys` needs a C cross-compiler. The macOS ffmpeg source and the Linux `.tar.xz` extraction *were* exercised from Windows, through the ignored tests.
 * **Accelerated YouTube downloads** were verified with sequential 10 MiB ranges on one connection. Many parallel connections per googlevideo URL can be throttled. The engine should cap connections and keep the `plan_ytdlp_forced` fallback.
 * **Cookies:** the Netscape file is scoped to the page host minus `www.`. Cookies that the browser holds for other domains (SSO, CDNs) are not passed. `cookiesFromBrowser` covers that, but Chrome's app-bound encryption on Windows can break it.
 * **Cover art:** Opus and WAV outputs get no embedded cover in the accelerated path (yt-dlp uses mutagen for Opus).

@@ -37,8 +37,9 @@ of them can win, so disable them while using Prism Relay.
 
 * **Download capture** — a browser download is handed to Prism Relay when capture is on and not paused,
   the bypass key was not held, the URL is http(s)/ftp (`blob:`/`data:` stay in the browser), the
-  request was a GET (POST downloads stay), the page/URL isn't excluded, the extension *or* MIME type
-  is in the lists and the size (when known) ≥ the minimum. The extension forwards URL, final URL,
+  request was a GET (POST downloads stay; a form that redirects to its file is handed over at the
+  file's address), the page/URL and the redirects between aren't excluded, the extension *or* MIME type
+  is in the lists (or `captureAll` is on and it isn't a web page) and the size (when known) ≥ the minimum. The extension forwards URL, final URL,
   Referer (the header the browser really sent, via `webRequest.onSendHeaders` + `extraHeaders`),
   page URL, file name, size, MIME, the `Cookie` header (sent header merged with
   `cookies.getAll({url})` from the right — incl. incognito — store), Origin, user agent and the
@@ -46,6 +47,9 @@ of them can win, so disable them while using Prism Relay.
   itself stops holding it after 15 s). On acceptance the browser download is cancelled and erased before any Save-As
   dialog. **Fail open:** if the host/app is unreachable or the app declines, the browser keeps the
   download and the toolbar shows a red `!` badge.
+* **Magnet links** (`captureMagnets`) — a clicked one goes to the app as a `download` with the magnet
+  as `url`; if the app doesn't take it, the page opens it as usual. The context menus and "All links"
+  take them too.
 * **Bypass key** (default Alt, configurable): a content script reports links clicked with the key
   held (URL + timestamp, sent on `mousedown`, before the navigation starts).
 * **Media sniffing** — non-blocking `webRequest.onHeadersReceived`: HLS/DASH manifests,
@@ -74,7 +78,7 @@ of them can win, so disable them while using Prism Relay.
 * **Context menus** — Download with Prism Relay (link/image/video/audio; a video that plays a `blob:`
   stream opens the Prism Relay menu over it, or the app's video window without the in-page button), Download selection links,
   all links, all images, all videos (collected in every frame with `scripting.executeScript`).
-* **Options** — capture on/off, video button, bypass key, extension list, MIME list, min size,
+* **Options** — capture on/off, every file type, magnet links, video button, bypass key, extension list, MIME list, min size,
   excluded sites, video sites, *Sync from Prism Relay*.
 * **Native port** — one lazy `connectNative('dev.prism.host')` port kept open (keeps the MV3
   worker alive), id-correlated requests with timeouts, reconnect on demand (5 s back-off when the
@@ -114,6 +118,8 @@ Reply:
 { "ok": true, "app": { "name": "Prism", "version": "1.0.0" }, "protocol": 1,
   "settings": {
     "captureEnabled": true,
+    "captureAll": false,
+    "captureMagnets": true,
     "extensions": ["ZIP", "ISO", "R0*", "…"],
     "mimeTypes": ["video/", "audio/", "application/octet-stream", "application/x-", "…"],
     "minSize": 0,
@@ -207,6 +213,17 @@ item. Two shapes:
 Popup open / *Retry*: `{ "id": "…", "type": "status", "noLaunch": true }` →
 `{ "ok": true, "app": { "name": "Prism", "version": "1.0.0" }, "captureEnabled": true }`.
 
+### `downloads`, `control`
+The popup's list, asked for once a second while the popup is open:
+`{ "id": "…", "type": "downloads", "noLaunch": true }` →
+`{ "ok": true, "active": 1, "total": 12, "downloads": [{ "downloadId": "…", "name": "a.zip",
+"status": "downloading", "percent": 41.5, "downloaded": 123, "size": 456, "speed": 789, "etaSeconds": 12 }] }`.
+At most six: running, waiting, stopped, then finished ones; no addresses or folders.
+
+Its buttons: `{ "id": "…", "type": "control", "action": "pause|resume", "downloadId": "…" }` →
+`{ "ok": true }`, or `not_found`. Apps before 1.3.19 answer both with `bad_request`; the popup then
+leaves the list out. A link pasted into the popup is an ordinary `download` with source `popup`.
+
 ### `open`
 Popup *Open Prism Relay* / *Start Prism Relay* (the host launches the app if needed):
 `{ "id": "…", "type": "open", "page": "main|browserIntegration|settings" }` → `{ "ok": true }`
@@ -248,8 +265,7 @@ popup connected state, media list and "All videos"; app down → fail-open + `!`
 Env: `PRISM_E2E_HEADED=1`, `PRISM_HOST_EXE=…`, `PRISM_E2E_CHROME_PATH=…` (use a specific
 Chromium / Chrome-for-Testing binary; branded Chrome/Edge cannot side-load extensions any more),
 `PRISM_E2E_BROWSERS=chromium[,chrome]` (registry keys to register). Screenshots land in
-`e2e/artifacts/`. The registry part is Windows-only; on Linux/macOS register into the matching
-Chromium config dir.
+`e2e/artifacts/`. It registers the host in the Windows registry.
 
 `node e2e/mock-app.mjs <dataDir>` runs the mock app standalone (prints every message) for manual
 testing with a real browser.
@@ -263,6 +279,6 @@ testing with a real browser.
   end-to-end here. The blocking-webRequest path only handles `Content-Disposition: attachment`
   responses and types the browser never shows; other matches go through `downloads.onCreated` + cancel (a download entry flashes, and a file that
   finishes before the app answers is downloaded by both).
-* Opera/Vivaldi/Brave use Chrome's registration; Opera's Linux/macOS directories are unverified.
+* Opera/Vivaldi/Brave use Chrome's registration.
 * Partitioned (CHIPS) cookies are only included when the browser sent them on the captured request.
 * Downloads started by `<a download>` on `blob:`/`data:` URLs, and POST form downloads, always stay in the browser.

@@ -58,10 +58,13 @@ function Check-Installed([string]$Folder, [string]$Version) {
   Check "their app ID is $identifier ($($ids -join ', '))" ($ids.Count -eq 1 -and $ids[0] -eq $identifier)
   $magnet = (Get-ItemProperty "HKCU:\Software\Classes\magnet\shell\open\command")."(default)"
   Check "magnet links open prism-relay.exe ($magnet)" ($magnet -like "*$exe*")
+  $link = (Get-ItemProperty "HKCU:\Software\Classes\prism-relay\shell\open\command")."(default)"
+  Check "prism-relay links open prism-relay.exe ($link)" ($link -like "*$exe*")
 }
 function Check-Removed([string]$Folder) {
   Check "nothing left in Apps & features" ((Get-Entries).Count -eq 0)
   Check "no shortcuts left ($((Get-Shortcuts) -join ', '))" ((Get-Shortcuts).Count -eq 0)
+  Check "prism-relay links are unregistered" (-not (Test-Path "HKCU:\Software\Classes\prism-relay"))
   Check "the app is gone from $Folder" (-not (Test-Path (Join-Path $Folder "prism-relay.exe")))
 }
 

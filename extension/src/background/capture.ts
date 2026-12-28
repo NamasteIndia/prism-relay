@@ -17,7 +17,7 @@ import { BypassTracker } from '../shared/bypass';
 import { api } from '../shared/api';
 import type { NativeError } from '../shared/correlator';
 import type { DownloadRequest } from '../shared/protocol';
-import { type CaptureCandidate, decideCapture, filenameFromContentDisposition, filenameFromUrl, isAttachment, isSavedByBrowser } from '../shared/rules';
+import { type CaptureCandidate, decideCapture, filenameFromContentDisposition, decideMagnet, filenameFromUrl, isAttachment, isMagnetLink, isSavedByBrowser } from '../shared/rules';
 import { showUnreachable } from './badge';
 import { CAPTURE_DEADLINE_MARGIN_MS, CAPTURE_TIMEOUT_MS, cookieHeaderFor, tabInfo, userAgent } from './context';
 import { native } from './native';
@@ -55,10 +55,22 @@ interface HandOffInput {
 export type HandOff = 'accepted' | 'declined' | 'skipped';
 
 /**
+ * The candidate as the app can fetch it, with the addresses it was redirected through. A form whose
+ * answer redirects to the file (POST, then GET) is asked for at the file's own address: the form's
+ * address without its data gives something else.
+ */
+function replayable(c: CaptureCandidate, req: RequestInfo | undefined): CaptureCandidate {
+  if (!req?.via?.length) return c;
+  const form = !!req.originalMethod && req.originalMethod.toUpperCase() !== 'GET';
+  return { ...c, via: req.via, ...(form && c.finalUrl ? { url: c.finalUrl } : {}) };
+}
+
+/**
  * Decides and, if captured, hands the download to the app.
  * Resolves `accepted` only when the app took it (the caller then cancels the browser download).
  */
-export async function maybeHandOff({ candidate, req, incognito, hold }: HandOffInput): Promise<HandOff> {
+export async function maybeHandOff({ candidate: found, req, incognito, hold }: HandOffInput): Promise<HandOff> {
+  const candidate = replayable(found, req);
   const t0 = performance.now();
   const giveUpAt = Date.now() + CAPTURE_TIMEOUT_MS;
   const st = await getState();
@@ -118,6 +130,37 @@ export async function maybeHandOff({ candidate, req, incognito, hold }: HandOffI
     console.warn('[prism] hand-off failed, letting the browser download:', err.code, err.message);
     showUnreachable(true, t('downloadKept', err.code));
     return 'declined';
+  }
+}
+
+/** Hands a clicked magnet link to the app. False: the page lets the browser open it as usual. */
+export async function captureMagnet(url: string, sender: chrome.runtime.MessageSender): Promise<boolean> {
+  const giveUpAt = Date.now() + CAPTURE_TIMEOUT_MS;
+  const pageUrl = sender.tab?.url ?? sender.url;
+  const st = await getState();
+  if (!isMagnetLink(url) || !decideMagnet([pageUrl, sender.url], st.settings, st.paused)) return false;
+  try {
+    const reply = await native.request(
+      {
+        type: 'download',
+        url,
+        filename: filenameFromUrl(url),
+        ...(pageUrl ? { pageUrl } : {}),
+        method: 'GET',
+        userAgent: userAgent(),
+        incognito: !!sender.tab?.incognito,
+        source: 'capture',
+        deadline: giveUpAt - CAPTURE_DEADLINE_MARGIN_MS,
+        deadlineFitsBrowser: true,
+      },
+      { timeoutMs: Math.max(0, giveUpAt - Date.now()) },
+    );
+    return reply.accepted === true;
+  } catch (e) {
+    const err = e as NativeError;
+    console.warn('[prism] magnet hand-off failed, letting the browser open it:', err.code, err.message);
+    showUnreachable(true, t('downloadKept', err.code));
+    return false;
   }
 }
 

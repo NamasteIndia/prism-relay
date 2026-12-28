@@ -101,6 +101,11 @@ ShowInstDetails show
   WriteRegStr HKCU "Software\Prism\Capabilities" "ApplicationIcon" "$INSTDIR\prism-relay.exe,0"
   WriteRegStr HKCU "Software\Prism\Capabilities\URLAssociations" "magnet" "Prism.Magnet"
   WriteRegStr HKCU "Software\RegisteredApplications" "Prism" "Software\Prism\Capabilities"
+  ; prism-relay://add?url=... links open Add URL with the address filled in.
+  WriteRegStr HKCU "Software\Classes\prism-relay" "" "URL:Prism Relay link"
+  WriteRegStr HKCU "Software\Classes\prism-relay" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\prism-relay\DefaultIcon" "" "$INSTDIR\prism-relay.exe,0"
+  WriteRegStr HKCU "Software\Classes\prism-relay\shell\open\command" "" '"$INSTDIR\prism-relay.exe" "%1"'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
@@ -111,6 +116,9 @@ ShowInstDetails show
   ReadRegStr $0 HKCU "Software\Classes\magnet\shell\open\command" ""
   StrCmp $0 '"$INSTDIR\prism-relay.exe" "%1"' 0 +2
     DeleteRegKey HKCU "Software\Classes\magnet"
+  ReadRegStr $0 HKCU "Software\Classes\prism-relay\shell\open\command" ""
+  StrCmp $0 '"$INSTDIR\prism-relay.exe" "%1"' 0 +2
+    DeleteRegKey HKCU "Software\Classes\prism-relay"
   ; Prism's registration as a magnet handler (#197), when it belongs to this installation.
   ReadRegStr $0 HKCU "Software\Classes\Prism.Magnet\shell\open\command" ""
   StrCmp $0 '"$INSTDIR\prism-relay.exe" "%1"' 0 +4

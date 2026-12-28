@@ -8,7 +8,7 @@ import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
-import { api, type HfContext, type IntegrationStatus, type ToolStatus } from "../../lib/api";
+import { api, type HfContext, type IntegrationStatus, type ToolStatus, type TrackerListStatus } from "../../lib/api";
 import { inkOn, parseHex, setCustomAccent } from "../../lib/color";
 import { formatAgo, formatDate } from "../../lib/format";
 import { getLocale, LANGUAGES, t, tk } from "../../lib/i18n";
@@ -438,6 +438,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             <ListField value={s.connection.torrentTrackers ?? []} onCommit={(v) => save({ connection: { torrentTrackers: v } })} label={t("Extra trackers")} placeholder="udp://tracker.example.org:1337/announce" rows={3} />
           </Row>
           )}
+          {(s.connection.torrentsEnabled ?? true) && <TorrentSharing s={s} />}
         </Group>
         </>
       );
@@ -525,6 +526,10 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             </Row>
           </Group>
           <Group title={t("What to capture")}>
+            <Toggle title={t("Every type of file")} hint={t("Not only the types below. Web pages you save stay in the browser.")} value={!!s.capture.allTypes} onChange={(v) => save({ capture: { allTypes: v } })} />
+            {s.connection.torrentsEnabled !== false && (
+              <Toggle title={t("Magnet links")} hint={t("Clicking one opens it in Prism Relay instead of in another torrent app.")} value={s.capture.magnetLinks !== false} onChange={(v) => save({ capture: { magnetLinks: v } })} />
+            )}
             <Row title={t("File extensions")} align="start">
               <ListField value={s.capture.extensions} onCommit={(v) => save({ capture: { extensions: v } })} label={t("Captured extensions")} rows={3} />
             </Row>
@@ -1026,6 +1031,71 @@ function Appearance({ s }: { s: Settings }) {
   );
 }
 
+/** Settings › Connection › Torrents: sharing finished torrents, and the tracker lists. */
+function TorrentSharing({ s }: { s: Settings }) {
+  const ratio = s.connection.torrentSeedRatio ?? 0;
+  const lists = s.connection.trackerListsEnabled ?? false;
+  const ratios = [...new Set([0, 0.5, 1, 2, 3, 5, ratio])].sort((a, b) => a - b);
+  return (
+    <>
+      <Row title={t("Share finished torrents")} hint={t("Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.")}>
+        <Select
+          label={t("Share finished torrents")}
+          value={ratio}
+          onChange={(v) => save({ connection: { torrentSeedRatio: v } })}
+          options={ratios.map((r) => ({ value: r, label: r ? t("Up to {ratio}× its size", { ratio: r }) : t("Off") }))}
+          width={210}
+        />
+      </Row>
+      {ratio > 0 && (
+        <Row title={t("Share for at most")} hint={t("In minutes; 0 = no time limit")}>
+          <NumberField value={s.connection.torrentSeedMinutes ?? 0} min={0} max={100_000} suffix="min" label={t("Share for at most")} onCommit={(v) => save({ connection: { torrentSeedMinutes: v } })} width={110} />
+        </Row>
+      )}
+      <Toggle
+        title={t("Tracker lists that update themselves")}
+        hint={t("Reads these public lists once a day and adds the trackers that work to every torrent.")}
+        value={lists}
+        onChange={(v) => save({ connection: { trackerListsEnabled: v } })}
+      />
+      {lists && (
+        <>
+          <Row title={t("Tracker lists")} align="start">
+            <ListField value={s.connection.trackerLists ?? []} onCommit={(v) => save({ connection: { trackerLists: v } })} label={t("Tracker lists")} placeholder="https://example.org/trackers.txt" rows={2} />
+          </Row>
+          <TrackerListRow lists={(s.connection.trackerLists ?? []).join(" ")} />
+        </>
+      )}
+    </>
+  );
+}
+
+function TrackerListRow({ lists }: { lists: string }) {
+  const [status, setStatus] = useState<TrackerListStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Turned on or changed, the lists are read right away: look again until that is done.
+  useEffect(() => {
+    const load = () => void api.trackerListStatus().then(setStatus, () => undefined);
+    load();
+    const timer = window.setInterval(load, 3000);
+    return () => window.clearInterval(timer);
+  }, [lists]);
+  const update = async () => {
+    setBusy(true);
+    const r = await attempt(api.updateTrackerLists(), t("Could not read the tracker lists"));
+    if (r) setStatus(r);
+    setBusy(false);
+  };
+  const found = status?.updatedAt ? `${t("{working} of {listed} trackers work", { working: status.working, listed: status.listed })} · ${formatDate(status.updatedAt)}` : t("Not read yet");
+  return (
+    <Row title={t("Trackers found")} hint={status?.error ? `${found} · ${status.error}` : found}>
+      <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void update()}>
+        {busy ? t("Updating…") : t("Update now")}
+      </button>
+    </Row>
+  );
+}
+
 function SpeedQueues({ s }: { s: Settings }) {
   const queues = useApp((st) => st.queues);
   return (
@@ -1052,6 +1122,35 @@ function SpeedQueues({ s }: { s: Settings }) {
             })}
           </div>
         </Row>
+      </Group>
+      <Group title={t("Automatic slowdown")}>
+        <Toggle
+          title={t("Slow down while these programs run")}
+          hint={t("For players, calls and streaming. A video in the browser isn't noticed.")}
+          value={s.downloads.slowForApps ?? false}
+          onChange={(v) => save({ downloads: { slowForApps: v } })}
+        />
+        {s.downloads.slowForApps && (
+          <>
+            <Row title={t("Programs")} hint={t("Their names as in Task Manager, such as vlc.exe")} align="start">
+              <ListField value={s.downloads.slowApps ?? []} onCommit={(v) => save({ downloads: { slowApps: v } })} label={t("Programs")} placeholder="vlc.exe" rows={3} />
+            </Row>
+            <Row title={t("Limit")}>
+              <RateField value={s.downloads.slowAppsLimit ?? 0} onCommit={(v) => v > 0 && save({ downloads: { slowAppsLimit: v } })} label={t("Limit")} width={150} />
+            </Row>
+          </>
+        )}
+        <Toggle
+          title={t("Leave part of the connection free")}
+          hint={t("Prism Relay measures the connection by downloading at full speed for a few seconds now and then.")}
+          value={s.downloads.leaveRoom ?? false}
+          onChange={(v) => save({ downloads: { leaveRoom: v } })}
+        />
+        {s.downloads.leaveRoom && (
+          <Row title={t("Downloads may use")}>
+            <NumberField value={s.downloads.leaveRoomPercent ?? 80} min={10} max={95} suffix="%" label={t("Downloads may use")} onCommit={(v) => save({ downloads: { leaveRoomPercent: v } })} width={90} />
+          </Row>
+        )}
       </Group>
       <Group title={t("Queues")}>
         {queues.map((q) => (
@@ -1113,19 +1212,6 @@ export function IntegrationList({ status }: { status: IntegrationStatus | null }
     <div className="card">
       {status.browsers.map((b) => {
         const ok = b.registered && b.pointsToThisHost;
-        // A Flatpak or Snap browser is sandboxed: it can't start Prism's helper at all (#170).
-        if (b.installed && b.supported === false) {
-          return (
-            <div className="srow" key={b.browser}>
-              <Icon name="browser" size={18} className="text-tertiary" />
-              <div className="srow__txt">
-                <div className="srow__t1">{b.name ?? b.browser}</div>
-                <div className="srow__t2">{b.note?.startsWith("Snap") ? t("The Snap version can't reach Prism Relay. Install the browser's .deb or .rpm package.") : t("The Flatpak version can't reach Prism Relay. Install the browser's .deb or .rpm package.")}</div>
-              </div>
-              <span className="badge">{t("Not supported")}</span>
-            </div>
-          );
-        }
         return (
           <div className="srow" key={b.browser}>
             <Icon name="browser" size={18} className={b.installed ? "" : "text-tertiary"} />

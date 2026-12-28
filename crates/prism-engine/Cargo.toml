@@ -52,9 +52,6 @@ chrono = { workspace = true }
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Ioctl", "Win32_Storage_FileSystem"] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1.1", features = ["fs"] }
-
 [dev-dependencies]
 prism-testserver = { path = "../prism-testserver" }
 tempfile = { workspace = true }

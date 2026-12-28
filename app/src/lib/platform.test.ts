@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe("platform wording", () => {
-  it("keeps Windows and Linux texts and shortcuts as they are", async () => {
+  it("keeps Windows texts and shortcuts as they are", async () => {
     const p = await load(WINDOWS);
     expect(p.IS_MAC).toBe(false);
     expect(p.keyLabel("Ctrl Shift M")).toBe("Ctrl Shift M");

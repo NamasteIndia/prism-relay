@@ -10,8 +10,9 @@ import { hexEncode } from "../lib/route";
 import { useApp } from "../lib/store";
 import { readClipboardText, win } from "../lib/win";
 
-export default function AddUrlWindow() {
-  const [url, setUrl] = useState("");
+/** `initial`: the address of a `prism-relay://` link. It waits here for the user like a typed one. */
+export default function AddUrlWindow({ initial }: { initial?: string }) {
+  const [url, setUrl] = useState(initial ?? "");
   const [auth, setAuth] = useState(false);
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
@@ -19,11 +20,12 @@ export default function AddUrlWindow() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (initial) return;
     void readClipboardText().then((text) => {
       const v = text.trim();
       if (looksLikeUrl(v)) setUrl((cur) => cur || v);
     });
-  }, []);
+  }, [initial]);
 
   // A Hugging Face model's name ("Qwen/Qwen3-8B") opens the model window.
   const model = /^(datasets\/)?[A-Za-z0-9][\w-]*\/[\w.-]+$/.test(url.trim());

@@ -4,6 +4,8 @@
 //! torrents survive restarts without re-hashing. Torrents are addressed by their
 //! info-hash (hex), which the app core stores with the download item.
 
+pub mod create;
+
 use anyhow::{Context, Result};
 use librqbit::api::TorrentIdOrHash;
 use librqbit::limits::LimitsConfig;
@@ -433,6 +435,56 @@ impl TorrentEngine {
         let resp = self.session.add_torrent(add, Some(opts)).await?;
         let handle = resp.into_handle().context("torrent was not added")?;
         Ok(handle.info_hash().as_string())
+    }
+
+    /// Shares files that are already here, under a torrent made from them ([`create`]). Their
+    /// content is checked against it first; if anything is missing or different, the torrent is
+    /// dropped again before it could download over them.
+    pub async fn share(&self, source: &TorrentSource, content: &create::Content) -> Result<String> {
+        let unchanged = || create::scan(&content.path).is_ok_and(|now| now == *content);
+        anyhow::ensure!(unchanged(), "the files have changed since");
+        let (add, trackers) = source.to_add(&self.extra_trackers());
+        let folder = if content.folder {
+            content.path.as_path()
+        } else {
+            content.path.parent().context("no folder")?
+        };
+        let opts = AddTorrentOptions {
+            paused: true,
+            output_folder: Some(folder.to_string_lossy().into_owned()),
+            overwrite: true,
+            trackers,
+            ..Default::default()
+        };
+        let handle = match self.session.add_torrent(add, Some(opts)).await? {
+            AddTorrentResponse::Added(_, handle) => handle,
+            _ => anyhow::bail!("this torrent is already in use"),
+        };
+        let hash = handle.info_hash().as_string();
+        let checked = loop {
+            match self.progress(&hash) {
+                Some(p) if p.state == TorrentState::Initializing => {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                Some(p) if p.finished && p.state != TorrentState::Error => break Ok(()),
+                Some(p) => {
+                    break Err(anyhow::anyhow!(
+                        p.error
+                            .unwrap_or_else(|| "the files have changed since".into())
+                    ));
+                }
+                None => anyhow::bail!("the torrent was removed"),
+            }
+        };
+        let started = match checked {
+            Ok(()) => self.session.unpause(&handle).await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = started {
+            let _ = self.remove(&hash, false).await;
+            return Err(e);
+        }
+        Ok(hash)
     }
 
     fn handle(&self, info_hash: &str) -> Option<ManagedTorrentHandle> {

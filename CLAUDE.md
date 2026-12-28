@@ -4,6 +4,12 @@ This is a fork of FortoGraphy/prism-download-manager. In-app updates come from t
 releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with the fork's own key
 (the `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets).
 
+## Windows only
+
+This edition is built, tested and released for Windows only (since 1.3.19). The Linux code, packages
+and CI jobs are gone: don't bring them back when merging from upstream. Upstream's macOS code is still
+there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or tests it.
+
 ## Fork additions
 
 - Cloudflare Worker relay for downloads, and torrents through it (beta): `crates/prism-engine/src/http/relay.rs`,
@@ -33,6 +39,22 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   upstream's extension: extension fixes reach only those who load the bundled one, so Settings ›
   Browser integration, the first start and What's new guide to its folder and warn about the Chrome
   Web Store's copy (`isStoreCopy`). Only Firefox still uses its store (it drops loaded add-ons).
+- Capture like Motrix's extension: `capture.allTypes` (`captureAll`: every file but web pages) and
+  `capture.magnetLinks` (`captureMagnets`, sent as false while torrents are off; the click is caught
+  in `extension/src/content/magnet.ts`). For a captured download, `refused` in `manager/capture.rs`
+  leaves links that work only once (404/410, or a web page instead of the file) to the browser.
+- Extension popup: IPC messages `downloads` (`popup_downloads`, no addresses or folders) and `control`
+  (pause/resume), polled each second while it is open; an app without them answers `bad_request`.
+- Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
+  `torrentSeedMinutes` (off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
+  `maketorrent`) until stopped. Shares live in memory only; whatever moves or deletes their files must
+  stop the share first.
+- Tracker lists (`manager/trackers.rs`, `connection.trackerListsEnabled`, off by default): read daily,
+  each tracker probed, kept in `trackers.json`; never added to private torrents or used while torrents are off.
+- Automatic slowdown (`autolimit.rs`, `manager/limits.rs`): every change of the global limit goes
+  through `push_speed_limit`, which takes the lowest of the user's limit and the automatic one.
+- `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
+  never start a download by itself. Registered by both installers, not by the portable copy.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
@@ -46,7 +68,7 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Name: this edition is **Prism Relay** everywhere the user reads it: windows, texts, the bundled
   extension, installers, file names, README, website. "Prism" alone means the original project or its
   store extension. What installed copies depend on keeps the old name: `productName`, `publisher`,
-  the data folder, `dev.prism.host`, the Firefox add-on's ID, the registry keys, the Linux package name, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
+  the data folder, `dev.prism.host`, the Firefox add-on's ID, the registry keys, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
 - Program and app ID: `prism-relay(.exe)` and `io.github.namasteindia.prismrelay` since 1.3.18
   (`prism.exe` and `dev.prism.manager` before). `installer-hooks.nsh` moves shortcuts and taskbar pins
@@ -88,8 +110,6 @@ are fine locally.
 
 ## Open items: check these at the next update
 
-- [x] **macOS builds.** GitHub never gives this fork's jobs a `macos-15` runner, so macOS is out of
-      the matrices in `ci.yml` and `release.yml` (comments there say how to bring it back).
 - [x] **Release page text.** The workflow fills in the notes once the build finishes (checked on
       v1.3.5 and v1.3.6); right after publishing, the page shows only "Full Changelog".
 - [ ] **Windows code signing.** The installers are not Authenticode-signed (SmartScreen warns).

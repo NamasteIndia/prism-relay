@@ -59,6 +59,7 @@ fn spec(kind: &str) -> Spec {
             min_size: Some((560.0, 540.0)),
             ..s(640.0, 600.0, false, true, "Tools")
         },
+        "maketorrent" => s(600.0, 600.0, false, true, "Create Torrent"),
         "addurl" => s(600.0, 300.0, true, false, "Add URL"),
         "mini" => s(360.0, 220.0, true, false, "Prism Relay Mini"),
         "dropzone" => s(112.0, 112.0, true, false, "Prism Relay Drop Zone"),
@@ -76,7 +77,16 @@ const TOP_UNTIL_FOCUSED: &[&str] = &["addurl", "batch"];
 /// is the app's. Elsewhere they open centered as before (shown at once, they would jump).
 pub const REMEMBER_POSITION: &[&str] = if cfg!(windows) {
     &[
-        "capture", "batch", "video", "complete", "progress", "torrent", "model", "tools", "addurl",
+        "capture",
+        "batch",
+        "video",
+        "complete",
+        "progress",
+        "torrent",
+        "model",
+        "tools",
+        "addurl",
+        "maketorrent",
     ]
 } else {
     &[]
@@ -94,14 +104,11 @@ pub fn state_label(label: &str) -> &str {
     }
 }
 
-/// Windows are shown as soon as they are created, not after the page's first paint:
-/// * macOS: WKWebView doesn't render into a hidden window.
-/// * Linux (#30): a WebKitGTK window that goes from hidden to shown sometimes stays blank on KDE
-///   Plasma (#18 was the same for a window shown again from the tray). The windows are
-///   transparent, so one shown before its page paints has nothing to flash.
+/// macOS shows windows as soon as they are created, not after the page's first paint: WKWebView
+/// doesn't render into a hidden window.
 ///
 /// Windows (WebView2) keeps them hidden until the first paint, so no white frame shows.
-pub const SHOW_ON_CREATE: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+pub const SHOW_ON_CREATE: bool = cfg!(target_os = "macos");
 
 /// Labels of windows that are being built right now. Tauri checks a label before it creates the
 /// window but registers it only afterwards, so two requests at the same moment both built one
@@ -315,7 +322,7 @@ fn create(app: &AppHandle, kind: &str, label: &str, route: &str) -> tauri::Resul
         .shadow(false)
         .always_on_top(sp.always_on_top)
         .skip_taskbar(matches!(kind, "mini" | "dropzone"))
-        // Windows: hidden until the page has painted (no white flash). macOS and Linux: shown
+        // Windows: hidden until the page has painted (no white flash). macOS: shown
         // right away (see `SHOW_ON_CREATE`). Corner windows are positioned first and shown below.
         .visible(SHOW_ON_CREATE && !matches!(kind, "mini" | "dropzone"))
         .focused(!matches!(kind, "mini" | "dropzone"));
@@ -492,13 +499,6 @@ pub fn show_main(app: &AppHandle) {
         return;
     }
     match app.get_webview_window("main") {
-        // Linux (#18): a transparent WebKitGTK window that was hidden can come back without
-        // painting anything — invisible, though the desktop shows it as open (KDE Plasma). A new
-        // window always paints, so a hidden main window is replaced instead of shown again.
-        Some(w) if cfg!(target_os = "linux") && !w.is_visible().unwrap_or(true) => {
-            let _ = w.destroy();
-            create_main(app);
-        }
         Some(w) => {
             let _ = w.unminimize();
             let _ = w.show();
@@ -690,7 +690,7 @@ fn create_main(app: &AppHandle) {
                     let _ = window.set_zoom(zoom());
                 }
                 restore_main(&app, &window);
-                // macOS and Linux show it now (see `SHOW_ON_CREATE`).
+                // macOS shows it now (see `SHOW_ON_CREATE`).
                 if SHOW_ON_CREATE {
                     let _ = window.show();
                     let _ = window.set_focus();

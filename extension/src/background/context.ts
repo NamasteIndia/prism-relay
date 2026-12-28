@@ -1,7 +1,7 @@
 import { IS_FIREFOX, api } from '../shared/api';
 import { buildCookieHeader, mergeCookieHeaders, pickCookieStoreId, storeCookiesToAdd } from '../shared/cookies';
 import type { BrowserName } from '../shared/protocol';
-import { locksAccount } from '../shared/rules';
+import { isMagnetLink, locksAccount } from '../shared/rules';
 import { getConnection } from './state';
 
 export const userAgent = (): string => navigator.userAgent;
@@ -50,7 +50,7 @@ export function actionTimeout(): number {
  * A site that locks accounts (`ACCOUNT_LOCK_SITES`) gets no cookies at all, not even the browser's own.
  */
 export async function cookieHeaderFor(url: string, incognito: boolean, sent?: string, capture?: { initiator: string | undefined }): Promise<string> {
-  if (locksAccount(url)) return '';
+  if (isMagnetLink(url) || locksAccount(url)) return '';
   let fromStore = '';
   try {
     let storeId: string | undefined;

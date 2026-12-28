@@ -1,7 +1,46 @@
-# Prism Relay 1.3.18 — One beam. Many rays. Any route.
+# Prism Relay 1.3.19 — One beam. Many rays. Any route.
 
-A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
+A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.19
+
+- **Windows only from now on.** 1.3.18 is the last version with Linux packages: an installed Linux
+  copy keeps working but gets no more updates.
+- **Your downloads in the browser's popup.** See progress, speed and time left, pause and resume, and
+  paste a link to download without opening the app.
+- **Share finished torrents.** Settings › Connection › *Share finished torrents* goes on uploading until
+  you gave back as much as you choose, or for as long as you choose. The status bar shows what is being
+  shared and stops it. Off by default; sharing ends when Prism Relay closes.
+- **Tracker lists that update themselves.** Prism Relay reads public tracker lists once a day, tries
+  each tracker and adds the ones that answer to your torrents (never to private ones). Off by default,
+  in Settings › Connection.
+- **Automatic slowdown.** Settings › Speed & queues can slow downloads while programs you name run
+  (players, calls, streaming), or leave part of your connection free. Both are off by default. A video
+  playing in the browser isn't noticed, and videos fetched by yt-dlp aren't slowed.
+- **Create a torrent** from a file or folder of yours (*Create torrent* in the sidebar), and share it
+  right away if you like.
+- **`prism-relay://` links.** `prism-relay://add?url=…` in a page, shortcut or script opens the Add
+  window with the address filled in. Nothing downloads until you confirm. The portable version doesn't
+  register these links.
+- **Capture every type of file.** Settings › File types & capture › *Every type of file* hands all of
+  the browser's downloads to Prism Relay, not only the types in the list. It is off by default. The
+  minimum size, the sites you excluded and the skip key still apply, and web pages you save stay in
+  the browser.
+- **Magnet links from the browser.** Clicking a magnet link on a page opens it in Prism Relay, and
+  "Download with Prism Relay", "Download all links" and "Download selection links" take them too. If
+  you use another torrent app, turn off *Magnet links* in the same place. With torrents off, they are
+  left alone.
+- **Links that work only once stay in the browser.** When a second request finds nothing, or gets a
+  web page instead of the file, the browser keeps the download it already has instead of losing it.
+- **Files sent after a form** (a "Download" button that posts and then redirects) are asked for at the
+  file's own address.
+- **Excluded sites cover redirects.** A download that passed through an excluded site on the way is
+  left to the browser as well.
+- **This needs the browser extension that comes with this version:** click ↻ next to it on the
+  browser's extensions page, or restart the browser. The one in Firefox Add-ons has none of this.
+
+The ideas come from [Motrix](https://github.com/agalwood/Motrix) and its browser extension.
 
 ## What's new in 1.3.18
 

@@ -1,8 +1,9 @@
-/** Content script (all frames, document_start): bypass modifier + video button. */
+/** Content script (all frames, document_start): bypass modifier, magnet links + video button. */
 import { api } from '../shared/api';
-import { isExcluded } from '../shared/rules';
+import { decideMagnet, isExcluded } from '../shared/rules';
 import { STATE_KEY, normalizeState } from '../shared/settings';
 import { initBypass, setBypassKey } from './bypass';
+import { initMagnets, setMagnetCapture } from './magnet';
 import { VideoButton } from './video-button';
 
 declare global {
@@ -14,11 +15,13 @@ declare global {
 if (!window.__prismContentLoaded) {
   window.__prismContentLoaded = true;
   initBypass();
+  initMagnets();
   const button = new VideoButton();
 
   const apply = (raw: unknown) => {
     const st = normalizeState(raw);
     setBypassKey(st.settings.bypassKey);
+    setMagnetCapture(decideMagnet([location.href], st.settings, st.paused));
     button.setVideoSites(st.settings.videoSites);
     button.setStyle(st.settings.videoButtonStyle);
     const enable = () => button.setEnabled(st.settings.showVideoButton && !isExcluded([location.href], st.settings.excludedSites));

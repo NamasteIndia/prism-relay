@@ -34,7 +34,8 @@ export function collectInPage(mode: BatchKind): CollectResult {
     } catch {
       return;
     }
-    if (!/^(https?|ftp):/i.test(abs)) return;
+    const magnet = kind === 'link' && /^magnet:\?/i.test(abs);
+    if (!magnet && !/^(https?|ftp):/i.test(abs)) return;
     abs = abs.replace(/#.*$/, '');
     if (seen.has(abs)) return;
     seen.add(abs);
@@ -71,6 +72,7 @@ export function collectInPage(mode: BatchKind): CollectResult {
     });
     if (mode === 'selection' && sel) {
       // Plain-text URLs inside the selection.
+      for (const m of sel.toString().matchAll(/\bmagnet:\?[^\s<>"']+/gi)) add(m[0].replace(/[.,;:!?]+$/, ''), 'link');
       for (const m of sel.toString().matchAll(/\b(?:https?|ftp):\/\/[^\s<>"'()]+/gi)) add(m[0].replace(/[.,;:!?]+$/, ''), 'link');
     }
   }

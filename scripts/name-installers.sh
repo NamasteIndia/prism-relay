@@ -11,5 +11,5 @@ while IFS= read -r -d '' file; do
   mv "$file" "$(dirname "$file")/Prism-Relay${name#Prism}"
   echo "Prism-Relay${name#Prism}"
   found=1
-done < <(find "$1" -mindepth 2 -maxdepth 2 -type f \( -name 'Prism_*' -o -name 'Prism-[0-9]*' \) -print0)
+done < <(find "$1" -mindepth 2 -maxdepth 2 -type f -name 'Prism_*' -print0)
 [ -n "$found" ] || { echo "no installers to name in $1" >&2; exit 1; }

@@ -6,7 +6,7 @@
 //! * yt-dlp — GitHub releases of `yt-dlp/yt-dlp` (stable) or `yt-dlp/yt-dlp-nightly-builds`
 //!   (nightly), verified against that same release's `SHA2-256SUMS`.
 //! * deno — `denoland/deno` latest release `deno-<triple>.zip`, verified with `<asset>.sha256sum`.
-//! * ffmpeg + ffprobe — Windows/Linux: BtbN `FFmpeg-Builds` `latest` (`checksums.sha256`);
+//! * ffmpeg + ffprobe — Windows: BtbN `FFmpeg-Builds` `latest` (`checksums.sha256`);
 //!   macOS: static builds from `ffmpeg.martin-riedl.de` (per-file `.sha256`).
 
 use std::collections::HashMap;
@@ -176,7 +176,7 @@ const YTDLP_MARKER: &str = "yt-dlp.json";
 pub(crate) struct YtDlpInstall {
     /// Folder inside `tools/` (`yt-dlp-<tag>`).
     pub dir: String,
-    /// Executable inside it (`yt-dlp.exe`, `yt-dlp_macos`, `yt-dlp_linux`).
+    /// Executable inside it (`yt-dlp.exe`, `yt-dlp_macos`, `yt-dlp_win`).
     pub exe: String,
     /// SHA-256 of the release archive it came from (what updates compare).
     pub sha256: String,
@@ -337,8 +337,8 @@ impl VersionCache {
 /// needed since).
 pub const JS_RUNTIMES_SINCE: &str = "2025.11.12";
 
-/// Whether a yt-dlp of this version knows `--js-runtimes`. An older one, like a Linux
-/// distribution's package, stops on that option (#43). An unknown version counts as yes.
+/// Whether a yt-dlp of this version knows `--js-runtimes`. An older one of the
+/// user's own stops on that option (#43). An unknown version counts as yes.
 pub fn version_knows_js_runtimes(version: Option<&str>) -> bool {
     let Some(v) = version.map(str::trim) else {
         return true;
@@ -457,8 +457,6 @@ pub fn ytdlp_asset() -> Option<&'static str> {
         ("windows", "x86_64") => "yt-dlp.exe",
         ("windows", "aarch64") => "yt-dlp_arm64.exe",
         ("windows", "x86") => "yt-dlp_x86.exe",
-        ("linux", "x86_64") => "yt-dlp_linux",
-        ("linux", "aarch64") => "yt-dlp_linux_aarch64",
         ("macos", _) => "yt-dlp_macos",
         _ => return None,
     })
@@ -473,8 +471,6 @@ pub fn ytdlp_unpacked_asset() -> Option<&'static str> {
         ("windows", "x86_64") => "yt-dlp_win.zip",
         ("windows", "aarch64") => "yt-dlp_win_arm64.zip",
         ("windows", "x86") => "yt-dlp_win_x86.zip",
-        ("linux", "x86_64") => "yt-dlp_linux.zip",
-        ("linux", "aarch64") => "yt-dlp_linux_aarch64.zip",
         ("macos", _) => "yt-dlp_macos.zip",
         _ => return None,
     })
@@ -485,8 +481,6 @@ pub fn deno_asset() -> Option<String> {
     let triple = match (OS, ARCH) {
         ("windows", "x86_64") => "x86_64-pc-windows-msvc",
         ("windows", "aarch64") => "aarch64-pc-windows-msvc",
-        ("linux", "x86_64") => "x86_64-unknown-linux-gnu",
-        ("linux", "aarch64") => "aarch64-unknown-linux-gnu",
         ("macos", "x86_64") => "x86_64-apple-darwin",
         ("macos", "aarch64") => "aarch64-apple-darwin",
         _ => return None,
@@ -494,14 +488,12 @@ pub fn deno_asset() -> Option<String> {
     Some(format!("deno-{triple}.zip"))
 }
 
-/// BtbN FFmpeg-Builds asset for this platform (Windows/Linux only).
+/// BtbN FFmpeg-Builds asset for this platform (Windows only).
 pub fn btbn_asset() -> Option<&'static str> {
     use std::env::consts::{ARCH, OS};
     Some(match (OS, ARCH) {
         ("windows", "x86_64") => "ffmpeg-master-latest-win64-gpl.zip",
         ("windows", "aarch64") => "ffmpeg-master-latest-winarm64-gpl.zip",
-        ("linux", "x86_64") => "ffmpeg-master-latest-linux64-gpl.tar.xz",
-        ("linux", "aarch64") => "ffmpeg-master-latest-linuxarm64-gpl.tar.xz",
         _ => return None,
     })
 }
@@ -838,46 +830,6 @@ pub(crate) fn extract_zip(
         std::io::copy(&mut entry, &mut out)?;
         out.sync_all()?;
         found.insert(base, tmp);
-    }
-    Ok(found)
-}
-
-/// Same as [`extract_zip`] for `.tar.xz`.
-pub(crate) fn extract_tar_xz(
-    archive: &Path,
-    wanted: &[String],
-    out_dir: &Path,
-) -> Result<HashMap<String, PathBuf>> {
-    let file = std::fs::File::open(archive)?;
-    let xz = lzma_rust2::XzReader::new(std::io::BufReader::with_capacity(1 << 20, file), true);
-    let mut tar = tar::Archive::new(xz);
-    let mut found = HashMap::new();
-    for entry in tar
-        .entries()
-        .map_err(|e| VideoError::Archive(e.to_string()))?
-    {
-        let mut entry = entry.map_err(|e| VideoError::Archive(e.to_string()))?;
-        if !entry.header().entry_type().is_file() {
-            continue;
-        }
-        let path = entry
-            .path()
-            .map_err(|e| VideoError::Archive(e.to_string()))?
-            .into_owned();
-        let Some(base) = path.file_name().map(|s| s.to_string_lossy().to_string()) else {
-            continue;
-        };
-        if !wanted.contains(&base) || found.contains_key(&base) {
-            continue;
-        }
-        let tmp = temp_path(out_dir, &base);
-        let mut out = std::fs::File::create(&tmp)?;
-        std::io::copy(&mut entry, &mut out)?;
-        out.sync_all()?;
-        found.insert(base, tmp);
-        if found.len() == wanted.len() {
-            break;
-        }
     }
     Ok(found)
 }
@@ -1250,7 +1202,6 @@ pub(crate) async fn install_deno(
         Tool::Deno,
         &release_url(repo, &tag, &asset),
         &expected,
-        false,
         &wanted,
         tools_dir,
         progress,
@@ -1265,7 +1216,6 @@ async fn install_archive(
     tool: Tool,
     url: &str,
     expected: &str,
-    tar_xz: bool,
     wanted: &[String],
     tools_dir: &Path,
     progress: ProgressFn<'_>,
@@ -1282,11 +1232,7 @@ async fn install_archive(
     });
     let (a, w, d) = (archive.clone(), wanted.to_vec(), tools_dir.to_path_buf());
     let res = tokio::task::spawn_blocking(move || {
-        let found = if tar_xz {
-            extract_tar_xz(&a, &w, &d)?
-        } else {
-            extract_zip(&a, &w, &d)?
-        };
+        let found = extract_zip(&a, &w, &d)?;
         install_extracted(found, &w, &d)
     })
     .await
@@ -1326,7 +1272,6 @@ async fn install_martin_riedl(
             tool,
             &url,
             &expected,
-            false,
             &[tool.name().to_string()],
             tools_dir,
             progress,
@@ -1386,7 +1331,6 @@ pub(crate) async fn install_ffmpeg(
         Tool::Ffmpeg,
         &release_url(repo, &tag, asset),
         &expected,
-        asset.ends_with(".tar.xz"),
         &wanted,
         tools_dir,
         progress,
@@ -1421,52 +1365,6 @@ mod tests {
 
     fn names() -> Vec<String> {
         vec![Tool::Ffmpeg.exe_name(), Tool::Ffprobe.exe_name()]
-    }
-
-    #[test]
-    fn extracts_wanted_files_from_tar_xz() {
-        let dir = tempfile::tempdir().unwrap();
-        let archive = dir.path().join("ffmpeg-test-linux64-gpl.tar.xz");
-        {
-            let f = std::fs::File::create(&archive).unwrap();
-            let xz = lzma_rust2::XzWriter::new(f, lzma_rust2::XzOptions::with_preset(1)).unwrap();
-            let mut tar = tar::Builder::new(xz);
-            for (path, body) in [
-                ("ffmpeg-test/bin/ffplay", b"ffplay".as_slice()),
-                ("ffmpeg-test/LICENSE.txt", b"GPL".as_slice()),
-                (
-                    &*format!("ffmpeg-test/bin/{}", Tool::Ffmpeg.exe_name()),
-                    b"ffmpeg-bin".as_slice(),
-                ),
-                (
-                    &*format!("ffmpeg-test/bin/{}", Tool::Ffprobe.exe_name()),
-                    b"ffprobe-bin".as_slice(),
-                ),
-            ] {
-                let mut h = tar::Header::new_gnu();
-                h.set_size(body.len() as u64);
-                h.set_mode(0o755);
-                h.set_cksum();
-                tar.append_data(&mut h, path, body).unwrap();
-            }
-            tar.into_inner().unwrap().finish().unwrap().flush().unwrap();
-        }
-        let out = dir.path().join("tools");
-        std::fs::create_dir_all(&out).unwrap();
-        let found = extract_tar_xz(&archive, &names(), &out).unwrap();
-        assert_eq!(found.len(), 2);
-        install_extracted(found, &names(), &out).unwrap();
-        assert_eq!(
-            std::fs::read(out.join(Tool::Ffmpeg.exe_name())).unwrap(),
-            b"ffmpeg-bin"
-        );
-        assert_eq!(
-            std::fs::read(out.join(Tool::Ffprobe.exe_name())).unwrap(),
-            b"ffprobe-bin"
-        );
-        assert!(!out.join("ffplay").exists());
-        // No temp leftovers.
-        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 2);
     }
 
     #[test]
@@ -1531,7 +1429,7 @@ mod tests {
         unpacked_zip(
             &a1,
             &[
-                ("yt-dlp_linux", b"exe-1", 0o755),
+                ("yt-dlp_win", b"exe-1", 0o755),
                 ("_internal/libpython3.so", b"lib", 0o755),
                 ("_internal/yt_dlp/__init__.pyc", b"pyc", 0o644),
             ],
@@ -1539,7 +1437,7 @@ mod tests {
         let exe = unpack_ytdlp(&a1, &tools, "2026.10.10.233141", "ABC123").unwrap();
         assert_eq!(
             exe,
-            tools.join("yt-dlp-2026.10.10.233141").join("yt-dlp_linux")
+            tools.join("yt-dlp-2026.10.10.233141").join("yt-dlp_win")
         );
         assert_eq!(managed_path(&tools, Tool::YtDlp), exe);
         assert_eq!(std::fs::read(&exe).unwrap(), b"exe-1");
@@ -1569,7 +1467,7 @@ mod tests {
         unpacked_zip(
             &a2,
             &[
-                ("yt-dlp_linux", b"exe-2", 0o755),
+                ("yt-dlp_win", b"exe-2", 0o755),
                 ("_internal/x", b"x", 0o644),
             ],
         );
@@ -1582,7 +1480,7 @@ mod tests {
 
         // The same tag again (reinstall) gets a fresh folder instead of touching the one in use.
         let exe3 = unpack_ytdlp(&a2, &tools, "2026.10.17", "def").unwrap();
-        assert_eq!(exe3, tools.join("yt-dlp-2026.10.17-1").join("yt-dlp_linux"));
+        assert_eq!(exe3, tools.join("yt-dlp-2026.10.17-1").join("yt-dlp_win"));
         assert_eq!(managed_path(&tools, Tool::YtDlp), exe3);
     }
 
@@ -1856,40 +1754,5 @@ mod tests {
         // Mach-O 64-bit magic (little endian CF FA ED FE).
         assert_eq!(&bin[..4], &[0xcf, 0xfa, 0xed, 0xfe]);
         eprintln!("ffprobe (macOS arm64) {} bytes", bin.len());
-    }
-
-    /// Real BtbN Linux asset: checksum-verified download + pure-Rust xz/tar extraction (~156 MB).
-    #[tokio::test]
-    #[ignore]
-    async fn btbn_linux_tar_xz_download_and_extract() {
-        let dir = tempfile::tempdir().unwrap();
-        let http = Http::new(&VideoOptions::default()).unwrap();
-        let asset = "ffmpeg-master-latest-linux64-gpl.tar.xz";
-        let repo = "BtbN/FFmpeg-Builds";
-        let tag = http.latest_tag(repo).await.unwrap();
-        let sums = http
-            .text(&release_url(repo, &tag, "checksums.sha256"))
-            .await
-            .unwrap();
-        let expected = parse_checksums(&sums).remove(asset).unwrap();
-        let archive = dir.path().join(asset);
-        http.download_verified(
-            Tool::Ffmpeg,
-            &release_url(repo, &tag, asset),
-            &archive,
-            &expected,
-            &|_| {},
-        )
-        .await
-        .unwrap();
-        let t0 = std::time::Instant::now();
-        let wanted = vec!["ffmpeg".to_string(), "ffprobe".to_string()];
-        let found = extract_tar_xz(&archive, &wanted, dir.path()).unwrap();
-        eprintln!("extracted in {:?}", t0.elapsed());
-        assert_eq!(found.len(), 2);
-        for p in found.values() {
-            let head = std::fs::read(p).unwrap();
-            assert_eq!(&head[..4], b"\x7fELF");
-        }
     }
 }

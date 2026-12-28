@@ -15,7 +15,7 @@ a fast multi-segment engine, deep browser integration, video grabbing, and a pre
 | Browser ↔ app | **Native messaging host** (`prism-native-host`, tiny Rust binary) → loopback HTTP to the app with a per-install bearer token | Native messaging is the only sanctioned channel from MV3; loopback keeps the host stateless and lets it auto-launch the app. |
 | Video | **yt-dlp + ffmpeg**, managed (downloaded, checksum-verified, auto-updated) by `prism-core::video` | yt-dlp is the best-maintained extractor set; we accelerate plain HTTP formats with our own segmented engine. |
 | Storage | **SQLite** (WAL, `synchronous=NORMAL`, checkpoints) | Crash-safe history, queues, settings and resumable segment state. |
-| Torrent | **librqbit** (Apache-2.0) behind `prism-core::torrent` | Pure Rust, embeddable, magnet + .torrent, works on Windows/Linux/macOS. |
+| Torrent | **librqbit** (Apache-2.0) behind `prism-core::torrent` | Pure Rust, embeddable, magnet + .torrent, works on Windows. |
 
 ## 2. Repository layout
 
@@ -32,7 +32,7 @@ extension/                 MV3 extension (Chromium + Firefox builds)
 design/                    moodboard + hi-fi mockups (design exploration)
 docs/                      behavior report, research notes, design system, benchmarks, build docs
 marketing/                 promo assets
-packaging/                 installer hooks, native-messaging manifests, desktop files, flatpak
+packaging/                 installer hooks, native-messaging manifests
 scripts/                   build / bench / release scripts
 ```
 
@@ -95,7 +95,7 @@ sequenceDiagram
 * **Server connection limits.** If a non-first connection is refused (`429`, `503`, `403` after a successful probe, connect refused/reset before any byte), the engine lowers that download's target connection count to the number currently active, records the limit in a shared per-host `HostLimits` table (so later downloads start below it) and retries the failed worker later with exponential backoff.
 * **Retries.** Transient errors (timeouts, resets, `5xx`, `429`, short reads) → exponential backoff with jitter (0.5 s · 2ⁿ, cap 30 s). A worker gives up after `max_retries` consecutive failures *without progress*; the download fails only when no worker can make progress. Fatal errors (`404`, `410`, `401` without credentials, disk full, validator mismatch) stop immediately with a typed error.
 * **Resume.** `ResumeState` holds URL, final URL, total size, ETag, Last-Modified and the segment list. On resume, the first request carries `If-Range` (ETag if strong, else Last-Modified); if the server answers `200` instead of `206`, or size/ETag changed, the engine reports `ValidatorMismatch` and the manager asks the user to restart. State is checkpointed by the manager: `snapshot → fsync data → persist snapshot`, so the persisted state never claims bytes that are not on disk (crash and power-loss safe).
-* **Disk I/O.** Data goes straight into `<final name>.prismpart` at its final offset (no temp-segment files, no slow merge/copy step); on completion it's fsynced and atomically renamed. Writes are positioned (`seek_write` on Windows, `write_all_at` on Unix) from a blocking pool in buffered chunks (default 1 MiB per worker). Windows: the file is marked **sparse** before `set_len` to avoid NTFS zero-fill stalls on out-of-order writes; Linux: `fallocate`. A free-space check runs before allocation.
+* **Disk I/O.** Data goes straight into `<final name>.prismpart` at its final offset (no temp-segment files, no slow merge/copy step); on completion it's fsynced and atomically renamed. Writes are positioned (`seek_write` on Windows, `write_all_at` on Unix) from a blocking pool in buffered chunks (default 1 MiB per worker). Windows: the file is marked **sparse** before `set_len` to avoid NTFS zero-fill stalls on out-of-order writes. A free-space check runs before allocation.
 * **Speed limiting.** Hierarchical token buckets: each worker acquires bytes from `[download, queue, global]` limiters (≤ 16 KiB per acquire). Limits are live-adjustable; `0` = unlimited.
 * **Redirects, cookies, auth, proxy.** Redirects followed (max 10) and the final URL is reused by workers (falling back to the original URL if a signed redirect target expires). Cookies, Referer, User-Agent and arbitrary headers forwarded from the browser. Basic auth (reqwest), Digest (`digest_auth`, challenge/response), NTLM (`ntlmclient`, per-connection handshake — works because each worker owns one connection). Proxy: none / system / HTTP(S) / SOCKS5(h), per download or global.
 * **Mirrors & URL refresh.** Workers are distributed round-robin across validated mirrors (same size/validators); a failing mirror is benched. `change_url()` swaps the address of a running/paused download after validating size (IDM's "Refresh download address").
@@ -145,7 +145,7 @@ Full Rust docs live in the crate (`cargo doc -p prism-engine`).
 | `grabber` | Site crawler (depth, same-domain, filters, login), project persistence. |
 | `clipboard` | Clipboard URL monitor. |
 | `antivirus` | Post-download scan (Defender `MpCmdRun`, `clamscan`, custom command). |
-| `platform` | OS abstractions: power actions, open/reveal, autostart, native-messaging registration (Windows registry / Linux+macOS manifest paths), free space. |
+| `platform` | OS abstractions: power actions, open/reveal, autostart, native-messaging registration (Windows registry), free space. |
 | `media` | Tools: convert, make smaller (fit a size limit) and ZIP jobs for finished files, one ffmpeg at a time; the work itself is `prism_video::media`. |
 | `batch` | URL pattern expansion (`file[001-100].zip`, `[a-z]`), text-file import. |
 
@@ -190,7 +190,7 @@ erDiagram
 
 ## 9. Platform abstraction
 
-All OS-specific code sits behind `prism-core::platform::{power, shell, autostart, native_messaging, fs}` with `#[cfg(windows)]`, `#[cfg(target_os = "linux")]`, `#[cfg(target_os = "macos")]` implementations, so the whole project builds on macOS (see `docs/BUILD_MACOS.md`).
+All OS-specific code sits behind `prism-core::platform::{power, shell, autostart, native_messaging, fs}` with `#[cfg(windows)]` implementations. Only Windows is built, tested and released; the original project's macOS implementations are still in the code (see `docs/BUILD_MACOS.md`), its Linux ones are not.
 
 ## 10. Security notes
 
