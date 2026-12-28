@@ -9,9 +9,6 @@ $ErrorActionPreference = "Stop"
 New-Item $Out -ItemType Directory -Force | Out-Null
 $data = Join-Path ([IO.Path]::GetTempPath()) "prism-usage"
 $env:PRISM_DATA_DIR = $data
-# Windows Server asks programs for less motion; most computers don't.
-$motion = "--force-prefers-no-reduced-motion"
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $motion
 $rows = [Collections.Generic.List[object]]::new()
 
 Start-Process $Setup -ArgumentList "/S" -Wait
@@ -22,8 +19,13 @@ $server = Start-Process node -ArgumentList (Join-Path $PSScriptRoot "usage-serve
 
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public static class Win { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
+public static class Win { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint a, IntPtr value, uint how); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
 "@
+
+# "Animation effects" in Windows' settings: Windows Server has them off, most computers on.
+function Set-Animations([bool]$On) {
+  if (-not [Win]::SystemParametersInfo(0x1043, 0, [IntPtr][int]$On, 3)) { throw "could not switch Windows' animations" }
+}
 
 function Get-Tree([int]$Root) {
   $all = Get-CimInstance Win32_Process
@@ -97,6 +99,7 @@ function Start-Downloads([string]$Rate) {
 function Stop-Downloads { Invoke-Cli pause --all | Out-Null; Start-Sleep 3 }
 
 try {
+  Set-Animations $true
   # Creates the database.
   Start-App; Stop-App
   Set-Settings
@@ -137,7 +140,7 @@ try {
   Stop-Downloads
   Stop-App
 
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--force-prefers-reduced-motion"
+  Set-Animations $false
   Set-Settings @{ motion = "reduced" }
   Start-App
   Measure-App "Window open, idle, Reduce motion"
@@ -145,7 +148,7 @@ try {
   Measure-App "Window open, downloads, Reduce motion"
   Stop-Downloads
   Stop-App
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $motion
+  Set-Animations $true
   Set-Settings @{ reduceTransparency = $true }
   Start-App
   Measure-App "Window open, idle, Reduce transparency"
