@@ -29,7 +29,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
-use crate::{CHROME_EXTENSION_ID, HOST_DESCRIPTION, HOST_NAME, paths};
+use crate::{HOST_DESCRIPTION, HOST_NAME, paths};
 
 /// Brave and Brave Origin channel directory names under `BraveSoftware/`.
 const BRAVE_CHANNELS: &[&str] = &[
@@ -904,7 +904,7 @@ pub fn status(browsers: &[Browser], host_path: &Path, loc: &Locations) -> Vec<Br
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ORIGINAL_CHROME_EXTENSION_ID;
+    use crate::{CHROME_EXTENSION_ID, ORIGINAL_CHROME_EXTENSION_ID};
 
     #[test]
     fn manifests() {
