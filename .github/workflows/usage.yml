@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON((inputs.run || '52342966321') && '["build"]' || '["release"]') }}
+        what: ${{ fromJSON(inputs.run && '["release", "build"]' || '["release"]') }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -36,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
-          RUN: ${{ matrix.what == 'build' && (inputs.run || '52342966321') || '' }}
+          RUN: ${{ matrix.what == 'build' && inputs.run || '' }}
         run: |
           if ($env:RUN) { gh run download $env:RUN --repo $env:GITHUB_REPOSITORY --name prism-windows-x64 --dir setup }
           else {
