@@ -223,6 +223,6 @@ mod tests {
     fn this_program_is_among_the_running_ones() {
         let me = std::env::current_exe().unwrap();
         let me = me.file_name().unwrap().to_string_lossy().into_owned();
-        assert_eq!(running_app(&[me.clone()], &running_programs()), Some(me));
+        assert_eq!(running_app(std::slice::from_ref(&me), &running_programs()), Some(me));
     }
 }
