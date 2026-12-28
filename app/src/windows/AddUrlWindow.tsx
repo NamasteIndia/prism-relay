@@ -49,7 +49,7 @@ export default function AddUrlWindow() {
   };
 
   return (
-    <WindowFrame kind="addurl" title={t("Add URL")} icon={<LogoMark size={18} glass="indigo" />} className="addurl">
+    <WindowFrame kind="addurl" title={t("Add URL")} icon={<LogoMark size={18} />} className="addurl">
       <div className="wbody">
         <div className="field">
           <span className="field__label">{t("Address")}</span>

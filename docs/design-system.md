@@ -359,12 +359,12 @@ music-note, playlist, thumbnail, picture-in-picture).
 
 | File | Use |
 |---|---|
-| `logo-mark.svg` | Universal mark (indigo glass prism, 5 segmented spectral rays) — works on light & dark |
-| `logo-mark-on-dark.svg` | White-glass mark for dark tiles / dark UI |
-| `logo-mark-mono.svg` | Single colour, `currentColor` |
-| `logo-wordmark-dark.svg` / `-light.svg` | Mark + "Prism" (Inter 640, outlined) for **dark** / **light** backgrounds |
-| `app-icon.svg` | 1024 master: obsidian rounded tile, ambient violet light, glass prism, rays bleeding off the edge |
-| `app-icon-small.svg` | Hand-tuned ≤ 32 px master (solid white prism + 3 rays) |
+| `logo-mark.svg` | Universal mark (download arrow with a three-colour prism head, grey stem) — works on light & dark |
+| `logo-mark-on-dark.svg` | Mark with a white stem for dark UI |
+| `logo-mark-mono.svg` | Single colour, `currentColor`; side facets at 60% |
+| `logo-wordmark-dark.svg` / `-light.svg` | Mark + "Prism Relay" (Inter 640, outlined) for **dark** / **light** backgrounds |
+| `app-icon.svg` | 1024 master: the mark with an ink stem on a white rounded tile with a soft shadow |
+| `app-icon-small.svg` | ≤ 32 px master (tile fills the square, edges on whole pixels); also the browser extension's icons |
 | `app-icon.ico` | Multi-size ICO: 16/24/32 from the small master, 48–256 from the full art |
 | `tauri-icons/` | Tauri set (`icon.ico` = hand-tuned ICO, `icon.icns`, PNGs, Windows Store logos) |
 | `tray/tray-{idle,downloading,paused,error}-{light,dark}.svg` | `light` = white glyph for **dark** taskbars, `dark` = ink glyph for light taskbars; state badge bottom-right with a 1 px knock-out |
