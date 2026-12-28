@@ -10,13 +10,13 @@ rm -rf /tmp/prism-smoke && mkdir -p "$PRISM_DATA_DIR" "$DL"
 cargo build -q --release -p prism-testserver
 ./target/release/prism-testserver --port 18766 >/tmp/prism-smoke/server.log 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null; pkill -x prism 2>/dev/null || true' EXIT
+trap 'kill $SERVER 2>/dev/null; pkill -x prism-relay 2>/dev/null || true' EXIT
 
 # Pre-seed settings: no capture dialog, downloads go to $DL.
 python3 - <<PY
 import json, sqlite3, subprocess, time, os
 # First start creates the database; then patch settings.
-p = subprocess.Popen(["prism", "--background"], env=dict(os.environ))
+p = subprocess.Popen(["prism-relay", "--background"], env=dict(os.environ))
 for _ in range(100):
     if os.path.exists("$PRISM_DATA_DIR/ipc.json"): break
     time.sleep(0.1)
@@ -31,7 +31,7 @@ rm -f "$PRISM_DATA_DIR/ipc.json"
 python3 - <<'PY'
 import hashlib, json, os, struct, subprocess, time, urllib.request
 url = "http://127.0.0.1:18766/file/linux-smoke.bin?size=50331648&seed=9&throttle=8M"
-host = subprocess.Popen(["prism-native-host", "chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+host = subprocess.Popen(["prism-native-host", "chrome-extension://chjpanhdhamhpmkpfoobpfpbcienngbc/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 def ask(msg):
     data = json.dumps(msg).encode()
     t = time.perf_counter()

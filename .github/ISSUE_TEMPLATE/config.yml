@@ -1,5 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
   - name: Questions & ideas
-    url: https://github.com/FortoGraphy/prism-download-manager/discussions
-    about: Ask and discuss in GitHub Discussions.
+    url: https://github.com/NamasteIndia/prism-relay#readme
+    about: The README and its FAQ answer most of them; otherwise open an issue.

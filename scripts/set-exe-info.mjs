@@ -13,12 +13,12 @@ const rcedit = createRequire(resolve(process.cwd(), "package.json"))("rcedit");
 const triple = process.env.TAURI_ENV_TARGET_TRIPLE;
 const root = resolve(process.cwd(), "..", "target");
 const candidates = [
-  triple && resolve(root, triple, "release", "prism.exe"),
-  resolve(root, "release", "prism.exe"),
+  triple && resolve(root, triple, "release", "prism-relay.exe"),
+  resolve(root, "release", "prism-relay.exe"),
 ].filter(Boolean);
 const exes = candidates.filter((p) => existsSync(p));
 if (exes.length === 0) {
-  console.warn(`set-exe-info: prism.exe not found (looked in ${candidates.join(", ")})`);
+  console.warn(`set-exe-info: prism-relay.exe not found (looked in ${candidates.join(", ")})`);
   process.exit(0);
 }
 for (const exe of exes) {

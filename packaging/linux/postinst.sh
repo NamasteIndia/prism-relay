@@ -4,7 +4,9 @@
 # covers Brave, Vivaldi, Opera and custom profiles.)
 set -e
 HOST=/usr/bin/prism-native-host
-CHROME_ID=mmcdeiglkbfbicdjboocmhehodogilfl
+CHROME_ID=chjpanhdhamhpmkpfoobpfpbcienngbc
+# The original Prism's extension in the Chrome Web Store: still answered, so the app can say so.
+ORIGINAL_CHROME_ID=mmcdeiglkbfbicdjboocmhehodogilfl
 # Must match prism-native-host (CHROME_EXTENSION_ID, FIREFOX_EXTENSION_ID); a test checks it.
 FIREFOX_ID=prism@prismdl.site
 
@@ -12,10 +14,10 @@ chromium_manifest() {
   cat <<JSON
 {
   "name": "dev.prism.host",
-  "description": "Prism Download Manager native messaging host",
+  "description": "Prism Relay native messaging host",
   "path": "$HOST",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://$CHROME_ID/"]
+  "allowed_origins": ["chrome-extension://$CHROME_ID/", "chrome-extension://$ORIGINAL_CHROME_ID/"]
 }
 JSON
 }
@@ -24,7 +26,7 @@ firefox_manifest() {
   cat <<JSON
 {
   "name": "dev.prism.host",
-  "description": "Prism Download Manager native messaging host",
+  "description": "Prism Relay native messaging host",
   "path": "$HOST",
   "type": "stdio",
   "allowed_extensions": ["$FIREFOX_ID"]

@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/teaser.gif" width="860" alt="Prism in motion: one beam splits into many connections">
+  <img src="docs/media/teaser.gif" width="860" alt="Prism Relay in motion: one beam splits into many connections">
 </p>
 
 ## 🌈 What Prism Relay adds
@@ -39,37 +39,37 @@ Prism Relay is everything Prism is, plus:
 |---|---|
 | ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow ([relay guide](relay/README.md)). |
 | 🧲 **Torrents through the relay (experimental)** | Peer connections and HTTP trackers can go through the same Worker. **For testing only: unstable, and likely against Cloudflare's terms** ([read this first](#disclaimer)). |
-| 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism replays it, Prism tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
+| 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
 | 🔄 **Updates from this edition** | The app updates itself from this repository's signed releases. |
 | ✨ **More glass, more motion** | A deeper liquid-glass layer and gentle animations, which step back when you turn off transparency or motion. |
 
 ---
 
-Prism splits every download into up to **32 parallel connections**, keeps them all busy until
+Prism Relay splits every download into up to **32 parallel connections**, keeps them all busy until
 the last byte, and survives crashes, sleep and pulled cables. Click a link in your browser and
-Prism takes over; hover a video and grab it as **MP4 in the quality you want — or just the MP3**.
+Prism Relay takes over; hover a video and grab it as **MP4 in the quality you want — or just the MP3**.
 All of it in a calm, liquid-glass interface with dark and light themes.
 
 Free, open source, no ads, no accounts, no telemetry.
 
-## ✨ Why Prism
+## ✨ Why Prism Relay
 
 | | |
 |---|---|
-| ⚡ **Up to 15× faster** | On servers that throttle each connection, Prism's multi-connection engine is up to 15× faster than a normal browser download ([benchmarks](#-benchmarks)). |
-| 🔁 **Never start over** | Pause, close the laptop, lose power — Prism resumes exactly where it stopped and checks that the file on the server hasn't changed. |
-| 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism in about a quarter of a second. |
+| ⚡ **Up to 15× faster** | On servers that throttle each connection, Prism Relay's multi-connection engine is up to 15× faster than a normal browser download ([benchmarks](#-benchmarks)). |
+| 🔁 **Never start over** | Pause, close the laptop, lose power — Prism Relay resumes exactly where it stopped and checks that the file on the server hasn't changed. |
+| 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
 | 🧲 **Every protocol** | HTTP(S), FTP/FTPS, HLS and DASH streams, BitTorrent and magnet links. |
-| 🦾 **For AI agents** | An MCP server and a command line: Claude, Cursor, VS Code and other agents (or your scripts) can download files, videos and magnet links with Prism, follow them and wait until they finish. Off until you turn it on ([guide](docs/guide/agents-and-command-line.md)). |
-| 🤖 **AI models** | Download models from [Hugging Face](https://huggingface.co) by name, link or search. Prism picks the files you need (one GGUF version, the weights in one format), downloads them over many connections and checks each against its SHA-256. Gated models, mirrors like hf-mirror.com and LM Studio's folder work too. |
+| 🦾 **For AI agents** | An MCP server and a command line: Claude, Cursor, VS Code and other agents (or your scripts) can download files, videos and magnet links with Prism Relay, follow them and wait until they finish. Off until you turn it on ([guide](docs/guide/agents-and-command-line.md)). |
+| 🤖 **AI models** | Download models from [Hugging Face](https://huggingface.co) by name, link or search. Prism Relay picks the files you need (one GGUF version, the weights in one format), downloads them over many connections and checks each against its SHA-256. Gated models, mirrors like hf-mirror.com and LM Studio's folder work too. |
 | 🗂 **Organised** | Categories, queues with schedules and speed limits, "shut down when done", site grabber, batch downloads, clipboard monitor. |
-| 🌍 **Your language** | English, Bengali (বাংলা), Czech, German, Greek, Spanish, French, Italian, Indonesian, Japanese, Brazilian Portuguese, Turkish, Vietnamese, Simplified Chinese, Arabic and Persian. Prism follows your system's language, or pick one in Settings. |
+| 🌍 **Your language** | English, Bengali (বাংলা), Czech, German, Greek, Spanish, French, Italian, Indonesian, Japanese, Brazilian Portuguese, Turkish, Vietnamese, Simplified Chinese, Arabic and Persian. Prism Relay follows your system's language, or pick one in Settings. |
 | 🎨 **Gorgeous** | Liquid-glass design, dark & light themes, six accent colours, a mini window — and fast with thousands of downloads. |
 
 <p align="center">
-  <img src="docs/screenshots/details-window.png" width="820" alt="Prism download details: 16 live connections, file map and speed graph">
+  <img src="docs/screenshots/details-window.png" width="820" alt="Prism Relay download details: 16 live connections, file map and speed graph">
 </p>
 
 ## ⬇ Download
@@ -78,13 +78,13 @@ Grab the file for your system from the **[latest release](https://github.com/Nam
 
 | System | File |
 |---|---|
-| **Windows** 10 / 11 | `Prism_<version>_x64-setup.exe` — recommended, no admin rights needed<br>`…_x64_en-US.msi` for all users · `…-windows-x64-portable.zip` for USB sticks |
-| **Ubuntu / Debian / Mint** | `Prism_<version>_amd64.deb` |
-| **Fedora / openSUSE** | `Prism-<version>-1.x86_64.rpm` |
-| **Any Linux** | `Prism_<version>_amd64.AppImage` |
+| **Windows** 10 / 11 | `Prism-Relay_<version>_x64-setup.exe` — recommended, no admin rights needed<br>`…_x64_en-US.msi` for all users · `…-windows-x64-portable.zip` for USB sticks |
+| **Ubuntu / Debian / Mint** | `Prism-Relay_<version>_amd64.deb` |
+| **Fedora / openSUSE** | `Prism-Relay-<version>-1.x86_64.rpm` |
+| **Any Linux** | `Prism-Relay_<version>_amd64.AppImage` |
 
-The files keep Prism's names, so an installed Prism updates in place and keeps your downloads and
-settings. macOS builds are paused for now ([how to build one yourself](docs/BUILD_MACOS.md)).
+An installed Prism (from before the app was called Prism Relay) updates in place and keeps your
+downloads and settings. macOS builds are paused for now ([how to build one yourself](docs/BUILD_MACOS.md)).
 
 > **First start:** the installers are not code-signed yet.
 > Windows: *More info → Run anyway*.
@@ -106,7 +106,7 @@ fixes. Firefox, troubleshooting and privacy details:
 | | |
 |---|---|
 | ![Download File dialog](docs/screenshots/download-file-dialog.png) | ![Video: MP4 or MP3](docs/screenshots/video-dialog.png) |
-| **Click a link** — Prism asks where to save it | **Grab a video** — MP4 + quality, or MP3 only |
+| **Click a link** — Prism Relay asks where to save it | **Grab a video** — MP4 + quality, or MP3 only |
 | ![Scheduler](docs/screenshots/scheduler.png) | ![Browser integration](docs/screenshots/settings-browser-integration.png) |
 | **Queues & scheduler** — download at night, then sleep | **Browser integration** — status and one-click repair |
 | ![Download complete](docs/screenshots/complete-dialog.png) | ![Mini window](docs/screenshots/mini-window.png) |
@@ -117,7 +117,7 @@ fixes. Firefox, troubleshooting and privacy details:
 Same files, same machine, every result verified by SHA-256
 ([method & full results](docs/benchmarks.md)):
 
-| Scenario | curl (1 connection) | aria2c | **Prism** |
+| Scenario | curl (1 connection) | aria2c | **Prism Relay** |
 |---|---|---|---|
 | 1 GiB from a server that throttles each connection | 4.0 MiB/s | 61.0 MiB/s | **60.9 MiB/s** |
 | 2 GiB, no network limit | 672 MiB/s | 324 MiB/s | **1029 MiB/s** |
@@ -134,11 +134,11 @@ Same files, same machine, every result verified by SHA-256
 * **Dynamic segmentation.** When a connection finishes its part, it takes over half of the
   largest part still remaining — so every connection stays busy until the very end and the
   slow tail gets split down instead of waiting on one slow socket.
-* **Server-aware.** Prism notices when a server refuses extra connections, settles on what it
+* **Server-aware.** Prism Relay notices when a server refuses extra connections, settles on what it
   allows and remembers it per host.
 * **Straight to disk.** Data is written directly into the final file (sparse on NTFS,
   pre-allocated on Linux) — no slow "assembling" step at the end.
-* **Crash-safe.** Progress is checkpointed only after data is flushed to disk; on resume Prism
+* **Crash-safe.** Progress is checkpointed only after data is flushed to disk; on resume Prism Relay
   validates size, ETag and Last-Modified with `If-Range`.
 * **Rust + Tauri.** A Rust engine (tokio, rustls), a React UI in a native Tauri 2 shell — small,
   fast and memory-friendly.
@@ -193,7 +193,7 @@ means neither works reliably.
 
 <details><summary><b>Which sites can it download video from?</b></summary>
 
-Every site supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp), which Prism installs and
+Every site supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp), which Prism Relay installs and
 keeps up to date for you (together with ffmpeg). Please download only content you have the
 right to download.
 </details>
@@ -203,7 +203,7 @@ right to download.
 Click the model button in the toolbar (or paste a model's name like `Qwen/Qwen3-8B`, or its link,
 into *Add URL*). Pick a version if the model has several, and click *Download*: the files go into
 the *Hugging Face* queue. For gated or private models, add an access token in Settings › AI models
-(Prism also uses the one `hf auth login` saved). The token is sent only to Hugging Face, never to
+(Prism Relay also uses the one `hf auth login` saved). The token is sent only to Hugging Face, never to
 the servers the files come from.
 </details>
 
@@ -229,7 +229,7 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   [Cloudflare's terms of service](https://www.cloudflare.com/terms/) and
   [acceptable use policy](https://www.cloudflare.com/service-specific-terms-application-services/),
   and Cloudflare may suspend or close the account that runs the Worker. It is off unless you turn
-  it on in both Prism and the Worker. Don't rely on it, and don't use it on an account you need.
+  it on in both Prism Relay and the Worker. Don't rely on it, and don't use it on an account you need.
 - **The download relay** runs in your own Cloudflare account, under Cloudflare's terms and your
   plan's limits. Heavy use may be throttled or stopped. Whether a site allows downloads through a
   relay is up to that site.

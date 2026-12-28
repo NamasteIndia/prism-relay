@@ -134,6 +134,9 @@ jobs:
           rm -f "$DMG"
           hdiutil create -volname "Prism" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           hdiutil imageinfo "$DMG" | head -5
+      - name: Name the installers Prism-Relay
+        shell: bash
+        run: bash scripts/name-installers.sh target/${{ matrix.target }}/release/bundle
       - name: Portable zip (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

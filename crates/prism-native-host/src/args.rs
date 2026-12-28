@@ -52,7 +52,7 @@ pub const COMMANDS: &[&str] = &[
 ];
 
 pub const USAGE: &str = "\
-prism-native-host — Prism browser integration bridge
+prism-native-host — Prism Relay browser integration bridge
 
 USAGE (normally started by the browser through native messaging):
   prism-native-host register   [--browsers all|chrome,edge,...] [--extension-id-chrome <id>]...
@@ -64,7 +64,7 @@ USAGE (normally started by the browser through native messaging):
 Browsers: chrome, chromium, edge, brave, vivaldi, opera, chrome-for-testing, firefox, zen, waterfox, all.
 `status` prints a JSON array of per-browser registration states.
 
-Prism from the command line and for AI agents: `prism-native-host add <url>`, `list`, `mcp`, ...
+Prism Relay from the command line and for AI agents: `prism-native-host add <url>`, `list`, `mcp`, ...
 (`prism-native-host help commands` lists them).";
 
 fn is_subcommand(s: &str) -> bool {

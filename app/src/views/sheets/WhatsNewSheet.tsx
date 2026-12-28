@@ -126,7 +126,7 @@ export function WhatsNewSheet() {
           <div>
             <b>{t("Catch downloads straight from your browser.")}</b>
             <div className="t-small text-secondary">
-              {t("Add the Prism extension — it takes about a minute.")}
+              {t("Add the Prism Relay extension — it takes about a minute.")}
             </div>
           </div>
         </div>

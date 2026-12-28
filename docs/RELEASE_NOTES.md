@@ -10,6 +10,19 @@ and video downloads.
   the folder that comes with the app, and says so when the store's extension is still connected. That
   one belongs to the original Prism and doesn't have this edition's fixes. Firefox still uses Firefox
   Add-ons, because it removes an add-on loaded from a folder when it restarts.
+- **The name is Prism Relay everywhere.** The browser extension that comes with the app, its menus
+  ("Download with Prism Relay"), the installers and their windows, the Linux menu entry and the last
+  texts that still said "Prism" now use it. An installed copy updates in place and keeps its settings,
+  downloads and browser connection; its folders keep the old name.
+- **Its own program and app ID.** The program is now `prism-relay.exe` (it was `prism.exe`; on Linux
+  `prism-relay`), with an app ID of its own instead of the original Prism's. An update moves the
+  shortcuts, taskbar pins, start at login and window positions over. Shortcuts, scripts or firewall
+  rules you made yourself for `prism.exe` need the new name.
+- **Chrome, Edge, Brave, Opera, Vivaldi: load the extension again, once.** It now has an ID of its own
+  instead of the original Prism's. After updating the app, open the browser's extensions page, click
+  **Remove** under Prism, then **Load unpacked** with the folder shown in Settings › Browser
+  integration. Without this, the browser may stop handing downloads to Prism Relay.
+- **The files to download are now called `Prism-Relay_…`** instead of `Prism_…`.
 
 ## What's new in 1.3.17
 

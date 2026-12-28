@@ -1,4 +1,4 @@
-# Building Prism (Windows & Linux)
+# Building Prism Relay (Windows & Linux)
 
 macOS has its own guide: [`docs/BUILD_MACOS.md`](docs/BUILD_MACOS.md).
 
@@ -10,7 +10,7 @@ macOS has its own guide: [`docs/BUILD_MACOS.md`](docs/BUILD_MACOS.md).
 | Node.js | 24 LTS (npm 11) | builds the UI and the extension |
 | Windows | Visual Studio 2022 Build Tools with "Desktop development with C++", Windows 10/11 SDK | WebView2 runtime is preinstalled on Windows 10/11 |
 | Linux (Debian/Ubuntu 22.04+) | `sudo apt install build-essential curl wget file libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf rpm` | `rpm` only needed to build .rpm |
-| Optional | `ffmpeg` on PATH | otherwise Prism downloads a verified build on first video download |
+| Optional | `ffmpeg` on PATH | otherwise Prism Relay downloads a verified build on first video download |
 
 ## One-time setup
 
@@ -53,13 +53,13 @@ Outputs (in `target/release/bundle/`):
 
 | Platform | Artifacts |
 |---|---|
-| Windows | `nsis/Prism_<ver>_x64-setup.exe`, `msi/Prism_<ver>_x64_en-US.msi` |
-| Linux | `deb/Prism_<ver>_amd64.deb`, `rpm/Prism-<ver>-1.x86_64.rpm`, `appimage/Prism_<ver>_amd64.AppImage` |
+| Windows | `nsis/Prism-Relay_<ver>_x64-setup.exe`, `msi/Prism-Relay_<ver>_x64_en-US.msi` |
+| Linux | `deb/Prism-Relay_<ver>_amd64.deb`, `rpm/Prism-Relay-<ver>-1.x86_64.rpm`, `appimage/Prism-Relay_<ver>_amd64.AppImage` |
 
 Windows portable zip (after `tauri:build`):
 
 ```powershell
-./scripts/make-portable.ps1          # -> packaging/out/Prism-<ver>-windows-x64-portable.zip
+./scripts/make-portable.ps1          # -> packaging/out/Prism-Relay-<ver>-windows-x64-portable.zip
 ```
 
 Building only some bundles: `npx tauri build --bundles nsis` (or `msi`, `deb`, `rpm`, `appimage`).
@@ -84,7 +84,7 @@ npm run build --prefix extension && (cd app && npm run tauri:build)
   entries and an uninstaller, associate `.torrent` files, register the `magnet:` handler,
   and run `prism-native-host register` so Chrome, Edge, Brave, Opera, Vivaldi, Chromium
   and Firefox can reach the app. Uninstalling removes the registrations.
-* **deb / rpm (Linux):** install `/usr/bin/prism` + `/usr/bin/prism-native-host`, a
+* **deb / rpm (Linux):** install `/usr/bin/prism-relay` + `/usr/bin/prism-native-host`, a
   `.desktop` entry, and system-wide native messaging manifests for Chrome, Chromium, Edge
   and Firefox (`packaging/linux/postinst.sh`). Brave, Vivaldi and Opera get per-user
   manifests written by the app on every start.

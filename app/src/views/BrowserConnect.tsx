@@ -107,7 +107,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
   useEffect(() => {
     if (needsFolder) void api.extensionFolder(firefox).then(setFolder, () => setFolder(null));
   }, [firefox, needsFolder]);
-  // The browser won't load the folder's extension next to the store's: both have the same ID.
+  // The store's extension is still connected: with both, a file can be taken over twice.
   const replace = !firefox && isStoreCopy(status);
 
   const name = SHORT[current] ?? current;
@@ -219,7 +219,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
                 <div className="bstep__txt">
                   <div className="bstep__t">{t("Remove the Prism from the Chrome Web Store")}</div>
                   <div className="bstep__d">
-                    {tr("The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.", {
+                    {tr("With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.", {
                       address: <code className="selectable">{PAGE[current]}</code>,
                       button: <b>Remove</b>,
                       browser: name,
@@ -255,7 +255,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
             <li className="bstep bstep--wide">
               <span className="bstep__n">3</span>
               <div className="bstep__txt">
-                <div className="bstep__t">{t("Click “{button}” and choose the Prism folder", { button: "Load unpacked" })}</div>
+                <div className="bstep__t">{t("Click “{button}” and choose the Prism Relay folder", { button: "Load unpacked" })}</div>
                 <div className="bstep__d">{pasteHint}</div>
               </div>
               <FakeButton label="Load unpacked" />
@@ -274,8 +274,8 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
             <li className="bstep">
               <span className="bstep__n">4</span>
               <div className="bstep__txt">
-                <div className="bstep__t">{t("Pin Prism next to the address bar")}</div>
-                <div className="bstep__d">{t("Click the puzzle icon, then the pin next to Prism. The check below turns green as soon as it's connected.")}</div>
+                <div className="bstep__t">{t("Pin Prism Relay next to the address bar")}</div>
+                <div className="bstep__d">{t("Click the puzzle icon, then the pin next to Prism Relay. The check below turns green as soon as it's connected.")}</div>
               </div>
               <FakeButton label={t("Pin")} icon="pin" />
             </li>
@@ -298,7 +298,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
             </span>
             <div>
               <b>{t("Connected!")}</b> {t("Downloads and videos from your browser now open in Prism Relay.")}
-              <div className="bstatus__sub">{t("Tip: pin the Prism icon next to the address bar (puzzle icon → pin).")}</div>
+              <div className="bstatus__sub">{t("Tip: pin the Prism Relay icon next to the address bar (puzzle icon → pin).")}</div>
             </div>
           </motion.div>
         ) : (
@@ -353,7 +353,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
                 <li className="bstep bstep--wide">
                   <span className="bstep__n">3</span>
                   <div className="bstep__txt">
-                    <div className="bstep__t">{t("Pick manifest.json in the Prism folder")}</div>
+                    <div className="bstep__t">{t("Pick manifest.json in the Prism Relay folder")}</div>
                     <div className="bstep__d">{pasteHint}</div>
                   </div>
                   <div className="howto__path bstep__full">
@@ -462,17 +462,17 @@ export function ConnectBanner({ onOpen }: { onOpen: () => void }) {
               {outdated ? (
                 <span className="cbanner__txt">
                   {tr("{older} ({version}, Prism Relay is {appVersion}).", {
-                    older: <b>{t("Your browser still runs an older Prism extension")}</b>,
+                    older: <b>{t("Your browser still runs an older Prism Relay extension")}</b>,
                     version: status?.extensionVersion,
                     appVersion: status?.appVersion,
                   })}{" "}
                   {OS === "mac"
-                    ? t("Reload it: on {page} click ↻ next to Prism, or restart the browser.", { page: "chrome://extensions" })
-                    : t("Reload it: on {page} or {page2} click ↻ next to Prism, or restart the browser.", { page: "chrome://extensions", page2: "edge://extensions" })}
+                    ? t("Reload it: on {page} click ↻ next to Prism Relay, or restart the browser.", { page: "chrome://extensions" })
+                    : t("Reload it: on {page} or {page2} click ↻ next to Prism Relay, or restart the browser.", { page: "chrome://extensions", page2: "edge://extensions" })}
                 </span>
               ) : (
                 <span className="cbanner__txt">
-                  <b>{t("Catch downloads straight from your browser.")}</b> {t("Add the Prism extension — it takes about a minute.")}
+                  <b>{t("Catch downloads straight from your browser.")}</b> {t("Add the Prism Relay extension — it takes about a minute.")}
                 </span>
               )}
               <button type="button" className="btn btn--primary btn--sm" onClick={onOpen}>

@@ -189,14 +189,14 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 /**
- * A sound to play: Prism's (the built-in ones, or just "Prism's sound"), the user's own file
+ * A sound to play: Prism's (the built-in ones, or just "Prism Relay's sound"), the user's own file
  * (shown by its name), or "Choose a file…" (#67). Picking one plays it; `onPick` gets the new
  * value and, for a newly chosen file, its path.
  */
 function SoundSelect({ label, kind, file, value, builtIn, onPick }: { label: string; kind: string; file: string; value: string; builtIn?: { value: string; label: string }[]; onPick: (v: string, file?: string) => void }) {
   const fileName = file.split(/[\\/]/).pop();
   const options = [
-    ...(builtIn ?? [{ value: "default", label: t("Prism's sound") }]),
+    ...(builtIn ?? [{ value: "default", label: t("Prism Relay's sound") }]),
     ...(file ? [{ value: "custom", label: fileName ?? file }] : []),
     { value: "choose", label: t("Choose a file…") },
   ];
@@ -697,7 +697,7 @@ function SecondaryDownloadSetting({ preference }: { preference?: Settings["downl
 // ---- sections with more logic -------------------------------------------------------
 
 const ACCENTS = [
-  ["prism", "Prism", "#6461f2", "#5653ea"],
+  ["prism", "Prism Relay", "#6461f2", "#5653ea"],
   ["cyan", tk("Cyan"), "#36c5e6", "#0b7fa0"],
   ["emerald", tk("Emerald"), "#2fc489", "#087f53"],
   ["amber", tk("Amber"), "#f2b54a", "#a86200"],
@@ -1162,7 +1162,7 @@ function BrowserIntegration() {
   };
   return (
     <>
-      <p className="lead">{t("The Prism extension hands downloads and videos to this app through a native messaging host.")}</p>
+      <p className="lead">{t("The Prism Relay extension hands downloads and videos to this app through a native messaging host.")}</p>
       <div className={`banner ${fine ? "banner--ok" : "banner--warn"}`}>
         <Icon name={fine ? "status-completed" : "warning"} size={18} />
         <div>
@@ -1175,7 +1175,7 @@ function BrowserIntegration() {
           </b>
           <div className="t-small">
             {status?.extensionOutdated
-              ? t("Browsers don't reload an unpacked extension's files by themselves. Click ↻ Reload next to Prism on the extensions page, or restart the browser; if it stays old, remove it and load it again from the folder below.")
+              ? t("Browsers don't reload an unpacked extension's files by themselves. Click ↻ Reload next to Prism Relay on the extensions page, or restart the browser; if it stays old, remove it and load it again from the folder below.")
               : storeCopy
                 ? t("This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).")
                 : status?.lastSeen

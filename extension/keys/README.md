@@ -1,17 +1,17 @@
-# Development signing key
+# The Chromium extension's ID
 
-`prism-dev.pem` is an RSA-2048 private key generated once with Node's `crypto` **only to give
-the unpacked/dev Chromium extension a stable ID**. Its public half (`public-key.txt`, base64
-SPKI DER) is embedded as `"key"` in the Chromium manifest by `build.mjs`.
+`public-key.txt` (base64 SPKI DER, RSA-2048) is embedded as `"key"` in the Chromium manifest by
+`build.mjs`, **only to give the extension a stable ID** wherever its folder is.
 
-Resulting extension ID: **`mmcdeiglkbfbicdjboocmhehodogilfl`**
+Resulting extension ID: **`chjpanhdhamhpmkpfoobpfpbcienngbc`**
 (= first 32 hex chars of SHA-256(public key DER), mapped `0-9a-f` → `a-p`).
 
-The native host allows exactly this origin by default
-(`prism_native_host::CHROME_EXTENSION_ID`). It is not a secret and is not used for store
-publishing (a Web Store / Edge Add-ons listing gets its own ID; pass it to
-`prism-native-host register --extension-id-chrome <id>`). The private key is only needed if
-you ever want to pack a `.crx` with the same ID.
+The native host allows this origin by default (`prism_native_host::CHROME_EXTENSION_ID`). It also
+answers the ID used up to 1.3.17, which is the original Prism's in the Chrome Web Store
+(`ORIGINAL_CHROME_EXTENSION_ID`), so that the app can say that extension needs replacing.
+
+The private half was not kept: nothing is signed with it, and a Web Store or Edge Add-ons listing
+gets its own ID (pass it to `prism-native-host register --extension-id-chrome <id>`).
 
 Recompute the ID:
 

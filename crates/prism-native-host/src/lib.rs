@@ -35,11 +35,16 @@ pub mod mcp;
 pub const HOST_NAME: &str = "dev.prism.host";
 
 /// Human readable description written into the host manifest.
-pub const HOST_DESCRIPTION: &str = "Prism download manager browser integration";
+pub const HOST_DESCRIPTION: &str = "Prism Relay browser integration";
 
-/// Stable ID of the unpacked/dev Chromium extension. It is derived from the
+/// Stable ID of the Chromium extension that comes with the app. It is derived from the
 /// public key embedded in `extension/manifest` (`key`), see `extension/README.md`.
-pub const CHROME_EXTENSION_ID: &str = "mmcdeiglkbfbicdjboocmhehodogilfl";
+pub const CHROME_EXTENSION_ID: &str = "chjpanhdhamhpmkpfoobpfpbcienngbc";
+
+/// ID of the original Prism's extension in the Chrome Web Store, and of the one that came with
+/// this app up to 1.3.17. Still served, so that the app hears from it and can say that it needs
+/// replacing, instead of downloads silently staying in the browser.
+pub const ORIGINAL_CHROME_EXTENSION_ID: &str = "mmcdeiglkbfbicdjboocmhehodogilfl";
 
 /// Gecko ID of the Firefox build (`browser_specific_settings.gecko.id`), the one listed on
 /// Firefox Add-ons. The ID used before 1.1.6 is no longer allowed (GHSA-v59w-jfj8-7pf6): it
@@ -49,6 +54,14 @@ pub const FIREFOX_EXTENSION_ID: &str = "prism@prismdl.site";
 /// Environment variable with more extension IDs the host serves, comma separated (for an
 /// extension built with an ID of its own and registered with `--extension-id-*`).
 pub const EXTRA_CALLERS_ENV: &str = "PRISM_EXTENSION_IDS";
+
+/// Every Chromium extension ID the host manifest allows.
+pub fn chrome_extension_ids() -> Vec<String> {
+    vec![
+        CHROME_EXTENSION_ID.to_string(),
+        ORIGINAL_CHROME_EXTENSION_ID.to_string(),
+    ]
+}
 
 /// Every Firefox extension ID the host manifest allows.
 pub fn firefox_extension_ids() -> Vec<String> {
@@ -72,6 +85,7 @@ pub fn caller_allowed(caller: Option<&str>, extra: &[String]) -> bool {
     // checked here; its manifest only allows Prism's ID.
     caller.starts_with("moz-extension://")
         || id == CHROME_EXTENSION_ID
+        || id == ORIGINAL_CHROME_EXTENSION_ID
         || id == FIREFOX_EXTENSION_ID
         || extra.iter().any(|e| e.trim() == id && !e.trim().is_empty())
 }
@@ -88,10 +102,10 @@ pub const HOST_BINARY_NAME: &str = "prism-native-host";
 
 /// File name of the app executable the host launches (it lives next to the host).
 #[cfg(windows)]
-pub const APP_BINARY_NAME: &str = "prism.exe";
+pub const APP_BINARY_NAME: &str = "prism-relay.exe";
 /// File name of the app executable the host launches (it lives next to the host).
 #[cfg(not(windows))]
-pub const APP_BINARY_NAME: &str = "prism";
+pub const APP_BINARY_NAME: &str = "prism-relay";
 
 #[cfg(test)]
 mod tests {
@@ -100,10 +114,15 @@ mod tests {
     #[test]
     fn the_host_serves_only_prisms_extension() {
         let none: &[String] = &[];
-        assert!(caller_allowed(
-            Some("chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/"),
-            none
-        ));
+        for id in [
+            "chjpanhdhamhpmkpfoobpfpbcienngbc",
+            "mmcdeiglkbfbicdjboocmhehodogilfl",
+        ] {
+            assert!(caller_allowed(
+                Some(&format!("chrome-extension://{id}/")),
+                none
+            ));
+        }
         assert!(caller_allowed(Some("prism@prismdl.site"), none));
         // GHSA-v59w-jfj8-7pf6: the old Firefox ID belongs to someone else on Firefox Add-ons.
         assert!(!caller_allowed(Some("prism@prism.dev"), none));

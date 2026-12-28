@@ -4,11 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Prism Download Manager"
-default-run = "prism"
+description = "Prism Relay download manager"
+default-run = "prism-relay"
 
 [[bin]]
-name = "prism"
+name = "prism-relay"
 path = "src/main.rs"
 
 [build-dependencies]

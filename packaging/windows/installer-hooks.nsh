@@ -32,10 +32,12 @@ ShowInstDetails show
   ${EndIf}
 !macroend
 
-; Prism Relay: the shortcuts carry the edition's name. Windows shows a shortcut's name as the
-; app's name on notifications, in Start and in search, while productName stays "Prism" so that
-; installed copies keep updating in place. Tauri creates "Prism.lnk" (on a fresh install) or
-; leaves the existing one (on an update), so this renames it each time, keeping its app ID.
+; Up to 1.3.17 the program was prism.exe and the app ID dev.prism.manager. An update has to take
+; along what still points there: shortcuts, the Start menu's app ID (Windows shows no notifications
+; for an ID without a shortcut) and taskbar pins.
+;
+; Before the files are copied: older shortcuts are still called "Prism.lnk"; installer.nsi looks for
+; "Prism Relay.lnk". Windows shows a shortcut's name as the app's name on notifications and in Start.
 !macro PRISM_RENAME_SHORTCUT DIR
   ${If} ${FileExists} "${DIR}\Prism.lnk"
     !insertmacro IsShortcutTarget "${DIR}\Prism.lnk" "$INSTDIR\prism.exe"
@@ -47,13 +49,18 @@ ShowInstDetails show
   ${EndIf}
 !macroend
 
-!macro PRISM_DELETE_SHORTCUT DIR
-  ${If} ${FileExists} "${DIR}\Prism Relay.lnk"
-    !insertmacro IsShortcutTarget "${DIR}\Prism Relay.lnk" "$INSTDIR\prism.exe"
+; After the files are copied: point it at prism-relay.exe and give it the app ID.
+!macro PRISM_UPDATE_SHORTCUT LNK
+  ${If} ${FileExists} "${LNK}"
+    !insertmacro IsShortcutTarget "${LNK}" "$INSTDIR\prism.exe"
     Pop $0
     ${If} $0 = 1
-      !insertmacro UnpinShortcut "${DIR}\Prism Relay.lnk"
-      Delete "${DIR}\Prism Relay.lnk"
+      !insertmacro SetShortcutTarget "${LNK}" "$INSTDIR\prism-relay.exe"
+    ${EndIf}
+    !insertmacro IsShortcutTarget "${LNK}" "$INSTDIR\prism-relay.exe"
+    Pop $0
+    ${If} $0 = 1
+      !insertmacro SetLnkAppUserModelId "${LNK}"
     ${EndIf}
   ${EndIf}
 !macroend
@@ -61,47 +68,52 @@ ShowInstDetails show
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro PRISM_STOP_HOST
   !insertmacro PRISM_FREE_HOST_FILE
+  ; installer.nsi closes a running prism-relay.exe; an older version runs as prism.exe.
+  ${If} ${FileExists} "$INSTDIR\prism.exe"
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\prism.exe" "Prism Relay"
+  ${EndIf}
+  !insertmacro PRISM_RENAME_SHORTCUT "$SMPROGRAMS"
+  !insertmacro PRISM_RENAME_SHORTCUT "$DESKTOP"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  DetailPrint "Naming the shortcuts Prism Relay..."
-  !insertmacro PRISM_RENAME_SHORTCUT "$SMPROGRAMS"
-  !insertmacro PRISM_RENAME_SHORTCUT "$DESKTOP"
-  ; Apps & features lists it as Prism Relay (the key keeps its name, so updates still find it).
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "Prism Relay"
+  DetailPrint "Updating the shortcuts..."
+  Delete "$INSTDIR\prism.exe"
+  !insertmacro PRISM_UPDATE_SHORTCUT "$SMPROGRAMS\Prism Relay.lnk"
+  !insertmacro PRISM_UPDATE_SHORTCUT "$DESKTOP\Prism Relay.lnk"
+  !insertmacro PRISM_UPDATE_SHORTCUT "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Prism.lnk"
+  !insertmacro PRISM_UPDATE_SHORTCUT "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Prism Relay.lnk"
   DetailPrint "Registering browser integration..."
   nsExec::ExecToLog '"$INSTDIR\prism-native-host.exe" register'
   WriteRegStr HKCU "Software\Classes\magnet" "" "URL:Magnet link"
   WriteRegStr HKCU "Software\Classes\magnet" "URL Protocol" ""
-  WriteRegStr HKCU "Software\Classes\magnet\DefaultIcon" "" "$INSTDIR\prism.exe,0"
-  WriteRegStr HKCU "Software\Classes\magnet\shell\open\command" "" '"$INSTDIR\prism.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\magnet\DefaultIcon" "" "$INSTDIR\prism-relay.exe,0"
+  WriteRegStr HKCU "Software\Classes\magnet\shell\open\command" "" '"$INSTDIR\prism-relay.exe" "%1"'
   ; Windows offers only registered applications in "Select an app to open this 'magnet' link"
   ; and in Default apps, once another program has claimed magnet links (#197): Prism's own
   ; ProgID, its capabilities, and its entry in RegisteredApplications.
   WriteRegStr HKCU "Software\Classes\Prism.Magnet" "" "Magnet link"
   WriteRegStr HKCU "Software\Classes\Prism.Magnet" "URL Protocol" ""
-  WriteRegStr HKCU "Software\Classes\Prism.Magnet\DefaultIcon" "" "$INSTDIR\prism.exe,0"
-  WriteRegStr HKCU "Software\Classes\Prism.Magnet\shell\open\command" "" '"$INSTDIR\prism.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\Prism.Magnet\DefaultIcon" "" "$INSTDIR\prism-relay.exe,0"
+  WriteRegStr HKCU "Software\Classes\Prism.Magnet\shell\open\command" "" '"$INSTDIR\prism-relay.exe" "%1"'
   WriteRegStr HKCU "Software\Prism\Capabilities" "ApplicationName" "Prism Relay"
   WriteRegStr HKCU "Software\Prism\Capabilities" "ApplicationDescription" "Download manager for files, videos and torrents"
-  WriteRegStr HKCU "Software\Prism\Capabilities" "ApplicationIcon" "$INSTDIR\prism.exe,0"
+  WriteRegStr HKCU "Software\Prism\Capabilities" "ApplicationIcon" "$INSTDIR\prism-relay.exe,0"
   WriteRegStr HKCU "Software\Prism\Capabilities\URLAssociations" "magnet" "Prism.Magnet"
   WriteRegStr HKCU "Software\RegisteredApplications" "Prism" "Software\Prism\Capabilities"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro PRISM_DELETE_SHORTCUT "$SMPROGRAMS"
-  !insertmacro PRISM_DELETE_SHORTCUT "$DESKTOP"
   DetailPrint "Removing browser integration..."
   nsExec::ExecToLog '"$INSTDIR\prism-native-host.exe" unregister'
   !insertmacro PRISM_STOP_HOST
   ; Only remove the magnet handler if it still points at this installation.
   ReadRegStr $0 HKCU "Software\Classes\magnet\shell\open\command" ""
-  StrCmp $0 '"$INSTDIR\prism.exe" "%1"' 0 +2
+  StrCmp $0 '"$INSTDIR\prism-relay.exe" "%1"' 0 +2
     DeleteRegKey HKCU "Software\Classes\magnet"
   ; Prism's registration as a magnet handler (#197), when it belongs to this installation.
   ReadRegStr $0 HKCU "Software\Classes\Prism.Magnet\shell\open\command" ""
-  StrCmp $0 '"$INSTDIR\prism.exe" "%1"' 0 +4
+  StrCmp $0 '"$INSTDIR\prism-relay.exe" "%1"' 0 +4
     DeleteRegKey HKCU "Software\Classes\Prism.Magnet"
     DeleteRegKey HKCU "Software\Prism\Capabilities"
     DeleteRegValue HKCU "Software\RegisteredApplications" "Prism"

@@ -132,7 +132,7 @@ fn ipc_json_challenge(port: u16) -> String {
 
 fn spawn_host(data_dir: &Path, app_path: &Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_prism-native-host"))
-        .arg("chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/")
+        .arg("chrome-extension://chjpanhdhamhpmkpfoobpfpbcienngbc/")
         .arg("--parent-window=0")
         .env("PRISM_DATA_DIR", data_dir)
         .env("PRISM_APP_PATH", app_path)
@@ -369,7 +369,7 @@ fn only_prisms_extension_is_served() {
     ));
     assert!(answers_for(
         &[
-            "chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/",
+            "chrome-extension://chjpanhdhamhpmkpfoobpfpbcienngbc/",
             "--parent-window=0"
         ],
         None

@@ -79,7 +79,7 @@ function Browser() {
     <>
       <h2>{t("Connect your browser")}</h2>
       <p className="text-secondary">
-        {t("Add the Prism extension to your browser once — then clicking a download link, or the “{button}” button on a page, sends it straight to Prism Relay. It takes about a minute.", {
+        {t("Add the Prism Relay extension to your browser once — then clicking a download link, or the “{button}” button on a page, sends it straight to Prism Relay. It takes about a minute.", {
           button: "Download video",
         })}
       </p>
