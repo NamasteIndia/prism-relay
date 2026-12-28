@@ -144,7 +144,7 @@
   "Copy & open {browser}": "কপি করে {browser} খুলুন",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "এই ধাপগুলো Prism Relay যে ফোল্ডারটি হালনাগাদ রাখে সেটি লোড করে। Prism Relay আপডেট হওয়ার পর এক্সটেনশন পেজে Prism Relay-এর পাশে ↻ ক্লিক করুন।",
   "Remove the Prism from the Chrome Web Store": "Chrome Web Store-এর Prism সরান",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "ব্রাউজার দুটি একসঙ্গে চালাতে পারে না। {address}-এ Prism-এর নিচে {button} ক্লিক করুন। বোতামটি ঠিকানা কপি করে এবং {browser} খোলে।",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "দুটিই ইনস্টল থাকলে একটি ফাইল দুবার ডাউনলোড হতে পারে। {address}-এ Prism-এর নিচে {button} ক্লিক করুন। বোতামটি ঠিকানা কপি করে এবং {browser} খোলে।",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "এটি Chrome Web Store-এর মূল Prism-এর এক্সটেনশন, এতে Prism Relay-এর সংশোধনগুলো নেই। এটির বদলে Prism Relay-এর সঙ্গে আসা এক্সটেনশনটি ব্যবহার করুন (ধাপগুলো নিচে)।",
   "Click “{button}”": "“{button}”-এ ক্লিক করুন",
   "It's in the “{section}” section of that page.": "এটি ওই পৃষ্ঠার “{section}” অংশে আছে।",

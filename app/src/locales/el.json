@@ -144,7 +144,7 @@
   "Copy & open {browser}": "Αντιγραφή και άνοιγμα του {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Με αυτά τα βήματα φορτώνετε τον φάκελο που το Prism Relay διατηρεί ενημερωμένο. Μετά από ενημέρωση του Prism Relay, κάντε κλικ στο ↻ δίπλα στο Prism Relay στη σελίδα επεκτάσεων.",
   "Remove the Prism from the Chrome Web Store": "Αφαιρέστε το Prism του Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Το πρόγραμμα περιήγησης δεν μπορεί να χρησιμοποιεί και τα δύο. Στη σελίδα {address} κάντε κλικ στο {button} κάτω από το Prism. Το κουμπί αντιγράφει τη διεύθυνση και ανοίγει το {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Αν είναι εγκατεστημένα και τα δύο, ένα αρχείο μπορεί να ληφθεί δύο φορές. Στη σελίδα {address} κάντε κλικ στο {button} κάτω από το Prism. Το κουμπί αντιγράφει τη διεύθυνση και ανοίγει το {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Αυτή είναι η επέκταση του αρχικού Prism από το Chrome Web Store, χωρίς τις διορθώσεις του Prism Relay. Αντικαταστήστε την με αυτήν που συνοδεύει το Prism Relay (βήματα παρακάτω).",
   "Click “{button}”": "Πατήστε «{button}»",
   "It's in the “{section}” section of that page.": "Θα το βρείτε στην ενότητα «{section}» της σελίδας.",

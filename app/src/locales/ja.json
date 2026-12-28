@@ -139,7 +139,7 @@
   "Copy & open {browser}": "コピーして {browser} を開く",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "次の手順で、Prism Relay が最新に保っているフォルダーを読み込みます。Prism Relay の更新後は、拡張機能ページで Prism Relay の横の ↻ をクリックしてください。",
   "Remove the Prism from the Chrome Web Store": "Chrome ウェブストア版の Prism を削除",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "ブラウザーで両方を同時に使うことはできません。{address} で Prism の下にある「{button}」をクリックします。ボタンを押すとアドレスがコピーされ、{browser}が開きます。",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "両方が入っていると、ファイルが二重にダウンロードされることがあります。{address} で Prism の下にある「{button}」をクリックします。ボタンを押すとアドレスがコピーされ、{browser}が開きます。",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "これは Chrome ウェブストアにある元の Prism の拡張機能で、Prism Relay の修正が含まれていません。下の手順で Prism Relay に付属の拡張機能に置き換えてください。",
   "Click “{button}”": "「{button}」をクリック",
   "It's in the “{section}” section of that page.": "そのページの「{section}」にあります。",

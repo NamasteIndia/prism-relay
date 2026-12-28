@@ -31,7 +31,7 @@ rm -f "$PRISM_DATA_DIR/ipc.json"
 python3 - <<'PY'
 import hashlib, json, os, struct, subprocess, time, urllib.request
 url = "http://127.0.0.1:18766/file/linux-smoke.bin?size=50331648&seed=9&throttle=8M"
-host = subprocess.Popen(["prism-native-host", "chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+host = subprocess.Popen(["prism-native-host", "chrome-extension://chjpanhdhamhpmkpfoobpfpbcienngbc/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 def ask(msg):
     data = json.dumps(msg).encode()
     t = time.perf_counter()

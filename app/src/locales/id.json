@@ -140,7 +140,7 @@
   "Copy & open {browser}": "Salin & buka {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Langkah-langkah ini memuat folder yang selalu diperbarui oleh Prism Relay. Setelah Prism Relay diperbarui, klik ↻ di samping Prism Relay di halaman ekstensi.",
   "Remove the Prism from the Chrome Web Store": "Hapus Prism dari Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Browser tidak bisa menjalankan keduanya. Di {address}, klik {button} di bawah Prism. Tombol ini menyalin alamat dan membuka {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Jika keduanya terpasang, sebuah file bisa terunduh dua kali. Di {address}, klik {button} di bawah Prism. Tombol ini menyalin alamat dan membuka {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Ini ekstensi Prism asli dari Chrome Web Store, tanpa perbaikan Prism Relay. Ganti dengan ekstensi yang disertakan bersama Prism Relay (langkah di bawah).",
   "Click “{button}”": "Klik “{button}”",
   "It's in the “{section}” section of that page.": "Letaknya di bagian “{section}” pada halaman itu.",

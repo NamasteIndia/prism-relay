@@ -165,7 +165,7 @@
   "Copy & open {browser}": "نسخ وفتح {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "تحمّل هذه الخطوات المجلد الذي يبقيه Prism Relay محدّثًا. بعد تحديث Prism Relay، انقر على ↻ بجوار Prism Relay في صفحة الإضافات.",
   "Remove the Prism from the Chrome Web Store": "أزل Prism المثبّت من Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "لا يمكن للمتصفح تشغيل الاثنتين معًا. في {address} انقر على {button} أسفل Prism. ينسخ الزر العنوان ويفتح {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "مع تثبيت الاثنتين قد يُنزَّل الملف مرتين. في {address} انقر على {button} أسفل Prism. ينسخ الزر العنوان ويفتح {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "هذه إضافة Prism الأصلي من Chrome Web Store، من دون إصلاحات Prism Relay. استبدلها بالإضافة المرفقة مع Prism Relay (الخطوات أدناه).",
   "Click “{button}”": "انقر على «{button}»",
   "It's in the “{section}” section of that page.": "تجده في قسم «{section}» في تلك الصفحة.",

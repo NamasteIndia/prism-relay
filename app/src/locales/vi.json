@@ -139,7 +139,7 @@
   "Copy & open {browser}": "Sao chép & mở {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Các bước này tải thư mục mà Prism Relay luôn cập nhật. Sau khi cập nhật Prism Relay, hãy nhấp ↻ bên cạnh Prism Relay trên trang tiện ích.",
   "Remove the Prism from the Chrome Web Store": "Gỡ Prism từ Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Trình duyệt không thể chạy cả hai. Trên {address}, nhấp {button} bên dưới Prism. Nút này sao chép địa chỉ và mở {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Khi cài cả hai, một tệp có thể bị tải xuống hai lần. Trên {address}, nhấp {button} bên dưới Prism. Nút này sao chép địa chỉ và mở {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Đây là tiện ích của Prism gốc từ Chrome Web Store, không có các bản sửa lỗi của Prism Relay. Hãy thay bằng tiện ích đi kèm Prism Relay (các bước bên dưới).",
   "Click “{button}”": "Nhấp “{button}”",
   "It's in the “{section}” section of that page.": "Mục này nằm trong phần “{section}” của trang đó.",

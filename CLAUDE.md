@@ -46,11 +46,13 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Name: this edition is **Prism Relay** everywhere the user reads it: windows, texts, the bundled
   extension, installers, file names, README, website. "Prism" alone means the original project or its
   store extension. What installed copies depend on keeps the old name: `productName`, `publisher`,
-  the data folder, `dev.prism.host`, the extension's IDs, the registry keys, the Linux package name, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
+  the data folder, `dev.prism.host`, the Firefox add-on's ID, the registry keys, the Linux package name, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
 - Program and app ID: `prism-relay(.exe)` and `io.github.namasteindia.prismrelay` since 1.3.18
   (`prism.exe` and `dev.prism.manager` before). `installer-hooks.nsh` moves shortcuts and taskbar pins
   over, `paths::adopt_app_dirs` the web view's folders, and the startup entry is rewritten at start.
+  The Chromium extension has its own ID since 1.3.18 (`extension/keys`); the host still answers the
+  original's (`ORIGINAL_CHROME_EXTENSION_ID`) so the app can warn about it.
   Links go to this repository; only credits, and history in the release notes, link to upstream.
 - Installer names: `packaging/windows/installer.nsi` and `main.wxs` are Tauri's templates with the
   shown name changed; when `@tauri-apps/cli` is updated, redo them from its new templates (the note

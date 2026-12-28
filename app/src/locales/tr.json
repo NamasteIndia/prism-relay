@@ -144,7 +144,7 @@
   "Copy & open {browser}": "Kopyala ve {browser} tarayıcısını aç",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Bu adımlar, Prism Relay'in güncel tuttuğu klasörü yükler. Prism Relay güncellemesinden sonra uzantılar sayfasında Prism Relay'in yanındaki ↻ simgesine tıklayın.",
   "Remove the Prism from the Chrome Web Store": "Chrome Web Store'daki Prism'i kaldırın",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Tarayıcı ikisini birden çalıştıramaz. {address} sayfasında Prism'in altındaki {button} düğmesine tıklayın. Düğme adresi kopyalar ve {browser} tarayıcısını açar.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "İkisi de yüklüyken bir dosya iki kez indirilebilir. {address} sayfasında Prism'in altındaki {button} düğmesine tıklayın. Düğme adresi kopyalar ve {browser} tarayıcısını açar.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Bu, Chrome Web Store'daki özgün Prism'in uzantısıdır ve Prism Relay'in düzeltmelerini içermez. Prism Relay ile gelen uzantıyla değiştirin (adımlar aşağıda).",
   "Click “{button}”": "“{button}” düğmesine tıklayın",
   "It's in the “{section}” section of that page.": "Sayfanın “{section}” bölümünde bulunur.",

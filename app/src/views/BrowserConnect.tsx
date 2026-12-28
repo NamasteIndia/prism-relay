@@ -107,7 +107,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
   useEffect(() => {
     if (needsFolder) void api.extensionFolder(firefox).then(setFolder, () => setFolder(null));
   }, [firefox, needsFolder]);
-  // The browser won't load the folder's extension next to the store's: both have the same ID.
+  // The store's extension is still connected: with both, a file can be taken over twice.
   const replace = !firefox && isStoreCopy(status);
 
   const name = SHORT[current] ?? current;
@@ -219,7 +219,7 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
                 <div className="bstep__txt">
                   <div className="bstep__t">{t("Remove the Prism from the Chrome Web Store")}</div>
                   <div className="bstep__d">
-                    {tr("The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.", {
+                    {tr("With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.", {
                       address: <code className="selectable">{PAGE[current]}</code>,
                       button: <b>Remove</b>,
                       browser: name,

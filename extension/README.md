@@ -7,7 +7,7 @@ One TypeScript source, two Manifest V3 builds:
 | `build/chromium/` (Chrome, Edge, Brave, Opera, Vivaldi, Chromium) | service worker | `downloads.onDeterminingFilename` (before the Save-As dialog) |
 | `build/firefox/` (Firefox ≥ 140, gecko id `prism@prismdl.site`) | event page (`background.scripts`) | blocking `webRequest.onHeadersReceived` for `Content-Disposition: attachment` and types the browser only saves (`isSavedByBrowser`), `downloads.onCreated` + cancel as backstop |
 
-**Stable Chromium extension ID: `mmcdeiglkbfbicdjboocmhehodogilfl`** (from the public key in
+**Stable Chromium extension ID: `chjpanhdhamhpmkpfoobpfpbcienngbc`** (from the public key in
 `keys/`, see `keys/README.md`). The native host allows this origin by default.
 
 ## Build, test, install

@@ -24,12 +24,15 @@ Prism Relay comes with its own extension, in a folder it keeps up to date.
 
 1. **Settings → Browser integration** → pick your browser → **Copy path** in the *Load unpacked* step.
 2. Open `chrome://extensions` (`edge://extensions`, `brave://extensions`, …).
-3. If the Prism from the Chrome Web Store is there, click **Remove** under it: both have the same ID,
-   so the browser can't run the two together.
+3. If the Prism from the Chrome Web Store is there, click **Remove** under it: with both
+   installed, a file can be downloaded twice.
 4. Turn on **Developer mode**, click **Load unpacked**, paste the path and select the folder.
 5. Pin it: click the puzzle icon in the toolbar → pin. It should say **Connected**.
 
 After a Prism Relay update, click ↻ next to the extension on that page, or restart the browser.
+
+**Updating from 1.3.17 or earlier:** the extension has an ID of its own since 1.3.18, so the browser
+can't update the copy you loaded before. Click **Remove** under it once, then do steps 4 and 5.
 
 **Why not the Chrome Web Store?** The extension there belongs to the original Prism. It works with
 Prism Relay but doesn't have this edition's fixes, such as the one against downloading a file twice.
@@ -67,8 +70,8 @@ grab downloads before Prism Relay sees them.
 | *Failed to start native messaging host* (Windows) while Prism Relay runs and Browser integration is green | The browser couldn't start Prism Relay's helper. Update Prism Relay: since 1.2.6 the helper no longer needs the Visual C++ Redistributable. Still failing → Windows lacks the `ComSpec` variable, which Chrome needs to start any helper: run `setx ComSpec "%SystemRoot%\system32\cmd.exe"` in a terminal, then quit the browser completely and start it again. Chrome started with `--enable-logging --v=1` writes the reason to its log (search for `launch_context_win`). |
 | Downloads still go to the browser | Make sure *Capture downloads* is on in the popup; check the file type is in Settings → File types (e.g. images are not captured by default); `blob:` downloads (some web apps) can't be handed over. |
 | No **Download video** button | Hover the video; check *Show video button* in the extension options; reload the page after installing. |
-| **Load unpacked** fails, or the settings page still says it's the Chrome Web Store's extension | Remove the store's Prism from the extensions page first, then load the folder again. |
-| "Extension ID" mismatch in Browser integration | You loaded a modified copy; the right ID is `mmcdeiglkbfbicdjboocmhehodogilfl`. |
+| The settings page still says it's the Chrome Web Store's extension | Remove the store's Prism from the extensions page, then load the folder if you haven't yet. |
+| "Extension ID" mismatch in Browser integration | You loaded a modified copy; the right ID is `chjpanhdhamhpmkpfoobpfpbcienngbc`. |
 | Linux Flatpak/Snap browsers | Flatpak browsers can't run native helpers (browser limitation). Snap Firefox asks for permission once. Use a deb/rpm browser for full integration. |
 
 ## From the zip file

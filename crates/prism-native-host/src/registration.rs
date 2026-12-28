@@ -170,7 +170,7 @@ pub struct RegisterOptions {
     pub browsers: Vec<Browser>,
     /// Absolute path of the `prism-native-host` executable the manifest points to.
     pub host_path: PathBuf,
-    /// Chromium extension IDs allowed to connect (default: [`CHROME_EXTENSION_ID`]).
+    /// Chromium extension IDs allowed to connect (default: [`crate::chrome_extension_ids`]).
     pub chrome_extension_ids: Vec<String>,
     /// Firefox extension IDs allowed to connect (default: [`crate::firefox_extension_ids`]).
     pub firefox_extension_ids: Vec<String>,
@@ -183,7 +183,7 @@ impl RegisterOptions {
         RegisterOptions {
             browsers: Vec::new(),
             host_path: host_path.into(),
-            chrome_extension_ids: vec![CHROME_EXTENSION_ID.to_string()],
+            chrome_extension_ids: crate::chrome_extension_ids(),
             firefox_extension_ids: crate::firefox_extension_ids(),
             locations: Locations::default(),
         }
@@ -904,6 +904,7 @@ pub fn status(browsers: &[Browser], host_path: &Path, loc: &Locations) -> Vec<Br
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ORIGINAL_CHROME_EXTENSION_ID;
 
     #[test]
     fn manifests() {
@@ -934,12 +935,22 @@ mod tests {
         assert_eq!(info.allowed.len(), 2);
     }
 
+    fn chrome_origins() -> Vec<String> {
+        crate::chrome_extension_ids()
+            .iter()
+            .map(|id| chrome_origin(id))
+            .collect()
+    }
+
     #[test]
     fn default_options_use_stable_ids() {
         let o = RegisterOptions::new("x");
         assert_eq!(
             o.chrome_extension_ids,
-            vec![CHROME_EXTENSION_ID.to_string()]
+            vec![
+                CHROME_EXTENSION_ID.to_string(),
+                ORIGINAL_CHROME_EXTENSION_ID.to_string()
+            ]
         );
         assert_eq!(
             o.firefox_extension_ids,
@@ -964,6 +975,10 @@ mod tests {
                 .map(|v| v.trim().trim_matches('"').to_string())
         };
         assert_eq!(value("CHROME_ID").as_deref(), Some(CHROME_EXTENSION_ID));
+        assert_eq!(
+            value("ORIGINAL_CHROME_ID").as_deref(),
+            Some(ORIGINAL_CHROME_EXTENSION_ID)
+        );
         assert_eq!(
             value("FIREFOX_ID").as_deref(),
             Some(crate::FIREFOX_EXTENSION_ID)
@@ -1129,7 +1144,7 @@ mod tests {
         for s in [&helium, &zen, &firefox] {
             assert!(s.registered && s.points_to_this_host, "{s:?}");
         }
-        assert_eq!(helium.allowed, vec![chrome_origin(CHROME_EXTENSION_ID)]);
+        assert_eq!(helium.allowed, chrome_origins());
         assert_eq!(zen.allowed, crate::firefox_extension_ids());
         assert_eq!(
             zen.location, firefox.location,
@@ -1175,7 +1190,7 @@ mod tests {
         opts.locations = loc.clone();
         let st = register(&opts).unwrap();
         assert!(st[0].registered && st[0].points_to_this_host, "{:?}", st[0]);
-        assert_eq!(st[0].allowed, vec![chrome_origin(CHROME_EXTENSION_ID)]);
+        assert_eq!(st[0].allowed, chrome_origins());
         let place = if cfg!(windows) {
             "Thorium\\NativeMessagingHosts"
         } else if cfg!(target_os = "macos") {

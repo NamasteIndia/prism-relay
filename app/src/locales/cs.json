@@ -154,7 +154,7 @@
   "Copy & open {browser}": "Zkopírovat a otevřít {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Těmito kroky načtete složku, kterou Prism Relay udržuje aktuální. Po aktualizaci Prism Relay klikněte na stránce rozšíření na ↻ vedle Prism Relay.",
   "Remove the Prism from the Chrome Web Store": "Odeberte Prism z Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Prohlížeč nemůže používat obě. Na {address} klikněte u Prism na {button}. Tlačítko zkopíruje adresu a otevře {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Když jsou nainstalovaná obě, může se soubor stáhnout dvakrát. Na {address} klikněte u Prism na {button}. Tlačítko zkopíruje adresu a otevře {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Toto je rozšíření původního Prism z Chrome Web Store, bez oprav z Prism Relay. Nahraďte ho rozšířením, které je součástí Prism Relay (kroky níže).",
   "Click “{button}”": "Klikněte na „{button}“",
   "It's in the “{section}” section of that page.": "Najdete ho v sekci „{section}“ na této stránce.",

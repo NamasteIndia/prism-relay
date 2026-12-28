@@ -149,7 +149,7 @@
   "Copy & open {browser}": "Copiar y abrir {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "Con estos pasos cargas la carpeta que Prism Relay mantiene actualizada. Después de actualizar Prism Relay, haz clic en ↻ junto a Prism Relay en la página de extensiones.",
   "Remove the Prism from the Chrome Web Store": "Quita el Prism de Chrome Web Store",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "El navegador no puede usar los dos. En {address}, haz clic en {button} debajo de Prism. El botón copia la dirección y abre {browser}.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "Con los dos instalados, un archivo puede descargarse dos veces. En {address}, haz clic en {button} debajo de Prism. El botón copia la dirección y abre {browser}.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "Esta es la extensión del Prism original de Chrome Web Store, sin las correcciones de Prism Relay. Sustitúyela por la que viene con Prism Relay (pasos más abajo).",
   "Click “{button}”": "Haz clic en “{button}”",
   "It's in the “{section}” section of that page.": "Está en la sección “{section}” de esa página.",

@@ -18,6 +18,10 @@ and video downloads.
   `prism-relay`), with an app ID of its own instead of the original Prism's. An update moves the
   shortcuts, taskbar pins, start at login and window positions over. Shortcuts, scripts or firewall
   rules you made yourself for `prism.exe` need the new name.
+- **Chrome, Edge, Brave, Opera, Vivaldi: load the extension again, once.** It now has an ID of its own
+  instead of the original Prism's. After updating the app, open the browser's extensions page, click
+  **Remove** under Prism, then **Load unpacked** with the folder shown in Settings › Browser
+  integration. Without this, the browser may stop handing downloads to Prism Relay.
 - **The files to download are now called `Prism-Relay_…`** instead of `Prism_…`.
 
 ## What's new in 1.3.17

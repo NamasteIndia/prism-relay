@@ -139,7 +139,7 @@
   "Copy & open {browser}": "复制并打开 {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "按以下步骤加载由 Prism Relay 保持最新的文件夹。每次 Prism Relay 更新后，请在扩展程序页面上点击 Prism Relay 旁的 ↻。",
   "Remove the Prism from the Chrome Web Store": "移除 Chrome 网上应用店的 Prism",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "浏览器无法同时运行两者。在 {address} 页面上，点击 Prism 下方的 {button}。该按钮会复制地址并打开 {browser}。",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "同时安装两者时，同一个文件可能会被下载两次。在 {address} 页面上，点击 Prism 下方的 {button}。该按钮会复制地址并打开 {browser}。",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "这是 Chrome 网上应用店中原版 Prism 的扩展，不含 Prism Relay 的修复。请换成 Prism Relay 自带的扩展（步骤见下文）。",
   "Click “{button}”": "点击“{button}”",
   "It's in the “{section}” section of that page.": "它位于该页面的“{section}”部分。",

@@ -145,7 +145,7 @@
   "Copy & open {browser}": "کپی و باز کردن {browser}",
   "These steps load the folder Prism Relay keeps up to date. After a Prism Relay update, click ↻ next to Prism Relay on the extensions page.": "این مراحل پوشه‌ای را بارگذاری می‌کنند که Prism Relay به‌روز نگه می‌دارد. پس از به‌روزرسانی Prism Relay، در صفحهٔ افزونه‌ها روی ↻ کنار Prism Relay کلیک کنید.",
   "Remove the Prism from the Chrome Web Store": "Prism نصب‌شده از Chrome Web Store را حذف کنید",
-  "The browser can't run both. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "مرورگر نمی‌تواند هر دو را اجرا کند. در {address} روی {button} زیر Prism کلیک کنید. این دکمه نشانی را کپی می‌کند و {browser} را باز می‌کند.",
+  "With both installed, a file can be downloaded twice. On {address} click {button} under Prism. The button copies the address and opens {browser}.": "اگر هر دو نصب باشند، ممکن است یک فایل دو بار دانلود شود. در {address} روی {button} زیر Prism کلیک کنید. این دکمه نشانی را کپی می‌کند و {browser} را باز می‌کند.",
   "This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).": "این افزونهٔ Prism اصلی از Chrome Web Store است و اصلاحات Prism Relay را ندارد. آن را با افزونه‌ای که همراه Prism Relay است جایگزین کنید (مراحل در پایین).",
   "Click “{button}”": "روی «{button}» کلیک کنید",
   "It's in the “{section}” section of that page.": "در بخش «{section}» همان صفحه قرار دارد.",
