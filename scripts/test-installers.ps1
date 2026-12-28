@@ -33,6 +33,13 @@ function Get-ShortcutTargets {
   Get-ChildItem $places -Recurse -File -Filter "Prism Relay.lnk" -ErrorAction SilentlyContinue |
     ForEach-Object { $shell.CreateShortcut($_.FullName).TargetPath } | Sort-Object -Unique
 }
+function Get-ShortcutAppIds {
+  $shell = New-Object -ComObject Shell.Application
+  "Programs", "CommonPrograms" | ForEach-Object { [Environment]::GetFolderPath($_) } |
+    ForEach-Object { Get-ChildItem $_ -Recurse -File -Filter "Prism Relay.lnk" -ErrorAction SilentlyContinue } |
+    ForEach-Object { $shell.Namespace($_.DirectoryName).ParseName($_.Name).ExtendedProperty("System.AppUserModel.ID") } |
+    Sort-Object -Unique
+}
 function Check-Installed([string]$Folder, [string]$Version) {
   $entries = Get-Entries
   Check "one entry in Apps & features ($(($entries | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }) -join ', '))" ($entries.Count -eq 1)
@@ -45,8 +52,10 @@ function Check-Installed([string]$Folder, [string]$Version) {
   Check "only Prism Relay shortcuts ($($shortcuts -join ', '))" ($shortcuts -contains "Prism Relay.lnk" -and -not ($shortcuts | Where-Object { $_ -notlike "*Prism Relay.lnk" }))
   $targets = @(Get-ShortcutTargets)
   Check "they start prism-relay.exe ($($targets -join ', '))" ($targets.Count -gt 0 -and -not ($targets | Where-Object { $_ -ne $exe }))
-  $ids = @(Get-StartApps | Where-Object Name -eq "Prism Relay" | ForEach-Object AppID)
-  Write-Host "  app IDs in the Start menu: $($ids -join ', ')"
+  # Read from the shortcuts themselves: Get-StartApps answers from a cache. Windows shows
+  # notifications only for an app ID that a Start menu shortcut has.
+  $ids = @(Get-ShortcutAppIds)
+  Check "their app ID is $identifier ($($ids -join ', '))" ($ids.Count -eq 1 -and $ids[0] -eq $identifier)
   $magnet = (Get-ItemProperty "HKCU:\Software\Classes\magnet\shell\open\command")."(default)"
   Check "magnet links open prism-relay.exe ($magnet)" ($magnet -like "*$exe*")
 }
@@ -57,7 +66,9 @@ function Check-Removed([string]$Folder) {
 }
 
 $root = Split-Path -Parent $PSScriptRoot
-$version = (Get-Content (Join-Path $root "app\src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json).version
+$conf = Get-Content (Join-Path $root "app\src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json
+$version = $conf.version
+$identifier = $conf.identifier
 
 Write-Host "setup.exe"
 $folder = Join-Path $env:LOCALAPPDATA "Prism"
@@ -69,6 +80,8 @@ Run (Join-Path $folder "uninstall.exe") "/S", "_?=$folder"
 Check-Removed $folder
 
 Write-Host "MSI"
+# The setup.exe's uninstaller leaves its folder in the registry, and the MSI would install there.
+Remove-Item "HKCU:\Software\Prism\Prism" -Recurse -ErrorAction SilentlyContinue
 $folder = Join-Path $env:ProgramFiles "Prism"
 Run msiexec.exe "/i", "`"$(Find-Installer $Old '*.msi')`"", "/qn"
 Check "the old version is installed" ((Get-Entries).Count -eq 1)
