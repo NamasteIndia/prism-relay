@@ -31,27 +31,29 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $ae = [System.Windows.Automation.AutomationElement]
 function Handle { (Get-Process prism-relay | Where-Object MainWindowHandle -ne 0)[0].MainWindowHandle }
 function Press($name) {
-  $c = [System.Windows.Automation.AndCondition]::new(
-    [System.Windows.Automation.PropertyCondition]::new($ae::NameProperty, $name),
-    [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
+  $c = [System.Windows.Automation.PropertyCondition]::new($ae::NameProperty, $name)
+  $kinds = "ControlType.Button", "ControlType.TabItem", "ControlType.ListItem", "ControlType.Hyperlink", "ControlType.RadioButton"
   for ($i = 0; $i -lt 10; $i++) {
-    $e = $ae::FromHandle((Handle)).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+    $e = $ae::FromHandle((Handle)).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c) | Where-Object { $_.Current.ControlType.ProgrammaticName -in $kinds } | Select-Object -First 1
     if ($e) { break }
     Start-Sleep 1
   }
-  if (-not $e) { Write-Host "result: no button $name"; return }
+  if (-not $e) { Write-Host "result: no button $name"
+    $all = $ae::FromHandle((Handle)).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    Write-Host "result: has $(($all | ForEach-Object { $_.Current.ControlType.ProgrammaticName.Substring(12) + ':' + $_.Current.Name } | Where-Object { $_ -notmatch ':$' } | Select-Object -First 90) -join ' | ')"
+    return }
   $p = $null
-  if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle() } else { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+  if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle() }
+  elseif ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
+  else { $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
   Write-Host "result: pressed $name"
 }
 Start-Process $exe -ArgumentList "--show"; Start-Sleep 7
 Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyContinue | ForEach-Object { Set-ItemProperty $_.PSPath -Name IsPromoted -Value 1 -Type DWord }
 Get-Process prism-relay | Stop-Process -Force; Start-Sleep 2
-$json = '{"onboardingDone":true,"lastSeenVersion":"999.0.0","general":{"checkUpdates":false,"language":"en"},"video":{"autoUpdate":false}}'
-python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)',('settings',sys.argv[2])); c.commit()" (Join-Path $env:PRISM_DATA_DIR "prism.db") $json.Replace('"', '\"')
-if ($LASTEXITCODE) { python -c "import sqlite3,sys; print('result: db', sqlite3.connect(sys.argv[1]).execute('select key from settings').fetchall())" (Join-Path $env:PRISM_DATA_DIR "prism.db") }
 Start-Process $exe -ArgumentList "--show"; Start-Sleep 9
-Press "Settings"; Press "Appearance"
+Get-ChildItem $env:PRISM_DATA_DIR | ForEach-Object { Write-Host "result: file $($_.Name) $($_.Length)" }
+Press "Skip"; Start-Sleep 2; Press "Settings"; Start-Sleep 2; Press "Appearance"; Start-Sleep 1
 Shot "0-default"
 Press "Emerald"; Start-Sleep 2; Shot "1-emerald"
 Press "Amber"; Start-Sleep 2; Shot "2-amber"
