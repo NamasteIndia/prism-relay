@@ -10,8 +10,11 @@ mod capture;
 mod control;
 mod grab;
 mod jobs;
+mod limits;
 mod peek;
 mod queues;
+mod sharing;
+mod trackers;
 
 pub(crate) use capture::wildcard;
 pub use capture::{
@@ -21,6 +24,8 @@ pub use capture::{
 pub use jobs::ItemDetails;
 pub(crate) use jobs::{engine_config, http_preference, proxy_for};
 pub use peek::{PeekProblem, ZipFile};
+pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
+pub use trackers::TrackerListStatus;
 
 use crate::categories;
 use crate::db::Db;
@@ -70,6 +75,9 @@ pub struct Bootstrap {
     pub grabber_projects: Vec<GrabberProject>,
     pub data_dir: PathBuf,
     pub captures: Vec<CaptureInfo>,
+    /// Torrents being shared, and the automatic speed limit, until their events come.
+    pub sharing: Vec<SharedTorrent>,
+    pub auto_limit: Option<crate::autolimit::AutoLimit>,
 }
 
 /// Fields the user may edit on an existing item (Properties dialog).
@@ -160,6 +168,16 @@ pub(crate) struct Inner {
     pub ext_install_type: Mutex<Option<String>>,
     /// The Tools' jobs (convert, make smaller, ZIP).
     pub media: crate::media::MediaJobs,
+    /// Torrents kept in the session to share them, by info hash.
+    pub sharing: Mutex<HashMap<String, sharing::Share>>,
+    /// The torrent being created, to stop it.
+    pub creating_torrent: Mutex<Option<tokio_util::sync::CancellationToken>>,
+    /// Trackers from the lists in Settings.
+    pub trackers: Mutex<trackers::TrackerCache>,
+    /// One update of those lists at a time.
+    pub trackers_updating: tokio::sync::Mutex<()>,
+    /// The automatic slowdown's limit in force.
+    pub auto_limit: Mutex<Option<crate::autolimit::AutoLimit>>,
 }
 
 /// Cheap, cloneable handle to the application core.
@@ -275,6 +293,11 @@ impl Core {
             ext_browser: Mutex::new(None),
             ext_install_type: Mutex::new(ext_install_type),
             media: Default::default(),
+            sharing: Default::default(),
+            creating_torrent: Default::default(),
+            trackers: Mutex::new(trackers::TrackerCache::load(&opts.data_dir)),
+            trackers_updating: Default::default(),
+            auto_limit: Default::default(),
         }));
         core.apply_runtime_settings();
         core.spawn_background(outcome_rx);
@@ -398,6 +421,7 @@ impl Core {
     }
 
     pub fn bootstrap(&self) -> Bootstrap {
+        let sharing = self.shared_torrents();
         let st = self.0.state.lock();
         let mut items: Vec<DownloadItem> = st.items.values().cloned().collect();
         items.sort_by_key(|i| i.added_at);
@@ -410,6 +434,8 @@ impl Core {
             grabber_projects: self.0.db.grabber_projects().unwrap_or_default(),
             data_dir: self.0.data_dir.clone(),
             captures: st.captures.values().map(|c| c.info.clone()).collect(),
+            sharing,
+            auto_limit: self.auto_limit(),
         }
     }
 
@@ -429,7 +455,7 @@ impl Core {
     // ----- settings -----------------------------------------------------------------------
 
     pub fn update_settings(&self, patch: &serde_json::Value) -> Result<Settings> {
-        let torrents_were_on = self.settings().connection.torrents_enabled;
+        let before = self.settings().connection;
         let settings = {
             let mut st = self.0.state.lock();
             let mut s = st.settings.clone();
@@ -441,9 +467,10 @@ impl Core {
             .db
             .set_setting("settings", &serde_json::to_string(&settings)?)?;
         self.apply_runtime_settings();
-        if torrents_were_on && !settings.connection.torrents_enabled {
+        if before.torrents_enabled && !settings.connection.torrents_enabled {
             self.stop_torrents();
         }
+        self.tracker_settings_changed(&before, &settings.connection);
         self.emit(CoreEvent::SettingsChanged(Box::new(settings.clone())));
         Ok(settings)
     }
@@ -456,17 +483,11 @@ impl Core {
     /// Push settings that affect running components (limiters, engine, clipboard, video).
     fn apply_runtime_settings(&self) {
         let s = self.settings();
-        let global = if s.downloads.speed_limiter_enabled {
-            s.downloads.speed_limit
-        } else {
-            0
-        };
-        self.0.engine.global_limiter().set_rate(global);
+        self.push_speed_limit();
         self.apply_engine_config();
         self.0.video.set_options(jobs::video_options(&s));
         if let Some(t) = self.0.torrent.get() {
-            t.set_limits(global, global);
-            t.set_extra_trackers(s.connection.extra_trackers());
+            t.set_extra_trackers(self.trackers_to_add(&s.connection));
         }
     }
 
@@ -568,6 +589,11 @@ impl Core {
             return Err(anyhow!("Pause the download before renaming or moving it"));
         }
         let current = self.item(id).ok_or_else(|| anyhow!("unknown item"))?;
+        if (patch.file_name.is_some() || patch.save_dir.is_some()) && self.shares_item(id) {
+            return Err(anyhow!(
+                "Stop sharing the torrent before renaming or moving it"
+            ));
+        }
         // Moving/renaming a finished file moves it on disk too.
         if current.status == Status::Completed
             && (patch.file_name.is_some() || patch.save_dir.is_some())
@@ -919,6 +945,8 @@ impl Core {
         let mut removed = Vec::new();
         for id in ids {
             let Some(item) = self.item(id) else { continue };
+            // Its files are closed before anything happens to them.
+            self.stop_sharing_item(id).await;
             let leaving_list = !use_trash || item.trashed;
             if leaving_list || delete_files {
                 let job = self.0.state.lock().jobs.remove(id);
@@ -1020,6 +1048,17 @@ impl Core {
     /// Download again from scratch (keeps settings, discards data).
     pub fn redownload(&self, id: &str) -> Result<()> {
         let _rt = crate::rt::enter();
+        if self.shares_item(id) {
+            let core = self.clone();
+            let id = id.to_string();
+            tokio::spawn(async move {
+                core.stop_sharing_item(&id).await;
+                if let Err(e) = core.redownload(&id) {
+                    tracing::warn!("download {id} again: {e:#}");
+                }
+            });
+            return Ok(());
+        }
         // A running download first has to end: until then it holds its files, and its report
         // of having been cancelled would be taken for the new run's.
         let running = {
@@ -1116,6 +1155,17 @@ impl Core {
                 core.queue_tick();
             }
         });
+        // Torrents being shared: progress, and the limit that ends it.
+        let core = self.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(Duration::from_secs(2));
+            loop {
+                tick.tick().await;
+                core.sharing_tick().await;
+            }
+        });
+        self.spawn_auto_limit();
+        self.spawn_tracker_updates();
     }
 
     fn progress_tick(&self, sample_history: bool) {
@@ -1342,6 +1392,7 @@ impl Core {
                 .collect()
         };
         self.pause_items(&running);
+        self.forget_shares();
         if self.0.torrent.get().is_none() {
             tracing::info!("connection: torrents turned off; the torrent session wasn't running");
             return;
@@ -1421,14 +1472,8 @@ impl Core {
                 anyhow::Ok(engine)
             })
             .await?;
-        let s = self.settings();
-        let global = if s.downloads.speed_limiter_enabled {
-            s.downloads.speed_limit
-        } else {
-            0
-        };
-        engine.set_limits(global, global);
-        engine.set_extra_trackers(s.connection.extra_trackers());
+        self.push_speed_limit();
+        engine.set_extra_trackers(self.trackers_to_add(&self.settings().connection));
         Ok(engine)
     }
 

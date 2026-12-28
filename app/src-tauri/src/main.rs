@@ -253,6 +253,12 @@ fn main() {
             commands::media_jobs,
             commands::media_clear,
             commands::open_tools,
+            commands::torrent_content,
+            commands::create_torrent,
+            commands::cancel_create_torrent,
+            commands::stop_sharing,
+            commands::tracker_list_status,
+            commands::update_tracker_lists,
             commands::open_file,
             commands::reveal_path,
             commands::start_items,
@@ -536,6 +542,7 @@ fn open_targets(argv: &[String]) -> Vec<String> {
         .filter(|a| {
             a.starts_with("magnet:")
                 || a.contains("://")
+                || is_app_link(a)
                 || a.to_ascii_lowercase().ends_with(".torrent")
         })
         .map(|a| local_path(a).unwrap_or_else(|| a.clone()))
@@ -554,6 +561,15 @@ fn local_path(arg: &str) -> Option<String> {
 fn handle_args(app: &AppHandle, argv: &[String]) {
     let core = app.state::<Core>().inner().clone();
     for target in open_targets(argv) {
+        if is_app_link(&target) {
+            match link_to_add(&target) {
+                Some(url) => {
+                    let _ = windows::open(app, "addurl", Some(&encode_path(&url)));
+                }
+                None => windows::show_main(app),
+            }
+            continue;
+        }
         let is_torrent_file = target.to_ascii_lowercase().ends_with(".torrent")
             && std::path::Path::new(&target).exists();
         if is_torrent_file || target.starts_with("magnet:") {
@@ -568,6 +584,32 @@ fn handle_args(app: &AppHandle, argv: &[String]) {
             );
         }
     }
+}
+
+/// `prism-relay:` links, which the installer registers with Windows.
+fn is_app_link(arg: &str) -> bool {
+    arg.get(..12)
+        .is_some_and(|s| s.eq_ignore_ascii_case("prism-relay:"))
+}
+
+/// The address in `prism-relay://add?url=<encoded address>`. Any web page can open such a link, so
+/// it does nothing by itself: the address is shown in Add URL, where the user goes on or not.
+fn link_to_add(link: &str) -> Option<String> {
+    let link = tauri::Url::parse(link).ok()?;
+    if link.host_str() != Some("add") {
+        return None;
+    }
+    let (_, url) = link.query_pairs().find(|(k, _)| k == "url")?;
+    let url = url.trim();
+    if url.len() > 4096 || url.chars().any(char::is_control) {
+        return None;
+    }
+    let scheme = tauri::Url::parse(url).ok()?.scheme().to_string();
+    matches!(
+        scheme.as_str(),
+        "http" | "https" | "ftp" | "ftps" | "magnet"
+    )
+    .then(|| url.to_string())
 }
 
 /// Hex-encode an argument so it can travel inside a window label/route.
@@ -981,7 +1023,7 @@ fn init_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Burst, mica_dark, open_targets};
+    use super::{Burst, is_app_link, link_to_add, mica_dark, open_targets};
     use prism_core::settings::Theme;
     use std::time::{Duration, Instant};
 
@@ -1032,6 +1074,33 @@ mod tests {
             open_targets(&args(&["Linux ISO.torrent"])),
             ["Linux ISO.torrent"]
         );
+    }
+
+    #[test]
+    fn app_links_only_fill_in_add_url() {
+        let link = "prism-relay://add?url=https%3A%2F%2Fexample.com%2Fa.zip%3Fx%3D1%262";
+        assert_eq!(open_targets(&args(&[link])), [link]);
+        assert_eq!(
+            link_to_add(link).as_deref(),
+            Some("https://example.com/a.zip?x=1&2")
+        );
+        assert_eq!(
+            link_to_add("PRISM-RELAY://add/?url=magnet%3A%3Fxt%3Durn%3Abtih%3Aabc").as_deref(),
+            Some("magnet:?xt=urn:btih:abc")
+        );
+        for bad in [
+            "prism-relay://",
+            "prism-relay:add?url=https%3A%2F%2Fexample.com",
+            "prism-relay://start?url=https%3A%2F%2Fexample.com",
+            "prism-relay://add?file=x",
+            "prism-relay://add?url=file%3A%2F%2F%2FC%3A%2Fx.exe",
+            "prism-relay://add?url=prism-relay%3A%2F%2Fadd",
+            "prism-relay://add?url=javascript%3Aalert(1)",
+        ] {
+            assert!(is_app_link(bad));
+            assert_eq!(link_to_add(bad), None, "{bad}");
+        }
+        assert!(!is_app_link("https://example.com/?x=prism-relay:"));
     }
 
     #[test]

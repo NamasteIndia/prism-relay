@@ -1925,8 +1925,15 @@ impl TorrentJob {
                 let only = only_files(&spec);
                 applied = Some(only.clone());
                 tokio::fs::create_dir_all(&item.save_dir).await?;
+                let add = async {
+                    // The same torrent, shared from an earlier download: that ends first, or this
+                    // download would get the other one's folder.
+                    let meta = engine.layout(&source).await?;
+                    core.stop_sharing(&meta.info_hash).await;
+                    engine.add(&source, &item.save_dir, only, false).await
+                };
                 let h = tokio::select! {
-                    r = engine.add(&source, &item.save_dir, only, false) => r?,
+                    r = add => r?,
                     _ = self.stop.cancelled() => return Ok(None),
                 };
                 core.with_item(&item.id, |i| {
@@ -1984,10 +1991,14 @@ impl TorrentJob {
                             p.name.as_deref().unwrap_or(&item.file_name),
                         )),
                     };
-                    // Personal use: stop seeding once complete. The torrent leaves the session
-                    // (its files stay): only pausing it kept the files open, and the session
-                    // loaded it again at the next start and brought deleted files back (#82).
-                    if engine.remove(&hash, false).await.is_err() {
+                    if core.settings().connection.torrent_seed_ratio > 0.0 {
+                        // Settings › Connection › Torrents: it stays in the session until its
+                        // limit is reached (`sharing_tick`).
+                        core.start_sharing(&hash, &item.id, &path);
+                    } else if engine.remove(&hash, false).await.is_err() {
+                        // Not shared: the torrent leaves the session (its files stay). Only
+                        // pausing it kept the files open, and the session loaded it again at
+                        // the next start and brought deleted files back (#82).
                         let _ = engine.pause(&hash).await;
                     }
                     *self.hash.lock() = None;

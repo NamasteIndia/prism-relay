@@ -427,6 +427,56 @@ pub fn media_clear(core: State<'_, Core>) -> Vec<prism_core::media::MediaJob> {
     core.media_clear()
 }
 
+/// "Create torrent": what a torrent of this file or folder would hold.
+#[tauri::command]
+pub async fn torrent_content(
+    core: State<'_, Core>,
+    path: PathBuf,
+) -> CmdResult<prism_core::manager::TorrentContent> {
+    core.torrent_content(path)
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// Writes the .torrent file; progress comes as `torrentCreation` events.
+#[tauri::command]
+pub async fn create_torrent(
+    core: State<'_, Core>,
+    args: prism_core::manager::CreateTorrent,
+) -> CmdResult<prism_core::manager::CreatedTorrent> {
+    core.create_torrent(args)
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
+#[tauri::command]
+pub async fn cancel_create_torrent(core: State<'_, Core>) -> CmdResult<()> {
+    core.cancel_create_torrent();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn stop_sharing(core: State<'_, Core>, info_hash: String) -> CmdResult<()> {
+    core.stop_sharing(&info_hash).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn tracker_list_status(
+    core: State<'_, Core>,
+) -> CmdResult<prism_core::manager::TrackerListStatus> {
+    Ok(core.tracker_list_status())
+}
+
+#[tauri::command]
+pub async fn update_tracker_lists(
+    core: State<'_, Core>,
+) -> CmdResult<prism_core::manager::TrackerListStatus> {
+    core.update_tracker_lists()
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+
 /// Open (or bring forward) the Tools window: `{tab, paths?, preset?}`.
 #[tauri::command]
 pub async fn open_tools(app: AppHandle, request: serde_json::Value) -> CmdResult<()> {

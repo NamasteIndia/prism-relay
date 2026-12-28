@@ -59,6 +59,7 @@ fn spec(kind: &str) -> Spec {
             min_size: Some((560.0, 540.0)),
             ..s(640.0, 600.0, false, true, "Tools")
         },
+        "maketorrent" => s(600.0, 600.0, false, true, "Create Torrent"),
         "addurl" => s(600.0, 300.0, true, false, "Add URL"),
         "mini" => s(360.0, 220.0, true, false, "Prism Relay Mini"),
         "dropzone" => s(112.0, 112.0, true, false, "Prism Relay Drop Zone"),
@@ -76,7 +77,16 @@ const TOP_UNTIL_FOCUSED: &[&str] = &["addurl", "batch"];
 /// is the app's. Elsewhere they open centered as before (shown at once, they would jump).
 pub const REMEMBER_POSITION: &[&str] = if cfg!(windows) {
     &[
-        "capture", "batch", "video", "complete", "progress", "torrent", "model", "tools", "addurl",
+        "capture",
+        "batch",
+        "video",
+        "complete",
+        "progress",
+        "torrent",
+        "model",
+        "tools",
+        "addurl",
+        "maketorrent",
     ]
 } else {
     &[]

@@ -283,6 +283,16 @@ pub struct Downloads {
     pub speed_limiter_enabled: bool,
     /// Limits offered by the status bar's Limit menu, fastest first.
     pub speed_presets: Vec<u64>,
+    /// Slow down to [`Self::slow_apps_limit`] while one of [`Self::slow_apps`] runs (see
+    /// `crate::autolimit`).
+    pub slow_for_apps: bool,
+    /// Program names as Task Manager shows them (`vlc.exe`; the `.exe` may be left out).
+    pub slow_apps: Vec<String>,
+    /// Bytes/s while one of them runs.
+    pub slow_apps_limit: u64,
+    /// Use only [`Self::leave_room_percent`] of the speed the connection has been seen to reach.
+    pub leave_room: bool,
+    pub leave_room_percent: u32,
     /// Start again what was downloading (or waiting in a queue) when Prism closed (#213).
     pub continue_on_start: bool,
     /// Folders downloads were saved to lately, newest first (the save-folder menus, #212).
@@ -296,6 +306,17 @@ pub struct Downloads {
     /// Mark finished files as downloaded from the internet (Windows' Mark of the Web, #348).
     pub mark_of_the_web: bool,
 }
+
+/// Video players, calls and streaming: the programs a download is most noticed in.
+pub const DEFAULT_SLOW_APPS: &[&str] = &[
+    "vlc.exe",
+    "mpc-hc64.exe",
+    "mpc-be64.exe",
+    "mpv.exe",
+    "PotPlayerMini64.exe",
+    "Zoom.exe",
+    "obs64.exe",
+];
 
 impl Default for Downloads {
     fn default() -> Self {
@@ -311,6 +332,11 @@ impl Default for Downloads {
             speed_limit: 5 * 1024 * 1024,
             speed_limiter_enabled: false,
             speed_presets: vec![10 << 20, 2 << 20, 256 << 10],
+            slow_for_apps: false,
+            slow_apps: DEFAULT_SLOW_APPS.iter().map(|s| s.to_string()).collect(),
+            slow_apps_limit: 1024 * 1024,
+            leave_room: false,
+            leave_room_percent: 80,
             continue_on_start: false,
             recent_dirs: Vec::new(),
             verify_checksums: true,
@@ -350,7 +376,21 @@ pub struct Connection {
     /// Prism makes no BitTorrent connections at all (no DHT, peers, trackers or UPnP), even with
     /// torrents in the list. `.torrent` files are then downloaded as ordinary files.
     pub torrents_enabled: bool,
+    /// Keep sharing a finished torrent until this many times its size was sent (0 = stop as soon
+    /// as it is complete). Sharing also ends when Prism closes.
+    pub torrent_seed_ratio: f64,
+    /// ... or for this many minutes, whichever comes first (0 = no time limit).
+    pub torrent_seed_minutes: u32,
+    /// Fetch [`Self::tracker_lists`] once a day and add the trackers that answer to every torrent
+    /// (see `manager::trackers`).
+    pub tracker_lists_enabled: bool,
+    /// Addresses of public lists of trackers, one tracker per line in each.
+    pub tracker_lists: Vec<String>,
 }
+
+/// The list Prism suggests: the best public trackers by `ngosang/trackerslist`, updated daily.
+pub const DEFAULT_TRACKER_LIST: &str =
+    "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt";
 
 impl Connection {
     /// The torrent trackers that are tracker addresses (udp, http(s) or ws(s) URLs), each once.
@@ -379,6 +419,10 @@ impl Default for Connection {
             max_connections_per_host: 0,
             torrent_trackers: Vec::new(),
             torrents_enabled: true,
+            torrent_seed_ratio: 0.0,
+            torrent_seed_minutes: 0,
+            tracker_lists_enabled: false,
+            tracker_lists: vec![DEFAULT_TRACKER_LIST.into()],
         }
     }
 }

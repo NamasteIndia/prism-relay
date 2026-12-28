@@ -1664,6 +1664,22 @@ impl Core {
                 self.emit(CoreEvent::ShowMain);
                 serde_json::json!({"ok": true})
             }
+            // The popup's list, and its pause and resume buttons.
+            "downloads" => self.popup_downloads(),
+            "control" => {
+                let Some(id) = s("downloadId") else {
+                    return fail("bad_request", "missing downloadId".into());
+                };
+                if self.item(&id).is_none_or(|i| i.trashed) {
+                    return fail("not_found", "the download is no longer in the list".into());
+                }
+                match s("action").as_deref() {
+                    Some("pause") => self.pause_items(&[id]),
+                    Some("resume") => self.start_items(&[id]),
+                    _ => return fail("bad_request", "unknown action".into()),
+                }
+                serde_json::json!({"ok": true})
+            }
             "download" => {
                 tracing::info!(
                     "browser download request from {}",
