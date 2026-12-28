@@ -123,8 +123,8 @@ keeps the request count low. Stall detection drops a connection that delivers no
 **Disk I/O and crash safety** (`segmented/writer.rs`, `storage.rs`). Data goes straight into
 `<name>.prismpart` at its final offset. One writer thread per download coalesces each
 worker's chunks into 1 MiB positioned writes (`seek_write` / `write_all_at`). An engine-wide
-64 MiB budget applies backpressure. On Windows the file is marked sparse before `set_len`;
-on Linux it is `fallocate`d. Free space is checked first. `checkpoint()` is a barrier in the
+64 MiB budget applies backpressure. On Windows the file is marked sparse before `set_len`.
+Free space is checked first. `checkpoint()` is a barrier in the
 writer: it flushes, fsyncs and then captures the segment states. A persisted state therefore
 never claims bytes that are not durably on disk, and the crash test verifies this byte for
 byte. On completion the engine fsyncs, checks the size, verifies the checksum and renames

@@ -254,8 +254,7 @@ popup connected state, media list and "All videos"; app down → fail-open + `!`
 Env: `PRISM_E2E_HEADED=1`, `PRISM_HOST_EXE=…`, `PRISM_E2E_CHROME_PATH=…` (use a specific
 Chromium / Chrome-for-Testing binary; branded Chrome/Edge cannot side-load extensions any more),
 `PRISM_E2E_BROWSERS=chromium[,chrome]` (registry keys to register). Screenshots land in
-`e2e/artifacts/`. The registry part is Windows-only; on Linux/macOS register into the matching
-Chromium config dir.
+`e2e/artifacts/`. It registers the host in the Windows registry.
 
 `node e2e/mock-app.mjs <dataDir>` runs the mock app standalone (prints every message) for manual
 testing with a real browser.
@@ -269,6 +268,6 @@ testing with a real browser.
   end-to-end here. The blocking-webRequest path only handles `Content-Disposition: attachment`
   responses and types the browser never shows; other matches go through `downloads.onCreated` + cancel (a download entry flashes, and a file that
   finishes before the app answers is downloaded by both).
-* Opera/Vivaldi/Brave use Chrome's registration; Opera's Linux/macOS directories are unverified.
+* Opera/Vivaldi/Brave use Chrome's registration.
 * Partitioned (CHIPS) cookies are only included when the browser sent them on the captured request.
 * Downloads started by `<a download>` on `blob:`/`data:` URLs, and POST form downloads, always stay in the browser.

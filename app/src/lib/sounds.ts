@@ -31,10 +31,6 @@ export function customSoundFile(
   return f?.trim() ? f : null;
 }
 
-/** Linux plays sounds through the system's player, from the app (#41): WebKitGTK's audio could
- *  stop the windows from updating. Elsewhere the window plays them. */
-export const NATIVE_SOUNDS = typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
-
 /** The file (without .wav) under /sounds that plays for `kind`; an unknown complete sound
  *  falls back to the classic one. */
 export function soundFile(kind: string, completeSound?: string): string {

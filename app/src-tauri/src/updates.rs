@@ -16,13 +16,13 @@ pub struct UpdateInfo {
     pub version: String,
     pub current: String,
     pub notes: Option<String>,
-    /// `false` where the app can't replace itself (deb/rpm, portable): offer the website instead.
+    /// `false` where the app can't replace itself (MSI, portable): offer the website instead.
     pub can_install: bool,
 }
 
-/// Only installs the updater can replace in place: the per-user setup (NSIS), the macOS app
-/// and the AppImage. MSI (per-machine) would get a second, per-user copy, deb/rpm belong to the
-/// package manager and the portable zip must stay portable — those get the website instead.
+/// Only installs the updater can replace in place: the per-user setup (NSIS) and the macOS app.
+/// MSI (per-machine) would get a second, per-user copy and the portable zip must stay portable:
+/// those get the website instead.
 fn can_self_update() -> bool {
     use tauri::utils::config::BundleType;
     // Microsoft Store installs are updated by the Store.
@@ -36,11 +36,10 @@ fn can_self_update() -> bool {
     if portable {
         return false;
     }
-    match tauri::utils::platform::bundle_type() {
-        Some(BundleType::Nsis | BundleType::App) => true,
-        Some(BundleType::AppImage) => std::env::var_os("APPIMAGE").is_some(),
-        _ => false,
-    }
+    matches!(
+        tauri::utils::platform::bundle_type(),
+        Some(BundleType::Nsis | BundleType::App)
+    )
 }
 
 /// The updater's addresses from tauri.conf.json, for the connection log.
@@ -82,7 +81,7 @@ pub async fn check_update(app: AppHandle) -> CmdResult<Option<UpdateInfo>> {
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> CmdResult<()> {
     if !can_self_update() {
-        return Err("This installation is updated by your package manager or by hand.".into());
+        return Err("This installation is updated by hand.".into());
     }
     let update = app
         .updater()
@@ -107,7 +106,7 @@ pub async fn install_update(app: AppHandle) -> CmdResult<()> {
 }
 
 /// Windows: the installer replaces the running app and exits it, so everything is saved
-/// first (and the app restarts itself if the installer can't be started). macOS/Linux: the
+/// first (and the app restarts itself if the installer can't be started). macOS: the
 /// bundle is replaced in place first, so a failure leaves the app fully working.
 async fn install_and_restart(
     app: &AppHandle,

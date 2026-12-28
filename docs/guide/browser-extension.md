@@ -74,7 +74,6 @@ grab downloads before Prism Relay sees them.
 | No **Download video** button | Hover the video; check *Show video button* in the extension options; reload the page after installing. |
 | The settings page still says it's the Chrome Web Store's extension | Remove the store's Prism from the extensions page, then load the folder if you haven't yet. |
 | "Extension ID" mismatch in Browser integration | You loaded a modified copy; the right ID is `chjpanhdhamhpmkpfoobpfpbcienngbc`. |
-| Linux Flatpak/Snap browsers | Flatpak browsers can't run native helpers (browser limitation). Snap Firefox asks for permission once. Use a deb/rpm browser for full integration. |
 
 ## From the zip file
 

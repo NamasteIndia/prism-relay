@@ -227,9 +227,9 @@ pub(crate) fn write_cookie_file(url: &str, ctx: &RequestContext) -> Result<Optio
     let Some(text) = netscape_cookies(url, cookies, expires) else {
         return Ok(None);
     };
-    // The file holds the user's session cookies for the site. On Linux the temp dir is shared by
-    // every account: create it new (nothing planted at that path is followed), owner-only (0600)
-    // and under a random name, so no other account can read it or guess it.
+    // The file holds the user's session cookies for the site: create it new (nothing
+    // planted at that path is followed), owner-only and under a random name, so no other account
+    // can read it or guess it.
     let mut file = tempfile::Builder::new()
         .prefix(COOKIE_PREFIX)
         .suffix(".txt")

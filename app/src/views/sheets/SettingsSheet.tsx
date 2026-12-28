@@ -1117,19 +1117,6 @@ export function IntegrationList({ status }: { status: IntegrationStatus | null }
     <div className="card">
       {status.browsers.map((b) => {
         const ok = b.registered && b.pointsToThisHost;
-        // A Flatpak or Snap browser is sandboxed: it can't start Prism's helper at all (#170).
-        if (b.installed && b.supported === false) {
-          return (
-            <div className="srow" key={b.browser}>
-              <Icon name="browser" size={18} className="text-tertiary" />
-              <div className="srow__txt">
-                <div className="srow__t1">{b.name ?? b.browser}</div>
-                <div className="srow__t2">{b.note?.startsWith("Snap") ? t("The Snap version can't reach Prism Relay. Install the browser's .deb or .rpm package.") : t("The Flatpak version can't reach Prism Relay. Install the browser's .deb or .rpm package.")}</div>
-              </div>
-              <span className="badge">{t("Not supported")}</span>
-            </div>
-          );
-        }
         return (
           <div className="srow" key={b.browser}>
             <Icon name="browser" size={18} className={b.installed ? "" : "text-tertiary"} />

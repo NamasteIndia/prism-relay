@@ -6,7 +6,6 @@
 //! |---|---|
 //! | Windows | `%APPDATA%\Prism` (e.g. `C:\Users\me\AppData\Roaming\Prism`) |
 //! | macOS | `~/Library/Application Support/Prism` |
-//! | Linux / other Unix | `$XDG_DATA_HOME/prism` if `XDG_DATA_HOME` is set and absolute, else `~/.local/share/prism` |
 //!
 //! The env var `PRISM_DATA_DIR` overrides all of the above (used by tests and
 //! dev setups; the app core must honour it too). Next, a `portable.txt` next to the
@@ -20,8 +19,7 @@
 //! * `logs/native-host.log` (+ `.1`) — host log (rotated at 1 MiB)
 //! * `native-messaging/` — host manifests written by [`crate::registration`] (Windows)
 //! * `app-path` — optional, written by the app: one absolute path of the app launcher
-//!   (e.g. `$APPIMAGE`); used by the host to auto-launch the app
-//! * `bin/prism-native-host` — copy of the host made by AppImage builds (stable path for manifests)
+//!   used by the host to auto-launch the app from another place than its own folder
 
 use std::env;
 use std::ffi::OsString;
@@ -43,13 +41,12 @@ fn non_empty(v: Option<OsString>) -> Option<OsString> {
 
 /// Resolves the data dir from explicit inputs (pure, testable).
 ///
-/// `os` is one of `"windows"`, `"macos"`, anything else is treated as Linux/Unix.
+/// `os` is one of `"windows"` or `"macos"`; other systems are not supported.
 pub fn resolve_data_dir(
     os: &str,
     override_dir: Option<OsString>,
     appdata: Option<OsString>,
     home: Option<OsString>,
-    xdg_data_home: Option<OsString>,
 ) -> Option<PathBuf> {
     if let Some(dir) = non_empty(override_dir) {
         return Some(PathBuf::from(dir));
@@ -62,15 +59,7 @@ pub fn resolve_data_dir(
                 .join("Application Support")
                 .join("Prism")
         }),
-        _ => {
-            if let Some(x) = non_empty(xdg_data_home) {
-                // XDG requires an absolute path; ignore relative values.
-                if x.to_string_lossy().starts_with('/') {
-                    return Some(PathBuf::from(x).join("prism"));
-                }
-            }
-            non_empty(home).map(|h| PathBuf::from(h).join(".local").join("share").join("prism"))
-        }
+        _ => None,
     }
 }
 
@@ -98,7 +87,6 @@ pub fn data_dir() -> Option<PathBuf> {
         env::var_os(DATA_DIR_ENV),
         env::var_os("APPDATA"),
         home_dir_os(),
-        env::var_os("XDG_DATA_HOME"),
     )
 }
 
@@ -113,7 +101,7 @@ pub fn logs_dir() -> Option<PathBuf> {
 }
 
 /// `<data dir>/native-messaging` — where host manifests are written on Windows
-/// (on Linux/macOS they go straight into each browser's directory).
+/// (on macOS they go straight into each browser's directory).
 pub fn manifests_dir() -> Option<PathBuf> {
     data_dir().map(|d| d.join("native-messaging"))
 }
@@ -134,8 +122,7 @@ fn home_dir_os() -> Option<OsString> {
 }
 
 /// Name of the file (inside the data dir) in which the app records the
-/// absolute path of its launcher (e.g. the `$APPIMAGE` file, whose mount path
-/// changes on every run). One UTF-8 line, surrounding whitespace ignored.
+/// absolute path of its launcher. One UTF-8 line, surrounding whitespace ignored.
 pub const APP_PATH_FILE_NAME: &str = "app-path";
 
 /// Resolution of the app executable to launch (pure, testable):
@@ -171,8 +158,7 @@ pub fn resolve_app_executable(
 /// next to `host_exe` (see [`resolve_app_executable`]).
 ///
 /// On macOS the host lives in `Prism.app/Contents/MacOS/` next to `prism-relay`, so
-/// the same "sibling file" rule applies on every OS. On Linux AppImage installs
-/// the app copies the host to `<data dir>/bin/` and writes `app-path`.
+/// the same "sibling file" rule applies on every OS.
 pub fn app_executable(host_exe: &Path) -> PathBuf {
     resolve_app_executable(env::var_os(APP_PATH_ENV), data_dir().as_deref(), host_exe)
 }
@@ -198,7 +184,7 @@ mod tests {
         // app-path pointing at a missing target is ignored
         std::fs::write(
             dir.path().join(APP_PATH_FILE_NAME),
-            "/nonexistent/Prism.AppImage\n",
+            "/nonexistent/Prism.app\n",
         )
         .unwrap();
         assert_eq!(
@@ -206,7 +192,7 @@ mod tests {
             sibling
         );
         // 2. app-path with an existing target (whitespace/BOM tolerated)
-        let launcher = dir.path().join("Prism.AppImage");
+        let launcher = dir.path().join("Prism.app");
         std::fs::write(&launcher, b"").unwrap();
         std::fs::write(
             dir.path().join(APP_PATH_FILE_NAME),
@@ -231,19 +217,13 @@ mod tests {
 
     #[test]
     fn override_wins() {
-        let d = resolve_data_dir("windows", os("X:/t"), os("C:/A"), None, None);
+        let d = resolve_data_dir("windows", os("X:/t"), os("C:/A"), None);
         assert_eq!(d, Some(PathBuf::from("X:/t")));
     }
 
     #[test]
     fn windows_appdata() {
-        let d = resolve_data_dir(
-            "windows",
-            None,
-            os("C:/Users/u/AppData/Roaming"),
-            None,
-            None,
-        );
+        let d = resolve_data_dir("windows", None, os("C:/Users/u/AppData/Roaming"), None);
         assert_eq!(
             d,
             Some(PathBuf::from("C:/Users/u/AppData/Roaming").join("Prism"))
@@ -251,19 +231,8 @@ mod tests {
     }
 
     #[test]
-    fn linux_xdg_and_default() {
-        let d = resolve_data_dir("linux", None, None, os("/home/u"), os("/data"));
-        assert_eq!(d, Some(PathBuf::from("/data/prism")));
-        // relative XDG_DATA_HOME is ignored per spec
-        let d = resolve_data_dir("linux", None, None, os("/home/u"), os("rel"));
-        assert_eq!(d, Some(PathBuf::from("/home/u/.local/share/prism")));
-        let d = resolve_data_dir("linux", os(""), None, os("/home/u"), None);
-        assert_eq!(d, Some(PathBuf::from("/home/u/.local/share/prism")));
-    }
-
-    #[test]
     fn macos() {
-        let d = resolve_data_dir("macos", None, None, os("/Users/u"), None);
+        let d = resolve_data_dir("macos", None, None, os("/Users/u"));
         assert_eq!(
             d,
             Some(PathBuf::from("/Users/u/Library/Application Support/Prism"))

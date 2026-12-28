@@ -14,11 +14,6 @@
 //!   whose default value is the manifest path:
 //!   Chrome/Brave/Vivaldi/Opera → `Google\Chrome`, Chromium and Chrome for Testing →
 //!   `Chromium`, Edge → `Microsoft\Edge`, Firefox → `Mozilla`.
-//! * **Linux** — `dev.prism.host.json` in each browser's `NativeMessagingHosts`
-//!   dir under `$XDG_CONFIG_HOME` (default `~/.config`), Firefox in
-//!   `~/.mozilla/native-messaging-hosts`, Waterfox in `~/.waterfox/native-messaging-hosts`
-//!   (and Firefox's). Flatpak browsers are detected and
-//!   reported as unsupported.
 //! * **macOS** — `~/Library/Application Support/<browser>/NativeMessagingHosts`,
 //!   Firefox in `~/Library/Application Support/Mozilla/NativeMessagingHosts`.
 
@@ -62,7 +57,7 @@ pub enum Browser {
     /// Zen Browser, Firefox-based: Firefox's extension and Firefox's native messaging locations.
     Zen,
     /// Waterfox, Firefox-based: Firefox's extension, its own profile dir, and its own native
-    /// messaging dir (`~/.waterfox/native-messaging-hosts` on Linux) next to Firefox's.
+    /// messaging dir next to Firefox's.
     Waterfox,
 }
 
@@ -156,7 +151,7 @@ impl FromStr for Browser {
 pub struct Locations {
     /// Windows: directory for the manifest files (default `<data dir>/native-messaging`).
     pub manifest_dir: Option<PathBuf>,
-    /// Testing: replaces the home directory used for Linux/macOS browser dirs.
+    /// Testing: replaces the home directory used for macOS browser dirs.
     pub home: Option<PathBuf>,
     /// Testing (Windows): replaces `Software` as the HKCU root of all keys,
     /// e.g. `Software\PrismTest`, so tests never touch real browser keys.
@@ -198,7 +193,7 @@ pub struct BrowserStatus {
     pub name: String,
     /// The browser (its profile dir) was detected for this user.
     pub installed: bool,
-    /// `false` for setups native messaging can't reach (e.g. Flatpak browsers).
+    /// `false` for setups native messaging can't reach (none on Windows and macOS).
     pub supported: bool,
     /// A valid `dev.prism.host` manifest is registered for this browser.
     pub registered: bool,
@@ -207,7 +202,7 @@ pub struct BrowserStatus {
     pub points_to_this_host: bool,
     /// Origins (Chromium) or extension IDs (Firefox) the manifest allows.
     pub allowed: Vec<String>,
-    /// Registry key (Windows) or directory (Linux/macOS) consulted.
+    /// Registry key (Windows) or directory (macOS) consulted.
     pub location: String,
     pub note: Option<String>,
 }
@@ -555,7 +550,7 @@ mod platform {
 }
 
 // ---------------------------------------------------------------------------
-// Linux / macOS
+// macOS
 
 #[cfg(not(windows))]
 mod platform {
@@ -571,98 +566,44 @@ mod platform {
     /// Browser profile root (for detection) and the NativeMessagingHosts dirs it reads.
     fn dirs(b: Browser, loc: &Locations) -> Result<(PathBuf, Vec<PathBuf>), RegistrationError> {
         let home = home(loc)?;
-        if cfg!(target_os = "macos") {
-            let base = home.join("Library").join("Application Support");
-            let nmh = |p: &str| base.join(p).join("NativeMessagingHosts");
-            Ok(match b {
-                // Every Chrome channel reads native messaging manifests from its own profile
-                // dir, so Chrome Dev/Beta/Canary need their own copy.
-                Browser::Chrome => {
-                    let google = base.join("Google");
-                    channel_dirs(vec![
-                        google.join("Chrome"),
-                        google.join("Chrome Dev"),
-                        google.join("Chrome Beta"),
-                        google.join("Chrome Canary"),
-                    ])
-                }
-                Browser::ChromeForTesting => (
-                    base.join("Google/Chrome for Testing"),
-                    vec![nmh("Google/Chrome for Testing")],
-                ),
-                Browser::Chromium => (base.join("Chromium"), vec![nmh("Chromium")]),
-                Browser::Edge => (base.join("Microsoft Edge"), vec![nmh("Microsoft Edge")]),
-                Browser::Brave => brave(&base),
-                Browser::Vivaldi => (base.join("Vivaldi"), vec![nmh("Vivaldi")]),
-                // Opera reportedly only works with Chrome's directory on macOS.
-                Browser::Opera => (
-                    base.join("com.operasoftware.Opera"),
-                    vec![nmh("Google/Chrome"), nmh("Opera")],
-                ),
-                // Helium's product dir (helium-macos change-product-dir-name.patch); it also
-                // falls back to Chrome's directory (helium scan-chrome-native-messaging-hosts.patch).
-                Browser::Helium => (base.join("net.imput.helium"), vec![nmh("net.imput.helium")]),
-                Browser::Thorium => (base.join("Thorium"), vec![nmh("Thorium")]),
-                Browser::Firefox => (base.join("Firefox"), vec![nmh("Mozilla")]),
-                // Zen keeps its profiles in "zen" but reads Firefox's NativeMessagingHosts.
-                Browser::Zen => (base.join("zen"), vec![nmh("Mozilla")]),
-                // Waterfox keeps its profiles in "Waterfox" (nsXREDirProvider.cpp) and reads its
-                // own NativeMessagingHosts and Firefox's (NativeManifests.sys.mjs).
-                Browser::Waterfox => (base.join("Waterfox"), vec![nmh("Waterfox"), nmh("Mozilla")]),
-            })
-        } else {
-            let config = config_home(loc, &home);
-            let nmh = |p: &str| config.join(p).join("NativeMessagingHosts");
-            Ok(match b {
-                // Chrome channels: stable, beta, dev (`google-chrome-unstable`) and canary
-                // (Chromium's docs/user_data_dir.md).
-                Browser::Chrome => channel_dirs(vec![
-                    config.join("google-chrome"),
-                    config.join("google-chrome-beta"),
-                    config.join("google-chrome-unstable"),
-                    config.join("google-chrome-canary"),
-                ]),
-                Browser::ChromeForTesting => (
-                    config.join("google-chrome-for-testing"),
-                    vec![nmh("google-chrome-for-testing")],
-                ),
-                Browser::Chromium => (config.join("chromium"), vec![nmh("chromium")]),
-                Browser::Edge => (config.join("microsoft-edge"), vec![nmh("microsoft-edge")]),
-                Browser::Brave => brave(&config),
-                Browser::Vivaldi => (config.join("vivaldi"), vec![nmh("vivaldi")]),
-                // Some Opera builds read Chrome's directory: write both.
-                Browser::Opera => (
-                    config.join("opera"),
-                    vec![nmh("opera"), nmh("google-chrome")],
-                ),
-                // Helium's config dir (helium-linux change-chromium-branding.patch).
-                Browser::Helium => (
-                    config.join("net.imput.helium"),
-                    vec![nmh("net.imput.helium")],
-                ),
-                // ~/.config/thorium, as the report in #219 found (and its workaround used).
-                Browser::Thorium => (config.join("thorium"), vec![nmh("thorium")]),
-                Browser::Firefox => (
-                    home.join(".mozilla/firefox"),
-                    vec![home.join(".mozilla/native-messaging-hosts")],
-                ),
-                // zen-browser/desktop#10622: Zen reads ~/.mozilla/native-messaging-hosts.
-                Browser::Zen => (
-                    home.join(".zen"),
-                    vec![home.join(".mozilla/native-messaging-hosts")],
-                ),
-                // Waterfox's dot-dir holds both its profiles and its own native-messaging-hosts
-                // (nsXREDirProvider.cpp); it reads Firefox's dir as well (NativeManifests.sys.mjs),
-                // where Firefox's copy is the same file.
-                Browser::Waterfox => (
-                    home.join(".waterfox"),
-                    vec![
-                        home.join(".waterfox/native-messaging-hosts"),
-                        home.join(".mozilla/native-messaging-hosts"),
-                    ],
-                ),
-            })
-        }
+        let base = home.join("Library").join("Application Support");
+        let nmh = |p: &str| base.join(p).join("NativeMessagingHosts");
+        Ok(match b {
+            // Every Chrome channel reads native messaging manifests from its own profile
+            // dir, so Chrome Dev/Beta/Canary need their own copy.
+            Browser::Chrome => {
+                let google = base.join("Google");
+                channel_dirs(vec![
+                    google.join("Chrome"),
+                    google.join("Chrome Dev"),
+                    google.join("Chrome Beta"),
+                    google.join("Chrome Canary"),
+                ])
+            }
+            Browser::ChromeForTesting => (
+                base.join("Google/Chrome for Testing"),
+                vec![nmh("Google/Chrome for Testing")],
+            ),
+            Browser::Chromium => (base.join("Chromium"), vec![nmh("Chromium")]),
+            Browser::Edge => (base.join("Microsoft Edge"), vec![nmh("Microsoft Edge")]),
+            Browser::Brave => brave(&base),
+            Browser::Vivaldi => (base.join("Vivaldi"), vec![nmh("Vivaldi")]),
+            // Opera reportedly only works with Chrome's directory on macOS.
+            Browser::Opera => (
+                base.join("com.operasoftware.Opera"),
+                vec![nmh("Google/Chrome"), nmh("Opera")],
+            ),
+            // Helium's product dir (helium-macos change-product-dir-name.patch); it also
+            // falls back to Chrome's directory (helium scan-chrome-native-messaging-hosts.patch).
+            Browser::Helium => (base.join("net.imput.helium"), vec![nmh("net.imput.helium")]),
+            Browser::Thorium => (base.join("Thorium"), vec![nmh("Thorium")]),
+            Browser::Firefox => (base.join("Firefox"), vec![nmh("Mozilla")]),
+            // Zen keeps its profiles in "zen" but reads Firefox's NativeMessagingHosts.
+            Browser::Zen => (base.join("zen"), vec![nmh("Mozilla")]),
+            // Waterfox keeps its profiles in "Waterfox" (nsXREDirProvider.cpp) and reads its
+            // own NativeMessagingHosts and Firefox's (NativeManifests.sys.mjs).
+            Browser::Waterfox => (base.join("Waterfox"), vec![nmh("Waterfox"), nmh("Mozilla")]),
+        })
     }
 
     /// Brave and Brave Origin across all channels (stable, Beta, Dev, Nightly), each with its
@@ -686,69 +627,6 @@ mod platform {
             .map(|r| r.join("NativeMessagingHosts"))
             .collect();
         (found.remove(0), nmh)
-    }
-
-    /// `$XDG_CONFIG_HOME` when set and absolute, else `~/.config` (always the latter in tests,
-    /// which set `loc.home`).
-    fn config_home(loc: &Locations, home: &Path) -> PathBuf {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .filter(|v| loc.home.is_none() && v.to_string_lossy().starts_with('/'))
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".config"))
-    }
-
-    /// Other profile roots that also mean "installed" (detection only, Linux). Firefox 147+ and
-    /// Zen 1.18.6b+ put new profiles under XDG config (`mozilla/firefox`, `zen`) when the old
-    /// dot-dir doesn't exist, yet both still read native messaging manifests from
-    /// `~/.mozilla/native-messaging-hosts` (Firefox forces the legacy path for
-    /// `XRE_USER_NATIVE_MANIFESTS` in nsXREDirProvider.cpp).
-    fn other_profiles(b: Browser, loc: &Locations) -> Vec<PathBuf> {
-        if cfg!(target_os = "macos") {
-            return Vec::new();
-        }
-        let Ok(home) = home(loc) else {
-            return Vec::new();
-        };
-        let config = config_home(loc, &home);
-        match b {
-            Browser::Firefox => vec![config.join("mozilla/firefox")],
-            Browser::Zen => vec![config.join("zen")],
-            _ => Vec::new(),
-        }
-    }
-
-    /// Flatpak app id, used to detect sandboxed installs we can't serve.
-    fn flatpak_id(b: Browser) -> Option<&'static str> {
-        if cfg!(target_os = "macos") {
-            return None;
-        }
-        Some(match b {
-            Browser::Chrome => "com.google.Chrome",
-            Browser::Chromium => "org.chromium.Chromium",
-            Browser::Edge => "com.microsoft.Edge",
-            Browser::Brave => "com.brave.Browser",
-            Browser::Vivaldi => "com.vivaldi.Vivaldi",
-            Browser::Opera => "com.opera.Opera",
-            Browser::Firefox => "org.mozilla.firefox",
-            Browser::Zen => "app.zen_browser.zen",
-            Browser::Waterfox => "net.waterfox.waterfox",
-            Browser::ChromeForTesting | Browser::Helium | Browser::Thorium => return None,
-        })
-    }
-
-    /// Snap name of a Chromium-based browser, to detect confined installs we can't serve (#170).
-    /// Snap Firefox is handled apart: it reaches the host through the WebExtensions portal.
-    fn snap_name(b: Browser) -> Option<&'static str> {
-        if cfg!(target_os = "macos") {
-            return None;
-        }
-        match b {
-            Browser::Chromium => Some("chromium"),
-            Browser::Brave => Some("brave"),
-            Browser::Opera => Some("opera"),
-            Browser::Vivaldi => Some("vivaldi"),
-            _ => None,
-        }
     }
 
     fn manifest_name() -> String {
@@ -803,7 +681,7 @@ mod platform {
             st.note = Some("home directory not found".into());
             return st;
         };
-        st.installed = profile.exists() || other_profiles(b, loc).iter().any(|p| p.exists());
+        st.installed = profile.exists();
         st.location = nmh_dirs[0].to_string_lossy().into();
         for d in &nmh_dirs {
             let f = d.join(manifest_name());
@@ -823,37 +701,6 @@ mod platform {
                 break;
             }
         }
-        if let (Some(id), Ok(h)) = (flatpak_id(b), home(loc))
-            && !st.installed
-            && h.join(".var/app").join(id).exists()
-        {
-            st.installed = true;
-            st.supported = false;
-            st.note = Some(format!(
-                "Flatpak browser ({id}): native messaging is not supported inside the Flatpak sandbox"
-            ));
-        }
-        if let (Some(name), Ok(h)) = (snap_name(b), home(loc))
-            && !st.installed
-            && h.join("snap").join(name).exists()
-        {
-            st.installed = true;
-            st.supported = false;
-            st.note = Some(format!(
-                "Snap browser ({name}): native messaging is not supported inside the Snap sandbox; install the .deb or .rpm package"
-            ));
-        }
-        if b == Browser::Firefox
-            && let Ok(h) = home(loc)
-            && !cfg!(target_os = "macos")
-            && h.join("snap/firefox").exists()
-        {
-            st.installed = true;
-            st.note = Some(
-                "Snap Firefox: works through the WebExtensions portal (a consent prompt is shown)"
-                    .into(),
-            );
-        }
         st
     }
 }
@@ -864,7 +711,7 @@ mod platform {
 /// Registers the host for `opts.browsers` (empty = all) and returns the
 /// resulting status. Idempotent; unchanged files/keys are not rewritten.
 ///
-/// On Linux/macOS, browsers that are not installed are skipped unless they
+/// On macOS, browsers that are not installed are skipped unless they
 /// were named explicitly (so we don't create config dirs for absent browsers).
 /// On Windows every requested browser is registered (registry only).
 pub fn register(opts: &RegisterOptions) -> Result<Vec<BrowserStatus>, RegistrationError> {
@@ -961,31 +808,6 @@ mod tests {
     }
 
     #[test]
-    fn the_linux_packages_allow_the_same_extensions() {
-        // GHSA-v59w-jfj8-7pf6: postinst.sh wrote the old Firefox ID into the system-wide
-        // manifests for years after the app had moved on. Both must name the same extensions.
-        let script = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/linux/postinst.sh"),
-        )
-        .unwrap();
-        let value = |key: &str| {
-            script
-                .lines()
-                .find_map(|l| l.trim().strip_prefix(&format!("{key}=")))
-                .map(|v| v.trim().trim_matches('"').to_string())
-        };
-        assert_eq!(value("CHROME_ID").as_deref(), Some(CHROME_EXTENSION_ID));
-        assert_eq!(
-            value("ORIGINAL_CHROME_ID").as_deref(),
-            Some(ORIGINAL_CHROME_EXTENSION_ID)
-        );
-        assert_eq!(
-            value("FIREFOX_ID").as_deref(),
-            Some(crate::FIREFOX_EXTENSION_ID)
-        );
-    }
-
-    #[test]
     fn browser_parse_roundtrip() {
         for b in Browser::ALL {
             assert_eq!(b.id().parse::<Browser>().unwrap(), b);
@@ -1043,81 +865,6 @@ mod tests {
         }
     }
 
-    /// A Chromium-based browser installed only as a snap (#170) shows as installed but not
-    /// supported, with a note, instead of "not installed"; nothing is registered for it.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn snap_chromium_browsers_are_reported_unsupported() {
-        let dir = tempfile::tempdir().unwrap();
-        let host = dir.path().join(crate::HOST_BINARY_NAME);
-        fs::write(&host, b"").unwrap();
-        let home = dir.path().join("home");
-        let loc = Locations {
-            manifest_dir: None,
-            home: Some(home.clone()),
-            registry_root: None,
-        };
-        fs::create_dir_all(home.join("snap/brave/current")).unwrap();
-        let st = &status(&[Browser::Brave], &host, &loc)[0];
-        assert!(st.installed && !st.supported, "{st:?}");
-        assert!(
-            st.note
-                .as_deref()
-                .unwrap_or("")
-                .starts_with("Snap browser (brave)")
-        );
-        let mut opts = RegisterOptions::new(&host);
-        opts.locations = loc.clone();
-        register(&opts).unwrap();
-        assert!(!home.join(".config/BraveSoftware").exists());
-        // A regular install next to the snap is served as usual.
-        fs::create_dir_all(home.join(".config/BraveSoftware/Brave-Browser")).unwrap();
-        let st = &status(&[Browser::Brave], &host, &loc)[0];
-        assert!(st.installed && st.supported && st.note.is_none(), "{st:?}");
-        // Chrome has no snap: nothing changes for it.
-        fs::create_dir_all(home.join("snap/google-chrome")).unwrap();
-        assert!(!status(&[Browser::Chrome], &host, &loc)[0].installed);
-    }
-
-    /// Waterfox gets the Firefox manifest (and Firefox's extension IDs) in its own dir on
-    /// Linux; unregistering it alone keeps the shared Firefox registration.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn waterfox_registers_in_its_own_dir_and_keeps_firefox() {
-        let dir = tempfile::tempdir().unwrap();
-        let host = dir.path().join(crate::HOST_BINARY_NAME);
-        fs::write(&host, b"").unwrap();
-        let home = dir.path().join("home");
-        fs::create_dir_all(home.join(".waterfox")).unwrap();
-        let loc = Locations {
-            home: Some(home.clone()),
-            ..Default::default()
-        };
-        let mut opts = RegisterOptions::new(&host);
-        opts.browsers = vec![Browser::Waterfox, Browser::Firefox];
-        opts.locations = loc.clone();
-        let st = register(&opts).unwrap();
-        let wf = st.iter().find(|s| s.browser == Browser::Waterfox).unwrap();
-        assert!(
-            wf.installed && wf.registered && wf.points_to_this_host,
-            "{wf:?}"
-        );
-        assert_eq!(wf.allowed, crate::firefox_extension_ids());
-        assert!(
-            home.join(".waterfox/native-messaging-hosts/dev.prism.host.json")
-                .exists()
-        );
-        assert_eq!("waterfox".parse::<Browser>().unwrap(), Browser::Waterfox);
-
-        unregister(&[Browser::Waterfox], &loc).unwrap();
-        assert!(
-            !home
-                .join(".waterfox/native-messaging-hosts/dev.prism.host.json")
-                .exists()
-        );
-        assert!(status(&[Browser::Firefox], &host, &loc)[0].registered);
-    }
-
     /// Helium gets the Chromium manifest in its own place; Zen gets Firefox's manifest where
     /// Firefox reads it, and unregistering Zen alone keeps Firefox's registration.
     #[test]
@@ -1173,7 +920,7 @@ mod tests {
         }
     }
 
-    /// #219: Thorium reads its own folder (`~/.config/thorium` on Linux), not Chrome's or Brave's.
+    /// #219: Thorium reads its own folder, not Chrome's or Brave's.
     #[test]
     fn thorium_registers_where_it_reads() {
         let dir = tempfile::tempdir().unwrap();
@@ -1193,10 +940,8 @@ mod tests {
         assert_eq!(st[0].allowed, chrome_origins());
         let place = if cfg!(windows) {
             "Thorium\\NativeMessagingHosts"
-        } else if cfg!(target_os = "macos") {
-            "Thorium/NativeMessagingHosts"
         } else {
-            "thorium/NativeMessagingHosts"
+            "Thorium/NativeMessagingHosts"
         };
         assert!(st[0].location.contains(place), "{}", st[0].location);
         assert_eq!("Thorium".parse::<Browser>().unwrap(), Browser::Thorium);
@@ -1207,93 +952,6 @@ mod tests {
             let _ =
                 winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).delete_subkey_all(&unique);
         }
-    }
-
-    /// Zen 1.18.6b+ and Firefox 147+ keep fresh profiles in `~/.config/zen` and
-    /// `~/.config/mozilla/firefox` (no `~/.zen` / `~/.mozilla/firefox`). They still count as
-    /// installed, so Repair (no explicit browsers) writes the manifest they read in
-    /// `~/.mozilla/native-messaging-hosts`.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn xdg_only_zen_and_firefox_are_detected_and_registered() {
-        let dir = tempfile::tempdir().unwrap();
-        let host = dir.path().join(crate::HOST_BINARY_NAME);
-        fs::write(&host, b"").unwrap();
-        let home = dir.path().join("home");
-        let loc = Locations {
-            manifest_dir: None,
-            home: Some(home.clone()),
-            registry_root: None,
-        };
-        let manifest = home
-            .join(".mozilla/native-messaging-hosts")
-            .join(format!("{HOST_NAME}.json"));
-        let mut opts = RegisterOptions::new(&host);
-        opts.locations = loc.clone();
-        for profile in [".config/zen", ".config/mozilla/firefox"] {
-            let _ = fs::remove_dir_all(&home);
-            fs::create_dir_all(home.join(profile)).unwrap();
-            register(&opts).unwrap();
-            assert!(manifest.is_file(), "{profile}: manifest not written");
-            let b = if profile.ends_with("zen") {
-                Browser::Zen
-            } else {
-                Browser::Firefox
-            };
-            let st = &status(&[b], &host, &loc)[0];
-            assert!(
-                st.installed && st.registered && st.points_to_this_host,
-                "{st:?}"
-            );
-        }
-    }
-
-    /// Brave Origin keeps its own folder (`~/.config/BraveSoftware/Brave-Origin`) and reads its
-    /// NativeMessagingHosts from there; plain Brave's registration is unchanged.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn brave_origin_is_detected_and_registered() {
-        let dir = tempfile::tempdir().unwrap();
-        let host = dir.path().join(crate::HOST_BINARY_NAME);
-        fs::write(&host, b"").unwrap();
-        let home = dir.path().join("home");
-        let loc = Locations {
-            manifest_dir: None,
-            home: Some(home.clone()),
-            registry_root: None,
-        };
-        let mut opts = RegisterOptions::new(&host);
-        opts.locations = loc.clone();
-        let brave = home.join(".config/BraveSoftware/Brave-Browser");
-        let origin = home.join(".config/BraveSoftware/Brave-Origin");
-        let manifest = |root: &Path| {
-            root.join("NativeMessagingHosts")
-                .join(format!("{HOST_NAME}.json"))
-        };
-
-        // Only Brave Origin: registered there, no Brave folder created.
-        fs::create_dir_all(&origin).unwrap();
-        register(&opts).unwrap();
-        assert!(manifest(&origin).is_file());
-        assert!(!brave.exists(), "nothing created for plain Brave");
-        let st = &status(&[Browser::Brave], &host, &loc)[0];
-        assert!(
-            st.installed && st.registered && st.points_to_this_host,
-            "{st:?}"
-        );
-
-        // Both: both folders get the manifest; unregistering removes both.
-        fs::create_dir_all(&brave).unwrap();
-        register(&opts).unwrap();
-        assert!(manifest(&brave).is_file() && manifest(&origin).is_file());
-        unregister(&[Browser::Brave], &loc).unwrap();
-        assert!(!manifest(&brave).exists() && !manifest(&origin).exists());
-
-        // Only plain Brave: as before, no Brave Origin folder.
-        fs::remove_dir_all(&origin).unwrap();
-        register(&opts).unwrap();
-        assert!(manifest(&brave).is_file());
-        assert!(!origin.exists());
     }
 
     /// Chrome Dev (and Beta/Canary) read native messaging manifests from their own profile
@@ -1310,15 +968,8 @@ mod tests {
             home: Some(home.clone()),
             registry_root: None,
         };
-        let (stable, dev) = if cfg!(target_os = "macos") {
-            let google = home.join("Library/Application Support/Google");
-            (google.join("Chrome"), google.join("Chrome Dev"))
-        } else {
-            (
-                home.join(".config/google-chrome"),
-                home.join(".config/google-chrome-unstable"),
-            )
-        };
+        let google = home.join("Library/Application Support/Google");
+        let (stable, dev) = (google.join("Chrome"), google.join("Chrome Dev"));
         let manifest = |root: &Path| {
             root.join("NativeMessagingHosts")
                 .join(format!("{HOST_NAME}.json"))
@@ -1352,11 +1003,7 @@ mod tests {
             home: Some(home.clone()),
             registry_root: None,
         };
-        let vendor = if cfg!(target_os = "macos") {
-            home.join("Library/Application Support/BraveSoftware")
-        } else {
-            home.join(".config/BraveSoftware")
-        };
+        let vendor = home.join("Library/Application Support/BraveSoftware");
         let stable = vendor.join("Brave-Browser");
         let origin_nightly = vendor.join("Brave-Origin-Nightly");
         let browser_nightly = vendor.join("Brave-Browser-Nightly");

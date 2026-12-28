@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import { api, onCoreEvent } from "./api";
 import { parseHex, setCustomAccent } from "./color";
-import { customSoundFile, NATIVE_SOUNDS, soundFile } from "./sounds";
+import { customSoundFile, soundFile } from "./sounds";
 import { applyZoom, uiZoom } from "./zoom";
 import type {
   Bootstrap,
@@ -188,8 +188,7 @@ export function handleEvent(e: CoreEvent) {
       st.applySettings(e.payload);
       break;
     case "playSound":
-      // On Linux the app plays it (once), not each window.
-      if (!NATIVE_SOUNDS) playSound(e.payload.kind);
+      playSound(e.payload.kind);
       break;
     case "postActionPending":
       useApp.setState({
@@ -209,7 +208,7 @@ export function handleEvent(e: CoreEvent) {
 /** Reflect appearance settings on <html> (theme, accent, density, glass, motion). */
 /**
  * Whether the OS puts a material behind the window (Mica on Windows 11, vibrancy on macOS).
- * Without one (Linux, Windows 10) the window keeps its own background: a see-through canvas would
+ * Without one (Windows 10) the window keeps its own background: a see-through canvas would
  * show the desktop, whatever it looks like, behind the light or dark theme.
  */
 let nativeMaterial = true;
@@ -267,10 +266,6 @@ const customCache: Record<string, Promise<string>> = {};
 export function playSound(kind: string, completeSound?: string) {
   const s = useApp.getState().settings;
   if (!s?.sounds.enabled) return;
-  if (NATIVE_SOUNDS) {
-    void api.playSound(kind, completeSound).catch(() => undefined);
-    return;
-  }
   const complete = completeSound ?? s.sounds.completeSound;
   const volume = Math.max(0, Math.min(1, s.sounds.volume));
   const builtIn = () => {

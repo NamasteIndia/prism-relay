@@ -36,8 +36,7 @@ export default function CompleteWindow({ id }: { id: string }) {
   // Native drag-out: the webview starts an HTML drag, we cancel it and hand the
   // still-pressed mouse to the OS with the real file, so it drops into WhatsApp,
   // a mail, Explorer… exactly like dragging it from a folder.
-  // Windows and macOS: Linux has no drag-out yet (the command says so), so nothing to grab there.
-  const canDrag = !!item && item.status === "completed" && !/Linux/i.test(navigator.userAgent);
+  const canDrag = !!item && item.status === "completed";
   const onDragStart = (e: React.DragEvent) => {
     e.preventDefault();
     if (canDrag) void attempt(api.startFileDrag(id), t("Could not drag the file"));

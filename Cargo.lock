@@ -3617,15 +3617,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
-name = "lzma-rust2"
-version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7277c9742229dc25243236d578b6471a798c554512c6f6a04365ec2e87c2a3bb"
-dependencies = [
- "sha2 0.11.1",
-]
-
-[[package]]
 name = "m3u8-rs"
 version = "6.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4736,7 +4727,6 @@ dependencies = [
  "anyhow",
  "arboard",
  "drag",
- "libc",
  "prism-core",
  "prism-native-host",
  "prism-torrent",
@@ -4833,7 +4823,6 @@ dependencies = [
  "percent-encoding",
  "prism-testserver",
  "reqwest",
- "rustix",
  "rustls",
  "rustls-platform-verifier",
  "serde",
@@ -4913,13 +4902,11 @@ dependencies = [
  "bytes",
  "chrono",
  "futures-util",
- "lzma-rust2",
  "prism-engine",
  "reqwest",
  "serde",
  "serde_json",
  "sha2 0.11.1",
- "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

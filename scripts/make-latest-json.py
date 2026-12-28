@@ -17,9 +17,6 @@ base = os.environ.get("UPDATE_BASE_URL") or f"https://github.com/NamasteIndia/pr
 # platform key -> file-name suffix of its update bundle
 PLATFORMS = {
     "windows-x86_64": "_x64-setup.exe",
-    "darwin-aarch64": "_aarch64.app.tar.gz",
-    "darwin-x86_64": "_x64.app.tar.gz",
-    "linux-x86_64": "_amd64.AppImage",
 }
 
 platforms = {}

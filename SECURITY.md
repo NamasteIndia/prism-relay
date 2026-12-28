@@ -46,7 +46,7 @@ signed through Sigstore, of the repository, workflow and tag that built it. To c
 with the [GitHub CLI](https://cli.github.com/), replacing the file name and the version:
 
 ```sh
-gh attestation verify Prism-Relay_1.3.18_amd64.AppImage -R NamasteIndia/prism-relay \
+gh attestation verify Prism-Relay_1.3.18_x64-setup.exe -R NamasteIndia/prism-relay \
   --signer-workflow NamasteIndia/prism-relay/.github/workflows/release.yml \
   --source-ref refs/tags/v1.3.18
 ```

@@ -328,8 +328,7 @@ interface RowProps {
 
 // A finished file drags out of the list by its icon (#245), into a chat, an e-mail, a folder or
 // a video editor; when its row is selected, every selected finished file goes along. The rest of
-// the row still selects by dragging (#208). Not on Linux yet.
-const CAN_DRAG_OUT = typeof navigator !== "undefined" && !/Linux/i.test(navigator.userAgent);
+// the row still selects by dragging (#208).
 
 function dragOutProps(id: string) {
   const plain = (e: React.MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey);
@@ -373,7 +372,7 @@ const Row = memo(function Row({ id, index, top, cols, selected, fresh, compact, 
   // Finished, but the file is no longer where it was saved (#225): a quiet word under the name
   // (a dot on the file's icon in compact rows); the status stays Completed.
   const missing = gone && status === "completed";
-  const dragOut = CAN_DRAG_OUT && status === "completed" && !gone;
+  const dragOut = status === "completed" && !gone;
 
   const cell = (c: ColumnDef) => {
     switch (c.key) {

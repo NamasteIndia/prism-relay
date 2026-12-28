@@ -41,7 +41,7 @@ const FIREFOX_FAMILY = ["firefox", "zen", "waterfox"];
 /** Prism's add-on in Firefox Add-ons: the only way to keep it in Firefox, Zen and Waterfox. */
 export const FIREFOX_ADDON_URL = "https://addons.mozilla.org/firefox/addon/prism-download-manager/";
 
-const OS: "windows" | "mac" | "linux" = /Mac/i.test(navigator.userAgent) ? "mac" : /Linux/i.test(navigator.userAgent) ? "linux" : "windows";
+const OS: "windows" | "mac" = /Mac/i.test(navigator.userAgent) ? "mac" : "windows";
 
 /** Polls the integration status while mounted; `connected` turns true when the extension says hello. */
 export function useExtensionStatus(intervalMs = 2000) {
@@ -151,17 +151,8 @@ export function BrowserConnect({ status, connected, hideOwnStatus }: { status: I
           ),
           enter: <span className="kbd">Return</span>,
         })
-      : OS === "linux"
-        ? tr("In the window that opens press {keys}, paste the path and press {enter}.", {
-            keys: (
-              <>
-                <span className="kbd">Ctrl</span> <span className="kbd">L</span>
-              </>
-            ),
-            enter: <span className="kbd">Enter</span>,
-          })
-        : // "Select Folder" is the system dialog's own button, in the system's language.
-          tr("Paste the path into the folder field of the window that opens and press {button}.", { button: <b>Select Folder</b> });
+      : // "Select Folder" is the system dialog's own button, in the system's language.
+        tr("Paste the path into the folder field of the window that opens and press {button}.", { button: <b>Select Folder</b> });
 
   return (
     <div className="bconnect">

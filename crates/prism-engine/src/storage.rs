@@ -5,7 +5,6 @@
 //!   (best effort) only once the file is complete: clearing it on a part file makes NTFS
 //!   allocate and zero every range not downloaded yet, in one call (#70: minutes of disk
 //!   writes after Pause on a 10 GB file).
-//! * Linux: `fallocate` reserves the space (falls back to `set_len` when unsupported).
 //! * Elsewhere: `set_len` (sparse on APFS/most Unix file systems).
 
 use std::fs::{File, OpenOptions};
@@ -46,17 +45,7 @@ fn allocate(file: &File, size: u64) -> io::Result<()> {
         let _ = set_sparse(file, true);
         file.set_len(size)
     }
-    #[cfg(target_os = "linux")]
-    {
-        use rustix::fs::{FallocateFlags, fallocate};
-        match fallocate(file, FallocateFlags::empty(), 0, size) {
-            Ok(()) => Ok(()),
-            Err(e) if e == rustix::io::Errno::NOSPC => Err(io::Error::from(e)),
-            // EOPNOTSUPP (tmpfs on old kernels, NFS, FAT …): fall back to a sparse set_len.
-            Err(_) => file.set_len(size),
-        }
-    }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(windows))]
     {
         file.set_len(size)
     }
@@ -172,9 +161,8 @@ pub(crate) fn check_free_space(dir: &Path, needed: u64) -> Result<(), EngineErro
 }
 
 /// What the volume still has to provide to finish a resumed part file of `total` bytes with
-/// `remaining` bytes missing. Space the file already holds is not needed again: on Linux
-/// `fallocate` reserved the whole size when the download started, so a 200 GB file that is half
-/// done needs nothing more, not another 100 GB (#207). Sparse files hold only what was written.
+/// `remaining` bytes missing. Space the file already holds is not needed again
+/// (#207); sparse files hold only what was written.
 pub(crate) fn space_needed(file: &File, total: u64, remaining: u64) -> u64 {
     #[cfg(unix)]
     {
@@ -280,12 +268,9 @@ mod tests {
         let remaining = size - (1 << 20);
         let needed = space_needed(&f, size, remaining);
         assert!(needed <= remaining);
-        // Linux reserved the whole file up front (#207): nothing more is needed. The sparse file
-        // on Windows holds only the written megabyte and needs the rest. (APFS reports the file
-        // as fully allocated: nothing more there either.)
-        if cfg!(target_os = "linux") {
-            assert_eq!(needed, 0);
-        } else if cfg!(windows) {
+        // The sparse file on Windows holds only the written megabyte and needs the rest. (APFS
+        // reports the file as fully allocated: nothing more there.)
+        if cfg!(windows) {
             assert_eq!(needed, remaining);
         }
     }

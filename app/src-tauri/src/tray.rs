@@ -10,14 +10,14 @@ use tauri::{AppHandle, Manager, Wry};
 
 pub const TRAY_ID: &str = "prism-tray";
 
-/// Windows and Linux put the icon in the tray, macOS in the menu bar.
+/// Windows puts the icon in the tray, macOS in the menu bar.
 const HIDE_LABEL: &str = if cfg!(target_os = "macos") {
     "Hide menu bar icon"
 } else {
     "Hide tray icon"
 };
 
-// Windows/Linux trays are usually dark: white glyphs. macOS uses template images
+// Windows trays are usually dark: white glyphs. macOS uses template images
 // (black + alpha) that the menu bar tints for light/dark automatically.
 #[cfg(not(target_os = "macos"))]
 static ICON_IDLE: &[u8] = include_bytes!("../icons/tray/tray-idle.png");

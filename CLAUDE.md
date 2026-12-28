@@ -4,6 +4,12 @@ This is a fork of FortoGraphy/prism-download-manager. In-app updates come from t
 releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with the fork's own key
 (the `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets).
 
+## Windows only
+
+This edition is built, tested and released for Windows only (since 1.3.19). The Linux code, packages
+and CI jobs are gone: don't bring them back when merging from upstream. Upstream's macOS code is still
+there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or tests it.
+
 ## Fork additions
 
 - Cloudflare Worker relay for downloads, and torrents through it (beta): `crates/prism-engine/src/http/relay.rs`,
@@ -50,7 +56,7 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
 - Name: this edition is **Prism Relay** everywhere the user reads it: windows, texts, the bundled
   extension, installers, file names, README, website. "Prism" alone means the original project or its
   store extension. What installed copies depend on keeps the old name: `productName`, `publisher`,
-  the data folder, `dev.prism.host`, the Firefox add-on's ID, the registry keys, the Linux package name, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
+  the data folder, `dev.prism.host`, the Firefox add-on's ID, the registry keys, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
 - Program and app ID: `prism-relay(.exe)` and `io.github.namasteindia.prismrelay` since 1.3.18
   (`prism.exe` and `dev.prism.manager` before). `installer-hooks.nsh` moves shortcuts and taskbar pins
@@ -92,8 +98,6 @@ are fine locally.
 
 ## Open items: check these at the next update
 
-- [x] **macOS builds.** GitHub never gives this fork's jobs a `macos-15` runner, so macOS is out of
-      the matrices in `ci.yml` and `release.yml` (comments there say how to bring it back).
 - [x] **Release page text.** The workflow fills in the notes once the build finishes (checked on
       v1.3.5 and v1.3.6); right after publishing, the page shows only "Full Changelog".
 - [ ] **Windows code signing.** The installers are not Authenticode-signed (SmartScreen warns).

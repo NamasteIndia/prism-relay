@@ -120,11 +120,6 @@ fn change_stamp() -> Option<i64> {
     Some(unsafe { pb.changeCount() } as i64)
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-fn change_stamp() -> Option<i64> {
-    None
-}
-
 /// Content marked secret by password managers (nspasteboard.org / Windows exclusion format).
 #[cfg(windows)]
 fn is_concealed() -> bool {
@@ -152,11 +147,6 @@ fn is_concealed() -> bool {
         let t = t.to_string();
         t == "org.nspasteboard.ConcealedType" || t == "org.nspasteboard.TransientType"
     })
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn is_concealed() -> bool {
-    false
 }
 
 impl Drop for ClipboardMonitor {

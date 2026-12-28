@@ -40,9 +40,6 @@
     "targets": [
       "nsis",
       "msi",
-      "deb",
-      "rpm",
-      "appimage",
       "app",
       "dmg"
     ],
@@ -89,28 +86,6 @@
         ]
       }
     },
-    "linux": {
-      "deb": {
-        "depends": [
-          "ffmpeg"
-        ],
-        "files": {},
-        "desktopTemplate": "../../packaging/linux/prism.desktop",
-        "postInstallScript": "../../packaging/linux/postinst.sh",
-        "preRemoveScript": "../../packaging/linux/prerm.sh"
-      },
-      "rpm": {
-        "depends": [
-          "/usr/bin/ffmpeg"
-        ],
-        "desktopTemplate": "../../packaging/linux/prism.desktop",
-        "postInstallScript": "../../packaging/linux/postinst.sh",
-        "preRemoveScript": "../../packaging/linux/prerm.sh"
-      },
-      "appimage": {
-        "bundleMediaFramework": false
-      }
-    },
     "macOS": {
       "minimumSystemVersion": "11.0",
       "entitlements": "../../packaging/macos/entitlements.plist",
@@ -119,7 +94,7 @@
     "resources": {
       "../../extension/build/chromium/": "extension/chromium/",
       "../../extension/build/firefox/": "extension/firefox/",
-      "../../packaging/linux/README-extension.txt": "extension/README.txt",
+      "../../packaging/windows/README-extension.txt": "extension/README.txt",
       "../../packaging/geo/": "geo/"
     }
   },
