@@ -503,6 +503,21 @@
   --accent-2: #5b6070;
 }
 
+/* The logo's prism, left to right: its own colours with the default accent, three shades of the
+   accent with any other. `--logo-base` also colours the file-type tiles then. The taskbar and tray
+   icons get the same colours in crates/prism-core/src/accent.rs: keep them alike. */
+:root { --logo-1: #ff6f7f; --logo-2: #6f5cff; --logo-3: #17c3b2; }
+:root[data-accent]:not([data-accent="prism"]) {
+  --logo-2: var(--logo-base, var(--accent-solid));
+  --logo-1: color-mix(in srgb, var(--logo-2) 62%, #fff);
+  --logo-3: color-mix(in srgb, var(--logo-2) 72%, #000);
+}
+[data-accent="cyan"] { --logo-base: #16a9cc; }
+[data-accent="emerald"] { --logo-base: #17ad75; }
+[data-accent="amber"] { --logo-base: #eb9f1f; }
+[data-accent="rose"] { --logo-base: #dc3f6c; }
+[data-accent="graphite"] { --logo-base: #5a6072; }
+
 /* Derived accent tokens (same formula for every accent / theme). */
 :root,
 [data-theme],

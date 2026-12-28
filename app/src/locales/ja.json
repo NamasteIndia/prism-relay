@@ -613,6 +613,7 @@
   "Theme": "テーマ",
   "Accent colour": "アクセントカラー",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "選択範囲、フォーカス枠、進捗、ウィンドウの光に色を付けます。状態を示す色は共通です。",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Prism Relay 以外のアクセントカラーでは、この画面、タスクバー、通知領域のロゴとアイコンも同じ色になります。",
   "Materials & motion": "素材とアニメーション",
   "Liquid glass": "リキッドガラス",
   "Frosted, translucent sidebar & toolbars": "すりガラス風の半透明なサイドバーとツールバー",

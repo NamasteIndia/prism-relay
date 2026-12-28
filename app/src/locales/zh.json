@@ -613,6 +613,7 @@
   "Theme": "主题",
   "Accent colour": "强调色",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "强调色会应用于选中项、焦点框、进度条以及窗口的环境光。状态颜色始终不变。",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "除 Prism Relay 外，其他强调色还会应用于徽标和图标，包括此处、任务栏和托盘。",
   "Materials & motion": "材质和动画",
   "Liquid glass": "液态玻璃",
   "Frosted, translucent sidebar & toolbars": "磨砂半透明的侧边栏和工具栏",

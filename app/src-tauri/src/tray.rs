@@ -37,6 +37,24 @@ static ICON_ACTIVE_LIGHT: &[u8] = include_bytes!("../icons/tray/tray-downloading
 /// Whether the icon shows downloads in progress (the last `update` that changed it).
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
+fn icon(active: bool) -> tauri::Result<Image<'static>> {
+    #[cfg(windows)]
+    let light = taskbar::LIGHT.load(Ordering::Relaxed);
+    #[cfg(not(windows))]
+    let light = false;
+    match crate::accent::tray_icon(active, light) {
+        Some(image) => Ok(image),
+        None => Image::from_bytes(icon_bytes(active)),
+    }
+}
+
+/// The accent changed.
+pub fn redraw(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        set_icon(&tray, ACTIVE.load(Ordering::Relaxed));
+    }
+}
+
 fn icon_bytes(active: bool) -> &'static [u8] {
     #[cfg(windows)]
     if taskbar::LIGHT.load(Ordering::Relaxed) {
@@ -50,7 +68,7 @@ fn icon_bytes(active: bool) -> &'static [u8] {
 }
 
 fn set_icon(tray: &TrayIcon, active: bool) {
-    if let Ok(img) = Image::from_bytes(icon_bytes(active)) {
+    if let Ok(img) = icon(active) {
         let _ = tray.set_icon(Some(img));
         let _ = tray.set_icon_as_template(cfg!(target_os = "macos"));
     }
@@ -183,14 +201,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     {
         let app = app.clone();
         taskbar::watch(move || {
-            if let Some(tray) = app.tray_by_id(TRAY_ID) {
-                set_icon(&tray, ACTIVE.load(Ordering::Relaxed));
-            }
+            redraw(&app);
         });
     }
 
     let tray = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(Image::from_bytes(icon_bytes(false))?)
+        .icon(icon(false)?)
         .icon_as_template(cfg!(target_os = "macos"))
         .tooltip("Prism Relay")
         .menu(&menu)

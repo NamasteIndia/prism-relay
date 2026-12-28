@@ -369,6 +369,7 @@ music-note, playlist, thumbnail, picture-in-picture).
 | `tauri-icons/` | Tauri set (`icon.ico` = hand-tuned ICO, `icon.icns`, PNGs, Windows Store logos) |
 | `tray/tray-{idle,downloading,paused,error}-{light,dark}.svg` | `light` = white glyph for **dark** taskbars, `dark` = ink glyph for light taskbars; state badge bottom-right with a 1 px knock-out |
 | `tray/tray-*-template.svg` | macOS template images (black + alpha only) |
+| `accent/` | Icons the app recolours to the accent: icon without its prism, and the facet mask beside it (→ `app/src-tauri/icons/accent/`) |
 | `png/` | Rasterized app icon 16–1024, logos 32–512, wordmarks @1x/@2x/@4x, tray 16/32/64 @1x/@2x |
 
 Rebuild: `assets/brand/_build/` (`brand.mjs` → SVGs, `rasterize.mjs` → PNG + ICO using

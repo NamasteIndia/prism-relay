@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32" width="64" height="32" fill="none">
+    <title>Prism Relay</title>
+  <defs><linearGradient id="bg" x1="6" y1="0" x2="26" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebf7"/></linearGradient></defs>
+  <rect width="32" height="32" rx="7.4" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="31" height="31" rx="6.9" stroke="#1a1b34" stroke-opacity=".16"/>
+  <path d="M16 6.8V15" stroke="#1a1b34" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(32 0)"><path d="M11.4 14H20.6L16.4 28H15.6Z" fill="#00ff00"/><path d="M12 14H6Q3.4 14 5.1 16L14.7 27.3Q15.3 28 16 28Z" fill="#ff0000"/>
+  <path d="M12 14H20L16 28Z" fill="none"/>
+  <path d="M20 14H26Q28.6 14 26.9 16L17.3 27.3Q16.7 28 16 28Z" fill="#0000ff"/></g>
+</svg>

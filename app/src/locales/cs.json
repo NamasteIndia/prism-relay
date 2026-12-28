@@ -652,6 +652,7 @@
   "Theme": "Motiv",
   "Accent colour": "Barva zvýraznění",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Barva zvýraznění obarví výběr, rámečky fokusu, průběh a okolní světlo okna. Barvy stavů se nikdy nemění.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Každá barva zvýraznění kromě Prism Relay obarví i logo a ikony: tady, na hlavním panelu i v oznamovací oblasti.",
   "Materials & motion": "Materiály a animace",
   "Liquid glass": "Tekuté sklo",
   "Frosted, translucent sidebar & toolbars": "Matný, průsvitný postranní panel a panely nástrojů",

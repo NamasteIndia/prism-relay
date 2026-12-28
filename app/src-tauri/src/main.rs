@@ -2,6 +2,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accent;
 mod commands;
 mod i18n;
 mod integration;
@@ -93,6 +94,7 @@ fn main() {
             let core = tauri::async_runtime::block_on(Core::start(CoreOptions::default()))
                 .map_err(|e| format!("Prism Relay failed to start: {e:#}"))?;
             app.manage(core.clone());
+            accent::start(&handle, &core.settings().appearance);
             tray::create(&handle)?;
             #[cfg(target_os = "macos")]
             mac_menu(&handle)?;
@@ -179,6 +181,13 @@ fn main() {
                 });
             }
             Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started
+                && let Some(window) = webview.app_handle().get_webview_window(webview.label())
+            {
+                accent::new_window(&window);
+            }
         })
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event {
@@ -422,6 +431,7 @@ pub fn apply_shell_settings(app: &AppHandle, settings: &Settings) {
     }
     windows::apply_zoom(app, settings.appearance.ui_zoom());
     windows::update_dock(app, windows::main_is_open(app));
+    accent::sync(app, &settings.appearance);
     tray::refresh(app);
     tray::sync_visibility(app, settings.general.hide_tray_icon);
 }

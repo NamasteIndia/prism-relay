@@ -129,6 +129,7 @@ export function accentVars(hex: string, theme: "dark" | "light"): Record<string,
   const tint = dark ? (solid.map((v, i) => (v + text[i]!) / 2) as Rgb) : solid;
   const solidHex = rgbToHex(solid);
   return {
+    "--logo-base": logoBase(hex),
     "--accent": rgbToHex(text),
     "--accent-rgb": tint.map((v) => Math.round(v)).join(" "),
     "--accent-solid": solidHex,
@@ -138,7 +139,22 @@ export function accentVars(hex: string, theme: "dark" | "light"): Record<string,
   };
 }
 
-const ACCENT_VARS = ["--accent", "--accent-rgb", "--accent-solid", "--accent-solid-hover", "--accent-contrast", "--accent-2"];
+/** A picked colour as the logo and file icons use it: moved towards black or white in steps of
+ *  5 % until its shades show on the logo's white tile and on dark windows (`visible` in
+ *  crates/prism-core/src/accent.rs, which colours the taskbar and tray icons). */
+export function logoBase(hex: string): string {
+  const c = hexToRgb(hex);
+  const towards = luminance(c) > 0.5 ? 0 : 255;
+  for (let step = 0; step <= 20; step++) {
+    const share = 1 - step * 0.05;
+    const m = c.map((v) => Math.round(v * share + towards * (1 - share))) as Rgb;
+    const l = luminance(m);
+    if (l >= 0.04 && l <= 0.5) return rgbToHex(m);
+  }
+  return hex;
+}
+
+const ACCENT_VARS = ["--logo-base", "--accent", "--accent-rgb", "--accent-solid", "--accent-solid-hover", "--accent-contrast", "--accent-2"];
 
 /** Put a custom accent on an element (the document root), or take it off with `null`. */
 export function setCustomAccent(el: HTMLElement, hex: string | null, theme: "dark" | "light") {

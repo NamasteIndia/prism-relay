@@ -223,3 +223,11 @@
     0 2px 8px rgb(0 0 0 / 0.35);
 }
 
+/* ---- Icons in the accent ---------------------------------------------------------------------
+   With any accent but the default, the sidebar, toolbar and file-type icons and the name take its
+   colour, as the logo does (tokens.css). The glyph still tells the file type. */
+:root[data-accent]:not([data-accent="prism"]) .side-item .icon,
+:root[data-accent]:not([data-accent="prism"]) .toolbar .tb-btn .icon { color: var(--accent); }
+:root[data-accent]:not([data-accent="prism"]) .file-tile { --tint: var(--accent) !important; } /* over the inline type colour */
+:root[data-accent][data-file-icons="glass"]:not([data-accent="prism"]) .file-tile { --tint: var(--logo-2) !important; }
+:root[data-accent]:not([data-accent="prism"]) .brand__relay { background-image: linear-gradient(90deg, var(--accent), var(--accent-2)); }

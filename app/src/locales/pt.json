@@ -639,6 +639,7 @@
   "Theme": "Tema",
   "Accent colour": "Cor de destaque",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "A cor de destaque tinge a seleção, os anéis de foco, o progresso e a luz ambiente da janela. As cores de status nunca mudam.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Qualquer cor de destaque além de Prism Relay também colore o logotipo e os ícones, aqui, na barra de tarefas e na bandeja.",
   "Materials & motion": "Materiais e movimento",
   "Liquid glass": "Vidro líquido",
   "Frosted, translucent sidebar & toolbars": "Barra lateral e barras de ferramentas foscas e translúcidas",

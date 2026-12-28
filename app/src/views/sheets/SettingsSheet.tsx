@@ -920,7 +920,7 @@ function Appearance({ s }: { s: Settings }) {
             isSaved={(hex) => saved.includes(hex)}
             onSave={(hex) => save({ appearance: { savedColors: [...saved.filter((c) => c !== hex), hex].slice(-8) } })}
           />
-          <p className="accents__note">{t("Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.")}</p>
+          <p className="accents__note">{t("Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.")} {t("Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.")}</p>
         </div>
       </Group>
       <VideoButtonLook s={s} />

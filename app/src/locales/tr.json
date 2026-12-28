@@ -626,6 +626,7 @@
   "Theme": "Tema",
   "Accent colour": "Vurgu rengi",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Seçim, odak halkaları, ilerleme ve pencerenin ortam ışığı vurgu rengiyle renklenir. Durum renkleri hiç değişmez.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Prism Relay dışındaki her vurgu rengi, logoyu ve simgeleri de renklendirir: burada, görev çubuğunda ve tepside.",
   "Materials & motion": "Malzeme ve animasyon",
   "Liquid glass": "Sıvı cam",
   "Frosted, translucent sidebar & toolbars": "Buzlu, yarı saydam kenar çubuğu ve araç çubukları",

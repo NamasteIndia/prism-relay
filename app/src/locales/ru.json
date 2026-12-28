@@ -652,6 +652,7 @@
   "Theme": "Тема",
   "Accent colour": "Акцентный цвет",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Акцент окрашивает выделение, рамки фокуса, прогресс и мягкое свечение окна. Цвета статусов никогда не меняются.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Любой акцент, кроме Prism Relay, окрашивает также логотип и значки: здесь, на панели задач и в трее.",
   "Materials & motion": "Материалы и анимация",
   "Liquid glass": "Жидкое стекло",
   "Frosted, translucent sidebar & toolbars": "Матовые полупрозрачные боковая панель и панели инструментов",

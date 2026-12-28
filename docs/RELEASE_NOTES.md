@@ -1,7 +1,15 @@
-# Prism Relay 1.3.21 — One beam. Many rays. Any route.
+# Prism Relay 1.3.22 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.22
+
+- **The logo and icons take your accent colour.** Pick an accent in Settings › Appearance and the logo, the
+  sidebar, toolbar and file icons change with it, and so do the icons in the title bar, on the taskbar and
+  in the tray, at once. The Prism Relay accent keeps the logo's own colours and a colour for each file type.
+  Desktop and Start menu shortcuts, and a button pinned to the taskbar, can keep the original icon: Windows
+  takes that one from the program file.
 
 ## What's new in 1.3.21
 

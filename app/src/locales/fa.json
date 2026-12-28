@@ -633,6 +633,7 @@
   "Theme": "پوسته",
   "Accent colour": "رنگ تاکیدی",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "رنگ تاکیدی، انتخاب‌ها، حلقه‌های فوکوس، پیشرفت و نور محیطی پنجره را رنگ‌آمیزی می‌کند. رنگ وضعیت‌ها هرگز تغییر نمی‌کند.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "هر رنگ تاکیدی جز Prism Relay، لوگو و آیکون‌ها را هم در اینجا، در نوار وظیفه و در سینی سیستم رنگ می‌کند.",
   "Materials & motion": "جلوه‌ها و حرکت",
   "Liquid glass": "شیشه مایع",
   "Frosted, translucent sidebar & toolbars": "نوار کناری و نوار ابزارهای نیمه‌شفاف و مات",
