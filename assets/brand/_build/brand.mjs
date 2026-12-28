@@ -9,129 +9,66 @@ mkdirSync(join(OUT, "tray"), { recursive: true });
 const wm = JSON.parse(readFileSync(new URL("./wordmark.json", import.meta.url)));
 const svg = (vb, body, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${w ? ` width="${w}" height="${h}"` : ""} fill="none">\n${body}\n</svg>\n`;
 
-// ---- shared 64-grid geometry --------------------------------------------
-const PRISM = "M24.4 9.6a3 3 0 0 1 5.2 0l20.3 37.3a3 3 0 0 1-2.6 4.4H6.7a3 3 0 0 1-2.6-4.4z";
-const BEAM = "M1.5 39.5L10.6 34.7";
-const INNER = "M11.5 34.6L41.2 33.8";
-const SPEC = "M22.6 14.2L9.4 38.6";
-// rays: physically ordered (red bends least → top, violet most → bottom)
-const RAYS = [
-  ["#ff7f8f", "M41 31.5L61 16", "9 3.5 6 3.5 60"],
-  ["#f2c14e", "M41.6 32.6L62 25", "6 3.5 10 3.5 60"],
-  ["#2ed3a9", "M42 34L62.2 34", "11 3.5 5 3.5 60"],
-  ["#46a8ff", "M42.2 35.4L62 43", "7 3.5 9 3.5 60"],
-  ["#8b7bff", "M42 36.6L61 51.5", "10 3.5 7 3.5 60"],
+// ---- the mark: a download arrow whose head is a prism, 32 grid ------------
+const COLORS = ["#ff6f7f", "#6f5cff", "#17c3b2"]; // coral, violet, teal
+const INK = "#1a1b34";
+const STEM = "M16 6.6V14";
+const FACETS = [
+  "M12 13H6Q3.4 13 5.1 15L14.7 26.3Q15.3 27 16 27Z",
+  "M12 13H20L16 27Z",
+  "M20 13H26Q28.6 13 26.9 15L17.3 26.3Q16.7 27 16 27Z",
 ];
-const rays = (w = 3.4, dashed = true, extend = 0) =>
-  RAYS.map(([c, d, da]) => {
-    if (extend) { // push the end point further along the same direction
-      const m = d.match(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/).slice(1).map(Number);
-      const dx = m[2] - m[0], dy = m[3] - m[1], k = 1 + extend / Math.hypot(dx, dy);
-      d = `M${m[0]} ${m[1]}L${(m[0] + dx * k).toFixed(2)} ${(m[1] + dy * k).toFixed(2)}`;
-    }
-    return `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${dashed ? ` stroke-dasharray="${da}"` : ""}/>`;
-  }).join("\n  ");
+const mark = (stem) => `<path d="${STEM}" stroke="${stem}" stroke-width="5.8" stroke-linecap="round"/>
+  ${FACETS.map((d, i) => `<path d="${d}" fill="${COLORS[i]}"/>`).join("\n  ")}`;
+// One colour: the side facets are lighter, so the prism still shows.
+const monoMark = (c) => `<path d="M16 6.4V14" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M11.6 13H5.4Q2.8 13 4.5 15L14.5 26.7L15 27Z" fill="${c}" fill-opacity=".6"/>
+  <path d="M20.4 13H26.6Q29.2 13 27.5 15L17.5 26.7L17 27Z" fill="${c}" fill-opacity=".6"/>
+  <path d="M11.6 13H20.4L16.9 26.8Q16 28.4 15.1 26.8Z" fill="${c}"/>`;
 
-// mark variants -----------------------------------------------------------
-function markBody(id, mode) {
-  // mode: "universal" (indigo glass, works on light & dark) | "onDark" (white glass)
-  const W = mode === "onDark";
-  const defs = `<defs>
-  <linearGradient id="${id}g" x1="10" y1="8" x2="46" y2="54" gradientUnits="userSpaceOnUse">${W
-    ? '<stop stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/>'
-    : '<stop stop-color="#a9a7ff" stop-opacity=".75"/><stop offset=".55" stop-color="#6461f2" stop-opacity=".35"/><stop offset="1" stop-color="#4f4be0" stop-opacity=".55"/>'}</linearGradient>
-  <linearGradient id="${id}r" x1="8" y1="8" x2="48" y2="54" gradientUnits="userSpaceOnUse">${W
-    ? '<stop stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/>'
-    : '<stop stop-color="#c9c8ff"/><stop offset=".5" stop-color="#6461f2"/><stop offset="1" stop-color="#8e8cff"/>'}</linearGradient>
-  <linearGradient id="${id}b" x1="1" y1="0" x2="11" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="${W ? "#fff" : "#8a8fa0"}" stop-opacity="0"/><stop offset="1" stop-color="${W ? "#fff" : "#8a8fa0"}"/></linearGradient>
-</defs>`;
-  return `${defs}
-  <path d="${BEAM}" stroke="url(#${id}b)" stroke-width="3.2" stroke-linecap="round"/>
-  ${rays()}
-  <path d="${PRISM}" fill="url(#${id}g)" stroke="url(#${id}r)" stroke-width="2"/>
-  <path d="${INNER}" stroke="${W ? "#fff" : "#fff"}" stroke-opacity="${W ? ".55" : ".7"}" stroke-width="2" stroke-linecap="round"/>
-  <path d="${SPEC}" stroke="#fff" stroke-opacity="${W ? ".7" : ".85"}" stroke-width="1.4" stroke-linecap="round"/>`;
-}
+const VIEW = "2 1.4 28 28"; // the mark, centred, without the tile's margin
+const logo = (body) => svg(VIEW, `  <title>Prism Relay</title>\n  ${body}`, 64, 64);
+writeFileSync(join(OUT, "logo-mark.svg"), logo(mark("#7b7f96"))); // reads on light and dark
+writeFileSync(join(OUT, "logo-mark-on-dark.svg"), logo(mark("#ffffff")));
+writeFileSync(join(OUT, "logo-mark-mono.svg"), logo(monoMark("currentColor")));
 
-writeFileSync(join(OUT, "logo-mark.svg"), svg("0 0 64 64", `  <title>Prism</title>\n  ${markBody("m", "universal")}`, 64, 64));
-writeFileSync(join(OUT, "logo-mark-on-dark.svg"), svg("0 0 64 64", `  <title>Prism</title>\n  ${markBody("m", "onDark")}`, 64, 64));
-writeFileSync(join(OUT, "logo-mark-mono.svg"), svg("0 0 64 64",
-  `  <title>Prism</title>
-  <g stroke="currentColor" stroke-linecap="round">
-  <path d="${BEAM}" stroke-width="3.2"/>
-  ${RAYS.map(([, d, da]) => `<path d="${d}" stroke-width="3.4" stroke-dasharray="${da}"/>`).join("\n  ")}
-  <path d="${PRISM}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="${INNER}" stroke-width="2" stroke-opacity=".5"/>
-  </g>`, 64, 64));
-
-// wordmarks: mark (64) + 24 gap + "Prism" set at 100px → scale to height 64
-function wordmark(ink, mode) {
+// wordmarks: mark (64) + gap + "Prism Relay" set at 100px, scaled to height 64
+function wordmark(ink, stem) {
   const s = 0.46; // 100px font → cap 33.5
-  const tx = 64 + 16, ty = 32 + (wm.capHeight * s) / 2;
+  const tx = 64 + 12, ty = 32 + (wm.capHeight * s) / 2;
   const w = Math.ceil(tx + wm.width * s + 2);
-  return svg(`0 0 ${w} 64`, `  <title>Prism</title>\n  ${markBody("w", mode)}\n  <path transform="translate(${tx} ${ty.toFixed(2)}) scale(${s})" fill="${ink}" d="${wm.d}"/>`, w, 64);
+  return svg(`0 0 ${w} 64`, `  <title>Prism Relay</title>
+  <g transform="scale(${64 / 28}) translate(-2 -1.4)">${mark(stem)}</g>
+  <path transform="translate(${tx} ${ty.toFixed(2)}) scale(${s})" fill="${ink}" d="${wm.d}"/>`, w, 64);
 }
-writeFileSync(join(OUT, "logo-wordmark-dark.svg"), wordmark("#eceef4", "onDark")); // for DARK backgrounds
-writeFileSync(join(OUT, "logo-wordmark-light.svg"), wordmark("#111318", "universal")); // for LIGHT backgrounds
+writeFileSync(join(OUT, "logo-wordmark-dark.svg"), wordmark("#eceef4", "#ffffff")); // for DARK backgrounds
+writeFileSync(join(OUT, "logo-wordmark-light.svg"), wordmark("#111318", INK)); // for LIGHT backgrounds
 
-// ---- app icon 1024 ------------------------------------------------------
+// ---- app icon 1024: the mark on a white tile, with the margin and shadow of desktop icons ---
 const TILE = { x: 64, y: 64, w: 896, h: 896, r: 206 };
-const S = 11, TX = 512 - 33 * S, TY = 512 - 30.5 * S;
-const appIcon = svg("0 0 1024 1024", `  <title>Prism</title>
+const tileBg = (id, x1, y1, x2, y2) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebf7"/></linearGradient>`;
+writeFileSync(join(OUT, "app-icon.svg"), svg("0 0 1024 1024", `  <title>Prism Relay</title>
   <defs>
-    <clipPath id="tile"><rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}"/></clipPath>
-    <linearGradient id="bg" x1="512" y1="64" x2="512" y2="960" gradientUnits="userSpaceOnUse"><stop stop-color="#262741"/><stop offset=".55" stop-color="#11121c"/><stop offset="1" stop-color="#08090e"/></linearGradient>
-    <radialGradient id="glowA" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(250 230) rotate(40) scale(560 460)"><stop stop-color="#7c78ff" stop-opacity=".55"/><stop offset="1" stop-color="#7c78ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="glowB" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(900 820) rotate(-140) scale(520 420)"><stop stop-color="#2fcbe6" stop-opacity=".22"/><stop offset="1" stop-color="#2fcbe6" stop-opacity="0"/></radialGradient>
-    <linearGradient id="rim" x1="200" y1="64" x2="824" y2="960" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset=".75" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
-    <linearGradient id="sheen" x1="512" y1="64" x2="512" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    ${tileBg("bg", 232, 64, 792, 960)}
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="18"/></filter>
-    <linearGradient id="ag" x1="10" y1="8" x2="46" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".58"/><stop offset=".45" stop-color="#c9c8ff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".32"/></linearGradient>
-    <linearGradient id="ar" x1="8" y1="8" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient>
-    <linearGradient id="ab" x1="-4" y1="0" x2="11" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
   </defs>
-  <rect x="${TILE.x}" y="${TILE.y + 18}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="#000" opacity=".35" filter="url(#shadow)"/>
-  <g clip-path="url(#tile)">
-    <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" fill="url(#bg)"/>
-    <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" fill="url(#glowA)"/>
-    <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" fill="url(#glowB)"/>
-    <g transform="translate(${TX} ${TY}) scale(${S})">
-      <g filter="url(#blur)" opacity=".55" transform="scale(${1 / S}) "><g transform="scale(${S})">${rays(5, false, 12)}</g></g>
-      <path d="M-6 43.5L10.6 34.7" stroke="url(#ab)" stroke-width="3.2" stroke-linecap="round"/>
-      ${rays(3.4, true, 12)}
-      <path d="${PRISM}" fill="#0c0d16" fill-opacity=".2"/>
-      <path d="${PRISM}" fill="url(#ag)" stroke="url(#ar)" stroke-width="1.8"/>
-      <path d="${INNER}" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="${SPEC}" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>
-    </g>
-    <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" fill="url(#sheen)"/>
-  </g>
-  <rect x="${TILE.x + 2}" y="${TILE.y + 2}" width="${TILE.w - 4}" height="${TILE.h - 4}" rx="${TILE.r - 2}" stroke="url(#rim)" stroke-width="4"/>`, 1024, 1024);
-writeFileSync(join(OUT, "app-icon.svg"), appIcon);
+  <rect x="${TILE.x}" y="${TILE.y + 18}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="${INK}" opacity=".3" filter="url(#shadow)"/>
+  <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="url(#bg)"/>
+  <rect x="${TILE.x + 3}" y="${TILE.y + 3}" width="${TILE.w - 6}" height="${TILE.h - 6}" rx="${TILE.r - 3}" stroke="${INK}" stroke-opacity=".12" stroke-width="6"/>
+  <g transform="translate(${TILE.x} ${TILE.y}) scale(${TILE.w / 32})">${mark(INK)}</g>`, 1024, 1024));
 
-// ---- small app icon (≤ 32 px), 32 grid ----------------------------------
-const small = svg("0 0 32 32", `  <title>Prism</title>
-  <defs>
-    <linearGradient id="bg" x1="16" y1="1" x2="16" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#2c2d4a"/><stop offset="1" stop-color="#0b0c13"/></linearGradient>
-    <radialGradient id="gl" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(8 7) scale(18 16)"><stop stop-color="#7c78ff" stop-opacity=".6"/><stop offset="1" stop-color="#7c78ff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="tri" x1="8" y1="6" x2="18" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#c9cbe0"/></linearGradient>
-    <clipPath id="c"><rect x="1" y="1" width="30" height="30" rx="7.5"/></clipPath>
-  </defs>
-  <g clip-path="url(#c)">
-    <rect x="1" y="1" width="30" height="30" fill="url(#bg)"/>
-    <rect x="1" y="1" width="30" height="30" fill="url(#gl)"/>
-    <path d="M15 14.2L32 6.5" stroke="#ff7f8f" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M15.5 16.5H32" stroke="#2fcbe6" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M15.5 18.8L32 26.5" stroke="#8b7bff" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M10.9 6.6a1.3 1.3 0 0 1 2.2 0l7.75 15.6a1.3 1.3 0 0 1-1.16 1.9H4.31a1.3 1.3 0 0 1-1.16-1.9z" fill="url(#tri)"/>
-  </g>
-  <rect x="1.5" y="1.5" width="29" height="29" rx="7" stroke="#fff" stroke-opacity=".16"/>`, 32, 32);
-writeFileSync(join(OUT, "app-icon-small.svg"), small);
+// ---- small app icon (≤ 32 px), 32 grid: fills the square, edges on whole pixels ------------
+writeFileSync(join(OUT, "app-icon-small.svg"), svg("0 0 32 32", `  <title>Prism Relay</title>
+  <defs>${tileBg("bg", 6, 0, 26, 32)}</defs>
+  <rect width="32" height="32" rx="7.4" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="31" height="31" rx="6.9" stroke="${INK}" stroke-opacity=".16"/>
+  <path d="M16 6.8V15" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M12 14H6Q3.4 14 5.1 16L14.7 27.3Q15.3 28 16 28Z" fill="${COLORS[0]}"/>
+  <path d="M12 14H20L16 28Z" fill="${COLORS[1]}"/>
+  <path d="M20 14H26Q28.6 14 26.9 16L17.3 27.3Q16.7 28 16 28Z" fill="${COLORS[2]}"/>`, 32, 32));
 
 // ---- tray icons, 16 grid -----------------------------------------------
-const TRI = "M4.6 3.1a1 1 0 0 1 1.8 0l4.4 8.9a1 1 0 0 1-.9 1.45H1.1a1 1 0 0 1-.9-1.45z";
-const TRAY_RAYS = "M8.9 7L14.9 3M9.4 8.4L15.2 8.2M9.9 9.8l4.6 3.8";
+const trayGlyph = (c) => `<g transform="scale(.5)">${monoMark(c)}</g>`;
 const badges = {
   downloading: (fg) => `<path d="M12.5 10.4v4.1M10.9 13l1.6 1.6 1.6-1.6" stroke="${fg}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`,
   paused: (fg) => `<path d="M11.6 10.9v3.2M13.4 10.9v3.2" stroke="${fg}" stroke-width="1.3" stroke-linecap="round"/>`,
@@ -144,7 +81,7 @@ const palettes = {
 function tray(state, variant) {
   const P = palettes[variant];
   const hasBadge = state !== "idle";
-  const glyph = `<path d="${TRI}" fill="${P.glyph}"/><path d="${TRAY_RAYS}" stroke="${P.glyph}" stroke-width="1.5" stroke-linecap="round"/>`;
+  const glyph = trayGlyph(P.glyph);
   if (!hasBadge) return svg("0 0 16 16", `  ${glyph}`, 16, 16);
   const [bg, fg] = P[state];
   return svg("0 0 16 16", `  <defs><mask id="cut"><rect width="16" height="16" fill="#fff"/><circle cx="12.5" cy="12.5" r="4.6" fill="#000"/></mask></defs>
@@ -153,7 +90,7 @@ function tray(state, variant) {
   ${badges[state](fg)}`, 16, 16);
 }
 function trayTemplate(state) {
-  const glyph = `<path d="${TRI}" fill="#000"/><path d="${TRAY_RAYS}" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>`;
+  const glyph = trayGlyph("#000");
   if (state === "idle") return svg("0 0 16 16", `  ${glyph}`, 16, 16);
   // badge is solid black with its glyph knocked out to alpha
   const knock = badges[state]("#000");

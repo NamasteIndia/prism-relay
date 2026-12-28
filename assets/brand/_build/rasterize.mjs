@@ -32,10 +32,13 @@ for (const s of [32, 64, 128, 256, 512]) {
   render("logo-mark.svg", s, `logo-mark-${s}.png`);
   render("logo-mark-on-dark.svg", s, `logo-mark-on-dark-${s}.png`);
 }
-for (const [w, sfx] of [[200, ""], [400, "@2x"], [800, "@4x"]]) {
+for (const [w, sfx] of [[320, ""], [640, "@2x"], [1280, "@4x"]]) {
   render("logo-wordmark-dark.svg", w, `logo-wordmark-dark${sfx}.png`);
   render("logo-wordmark-light.svg", w, `logo-wordmark-light${sfx}.png`);
 }
+
+// Browser extension: the tile fills the square.
+for (const s of [16, 32, 48, 128]) render("app-icon-small.svg", s, join("..", "..", "..", "extension", "static", "icons", `icon-${s}.png`));
 
 // Tray: 16 / 32 / 64 at @1x and @2x
 for (const f of readdirSync(join(B, "tray")).filter((f) => f.endsWith(".svg"))) {
