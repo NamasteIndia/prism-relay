@@ -435,6 +435,44 @@ pub fn close_progress(app: &AppHandle, id: &str) {
     }
 }
 
+/// Windows whose page rests because they are minimized.
+static RESTING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// WebView2 isn't told when its window is minimized and goes on drawing the page: the page is
+/// hidden until the window comes back. Called whenever a window's size changes, which minimizing
+/// and restoring do too.
+pub fn rest_while_minimized(window: &tauri::Window) {
+    if !cfg!(windows) {
+        return;
+    }
+    let minimized = window.is_minimized().unwrap_or(false);
+    let label = window.label();
+    {
+        let mut resting = RESTING.lock().unwrap_or_else(|e| e.into_inner());
+        let rests = resting.iter().any(|l| l == label);
+        if rests == minimized {
+            return;
+        }
+        if minimized {
+            resting.push(label.to_string());
+        } else {
+            resting.retain(|l| l != label);
+        }
+    }
+    if let Some(w) = window.app_handle().get_webview_window(label) {
+        let page: &tauri::Webview = w.as_ref();
+        let _ = if minimized { page.hide() } else { page.show() };
+    }
+}
+
+/// Forgets a window that is gone.
+pub fn forget_resting(label: &str) {
+    RESTING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|l| l != label);
+}
+
 /// How long a closed window stays hidden on macOS before it's destroyed (#233).
 const DISPOSE_AFTER: Duration = Duration::from_millis(800);
 

@@ -19,7 +19,7 @@ $server = Start-Process node -ArgumentList (Join-Path $PSScriptRoot "usage-serve
 
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public static class Win { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how); }
+public static class Win { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
 "@
 
 function Get-Tree([int]$Root) {
@@ -103,8 +103,15 @@ try {
   Start-Downloads "20M"
   Measure-App "Window open, 3 downloads at 20 MB/s"
   Save-Screen "downloading"
-  [Win]::ShowWindow((Get-Process -Id $app.Id).MainWindowHandle, 6) | Out-Null
+  $other = Start-Process notepad -PassThru
+  Start-Sleep 4
+  [Win]::SetForegroundWindow((Get-Process -Id $other.Id).MainWindowHandle) | Out-Null
+  Measure-App "Another window in use, 3 downloads at 20 MB/s"
+  Stop-Process -Id $other.Id -Force -ErrorAction SilentlyContinue
+  $window = (Get-Process -Id $app.Id).MainWindowHandle
+  [Win]::ShowWindow($window, 6) | Out-Null
   Start-Sleep 3
+  if (-not [Win]::IsIconic($window)) { Write-Host "::warning::the window is not minimized" }
   Measure-App "Minimized, 3 downloads at 20 MB/s"
   Invoke-Cli limit off | Out-Null
   $from = (Invoke-Cli list --json --status active | ConvertFrom-Json).downloads | Measure-Object downloaded -Sum
@@ -113,6 +120,9 @@ try {
   Write-Host ("  that was {0:n0} MB/s" -f (($to.Sum - $from.Sum) / 1MB / $Seconds))
   Stop-Downloads
   Measure-App "Minimized, idle after downloads"
+  [Win]::ShowWindow($window, 9) | Out-Null
+  Start-Sleep 3
+  Save-Screen "restored"
   Stop-App
   Remove-Item (Join-Path $data "files") -Recurse -Force -ErrorAction SilentlyContinue
 
@@ -124,7 +134,7 @@ try {
   Stop-Downloads
   Stop-App
 
-  Set-Settings @{ reduceMotion = $true }
+  Set-Settings @{ motion = "reduced" }
   Start-App
   Measure-App "Window open, idle, Reduce motion"
   Start-Downloads "20M"

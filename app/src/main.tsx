@@ -9,6 +9,7 @@ import "./styles/windows.css";
 import "./styles/sheets.css";
 import "./styles/glass.css";
 import { App } from "./App";
+import { watchWindowAway } from "./lib/window-away";
 
 const NOT_TEXT = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]);
 
@@ -30,4 +31,5 @@ window.addEventListener("contextmenu", (e) => {
   if (!wantsWebMenu(e.target)) e.preventDefault();
 });
 
+watchWindowAway();
 createRoot(document.getElementById("root")!).render(<App />);

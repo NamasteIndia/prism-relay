@@ -1177,10 +1177,10 @@ impl Core {
             let mut out = Vec::new();
             let ids: Vec<String> = st.jobs.keys().cloned().collect();
             for id in ids {
-                let Some(item) = st.items.get(&id).cloned() else {
+                let Some(item) = st.items.get(&id) else {
                     continue;
                 };
-                let p = st.jobs[&id].progress(&item);
+                let p = st.jobs[&id].progress(item);
                 if sample_history {
                     let h = st.speed_history.entry(id.clone()).or_default();
                     h.push_back(p.speed);

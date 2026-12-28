@@ -181,6 +181,13 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let WindowEvent::Resized(_) = event {
+                windows::rest_while_minimized(window);
+            }
+            // A window closed while minimized: the next one with its name starts afresh.
+            if let WindowEvent::Destroyed = event {
+                windows::forget_resting(window.label());
+            }
             // The main window's theme changed (Windows switched between light and dark, or
             // Prism's theme now follows it): the Mica behind it switches too (it was picked only
             // when the window opened).
