@@ -7,7 +7,7 @@ $exe = (Get-ChildItem target -Recurse -Filter prism-relay.exe | Where-Object Ful
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public static class W { [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }
+public static class W { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }
 "@
 function Emit($name, $image) {
   $m = [IO.MemoryStream]::new(); $image.Save($m, [Drawing.Imaging.ImageFormat]::Png)
@@ -53,16 +53,25 @@ Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyCont
 Get-Process prism-relay | Stop-Process -Force; Start-Sleep 2
 Start-Process $exe -ArgumentList "--show"; Start-Sleep 9
 Get-ChildItem $env:PRISM_DATA_DIR | ForEach-Object { Write-Host "result: file $($_.Name) $($_.Length)" }
-Press "Skip"; Start-Sleep 2; Press "Settings"; Start-Sleep 2; Press "Appearance"; Start-Sleep 1
-Shot "0-default"
-Press "Emerald"; Start-Sleep 2; Shot "1-emerald"
-Press "Amber"; Start-Sleep 2; Shot "2-amber"
+# The tray icon waits behind the taskbar's arrow: open it, take that corner at full size, close it.
+function Click { [W]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [W]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero) }
+function Tray($n) {
+  $a = [Windows.Forms.SystemInformation]::VirtualScreen
+  [void][W]::SetCursorPos($a.Width - 282, $a.Height - 25); Start-Sleep -Milliseconds 300; Click; Start-Sleep 2
+  $b = [Drawing.Bitmap]::new(420, 320)
+  [Drawing.Graphics]::FromImage($b).CopyFromScreen([Drawing.Point]::new($a.Width - 420, $a.Height - 320), [Drawing.Point]::Empty, $b.Size)
+  Emit "$n-tray" $b
+  Click; Start-Sleep 1
+}
+Press "Skip"; Start-Sleep 2; Press "Skip"; Start-Sleep 2; Press "Settings"; Start-Sleep 2; Press "Appearance"; Start-Sleep 1
+Tray "0-default"
+Press "Emerald"; Start-Sleep 2; Tray "1-emerald"
+Press "Amber"; Start-Sleep 2; Tray "2-amber"
 Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" -Name SystemUsesLightTheme -Value 0 -Type DWord
-Press "Rose"; Start-Sleep 3; Shot "3-rose-dark"
-Press "Prism Relay"; Start-Sleep 2; Shot "4-back-to-default"
+Start-Sleep 2; Tray "3-amber-dark"
+Press "Prism Relay"; Start-Sleep 2; Tray "4-default-dark"
 Press "Cyan"; Start-Sleep 2
 Get-Process prism-relay | Stop-Process -Force; Start-Sleep 2
 Start-Process $exe -ArgumentList "--show"; Start-Sleep 9
-Shot "5-restarted-cyan"
-Get-ChildItem (Join-Path $env:PRISM_DATA_DIR logs) -ErrorAction SilentlyContinue | Get-Content | Select-String "WARN|ERROR|panic" | Select-Object -Last 20
+Tray "5-restarted-cyan"; Shot "5-restarted-cyan"
 exit 0
