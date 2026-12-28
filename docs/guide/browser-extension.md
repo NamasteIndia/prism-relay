@@ -48,7 +48,7 @@ Edition, Nightly or ESR:
 * **Try it now (until restart):** open **`about:debugging#/runtime/this-firefox`** →
   **Load Temporary Add-on…** → pick `manifest.json` inside the **`firefox`** folder. Prism Relay →
   Settings → Browser integration shows the folder (it's also in `prism-firefox.zip` on the
-  [latest release](https://github.com/FortoGraphy/prism-download-manager/releases/latest)).
+  [latest release](https://github.com/NamasteIndia/prism-relay/releases/latest)).
 * **Permanent (Firefox Developer Edition / Nightly / ESR):** open `about:config`, set
   `xpinstall.signatures.required` to `false`, then open `about:addons` → gear icon →
   **Install Add-on From File…** → pick `prism-firefox.zip`.

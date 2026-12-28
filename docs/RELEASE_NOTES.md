@@ -14,6 +14,10 @@ and video downloads.
   ("Download with Prism Relay"), the installers and their windows, the Linux menu entry and the last
   texts that still said "Prism" now use it. An installed copy updates in place and keeps its settings,
   downloads and browser connection; its folders keep the old name.
+- **Its own program and app ID.** The program is now `prism-relay.exe` (it was `prism.exe`; on Linux
+  `prism-relay`), with an app ID of its own instead of the original Prism's. An update moves the
+  shortcuts, taskbar pins, start at login and window positions over. Shortcuts, scripts or firewall
+  rules you made yourself for `prism.exe` need the new name.
 - **The files to download are now called `Prism-Relay_…`** instead of `Prism_…`.
 
 ## What's new in 1.3.17

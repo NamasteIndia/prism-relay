@@ -9,7 +9,7 @@ import { useApp } from "../lib/store";
 import { toast } from "../lib/ui";
 import { scheduleUpdateChecks, windowEnv } from "../lib/update-schedule";
 
-const SITE = "https://prismdl.site/#download";
+const SITE = "https://namasteindia.github.io/prism-relay/";
 const RELEASES = `${REPO_URL}/releases`;
 
 interface UpdateState {

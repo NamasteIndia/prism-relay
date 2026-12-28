@@ -6,7 +6,7 @@
 // take screenshots of the actual app. Windows only (WebView2).
 //
 //   node scripts/app-cdp.mjs <command> [args]
-//     launch <prism.exe> <dataDir> [port]   start the app (background) with remote debugging
+//     launch <prism-relay.exe> <dataDir> [port]   start the app (background) with remote debugging
 //     pages [port]                          list open Prism windows
 //     shot <urlPart> <file> [port]          screenshot a window
 //     eval <urlPart> <js> [port]            run JS in a window, print the JSON result

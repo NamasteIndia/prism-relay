@@ -340,7 +340,10 @@ impl AppClient {
             log_error!("launching {} failed: {e}", self.app_exe.display());
             (
                 codes::APP_UNREACHABLE,
-                format!("could not start Prism Relay ({}): {e}", self.app_exe.display()),
+                format!(
+                    "could not start Prism Relay ({}): {e}",
+                    self.app_exe.display()
+                ),
             )
         })?;
         log_info!("launched {} --background", self.app_exe.display());
@@ -358,7 +361,10 @@ impl AppClient {
         }
         Err((
             codes::APP_UNREACHABLE,
-            format!("Prism Relay did not start within {} s", LAUNCH_WAIT.as_secs()),
+            format!(
+                "Prism Relay did not start within {} s",
+                LAUNCH_WAIT.as_secs()
+            ),
         ))
     }
 }

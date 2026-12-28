@@ -2,7 +2,7 @@
 //!
 //! The autostart plugin registers `$APPIMAGE` when there is one and the running binary
 //! otherwise. An extracted AppImage has no `$APPIMAGE`, so the entry pointed at
-//! `AppDir/usr/bin/prism`, which skips `AppRun`: at login WebKitGTK then looked for its helper
+//! `AppDir/usr/bin/prism-relay`, which skips `AppRun`: at login WebKitGTK then looked for its helper
 //! processes in the wrong place and Prism crashed. The entry is pointed at `AppRun` instead.
 
 use std::path::Path;
@@ -118,7 +118,7 @@ mod tests {
         );
         assert_eq!(quote(r#"a"b$c%d\e"#), r#""a\\"b\\$c%%d\\\\e""#);
 
-        let entry = "[Desktop Entry]\nType=Application\nName=Prism\nExec=/x/usr/bin/prism --background\nTerminal=false";
+        let entry = "[Desktop Entry]\nType=Application\nName=Prism\nExec=/x/usr/bin/prism-relay --background\nTerminal=false";
         let fixed = with_exec(entry, &exec).unwrap();
         assert!(fixed.contains(&exec));
         assert!(!fixed.contains("usr/bin/prism"));

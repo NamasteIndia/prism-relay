@@ -84,7 +84,7 @@ npm run build --prefix extension && (cd app && npm run tauri:build)
   entries and an uninstaller, associate `.torrent` files, register the `magnet:` handler,
   and run `prism-native-host register` so Chrome, Edge, Brave, Opera, Vivaldi, Chromium
   and Firefox can reach the app. Uninstalling removes the registrations.
-* **deb / rpm (Linux):** install `/usr/bin/prism` + `/usr/bin/prism-native-host`, a
+* **deb / rpm (Linux):** install `/usr/bin/prism-relay` + `/usr/bin/prism-native-host`, a
   `.desktop` entry, and system-wide native messaging manifests for Chrome, Chromium, Edge
   and Firefox (`packaging/linux/postinst.sh`). Brave, Vivaldi and Opera get per-user
   manifests written by the app on every start.

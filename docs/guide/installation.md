@@ -1,12 +1,12 @@
 # Installing Prism Relay
 
-Download the latest version from the **[Releases page](https://github.com/FortoGraphy/prism-download-manager/releases/latest)**.
+Download the latest version from the **[Releases page](https://github.com/NamasteIndia/prism-relay/releases/latest)**.
 
 | Your system | Download | Notes |
 |---|---|---|
 | Windows 10 / 11 (64-bit) | `Prism-Relay_<version>_x64-setup.exe` | Recommended. Installs for your user account, no admin rights needed. |
 | Windows (IT / all users) | `Prism-Relay_<version>_x64_en-US.msi` | Installs for all users; needs administrator rights. |
-| Windows (no install) | `Prism-Relay-<version>-windows-x64-portable.zip` | Unzip anywhere (USB stick works). Settings stay next to `prism.exe`. |
+| Windows (no install) | `Prism-Relay-<version>-windows-x64-portable.zip` | Unzip anywhere (USB stick works). Settings stay next to `prism-relay.exe`. |
 | macOS 11+ — Apple Silicon (M1–M4) | `Prism-Relay_<version>_aarch64.dmg` | |
 | macOS 11+ — Intel | `Prism-Relay_<version>_x64.dmg` | |
 | Ubuntu, Debian, Mint, Pop!_OS, elementary | `Prism-Relay_<version>_amd64.deb` | |
@@ -35,7 +35,7 @@ The installer also:
 * opens `magnet:` links and `.torrent` files with Prism Relay,
 * adds a Start-menu entry and an uninstaller (Settings → Apps → Prism Relay → Uninstall).
 
-**Portable version:** unzip, run `prism.exe`. Everything (settings, history, tools) stays in
+**Portable version:** unzip, run `prism-relay.exe`. Everything (settings, history, tools) stays in
 the `data` folder next to it.
 
 ## macOS

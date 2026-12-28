@@ -8,7 +8,7 @@ before reporting.
 ## Reporting a vulnerability
 
 Please report it privately on GitHub:
-[**Report a vulnerability**](https://github.com/FortoGraphy/prism-download-manager/security/advisories/new).
+[**Report a vulnerability**](https://github.com/NamasteIndia/prism-relay/security/advisories/new).
 Don't open a public issue, discussion or pull request for it.
 
 A useful report includes:
@@ -46,9 +46,9 @@ signed through Sigstore, of the repository, workflow and tag that built it. To c
 with the [GitHub CLI](https://cli.github.com/), replacing the file name and the version:
 
 ```sh
-gh attestation verify Prism_1.2.8_amd64.AppImage -R FortoGraphy/prism-download-manager \
-  --signer-workflow FortoGraphy/prism-download-manager/.github/workflows/release.yml \
-  --source-ref refs/tags/v1.2.8
+gh attestation verify Prism-Relay_1.3.18_amd64.AppImage -R NamasteIndia/prism-relay \
+  --signer-workflow NamasteIndia/prism-relay/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.3.18
 ```
 
 It fails if the file changed after the build, or if anything other than the release workflow

@@ -11,7 +11,7 @@
 //! The env var `PRISM_DATA_DIR` overrides all of the above (used by tests and
 //! dev setups; the app core must honour it too). Next, a `portable.txt` next to the
 //! executable switches to `<exe dir>/data` (the Windows portable zip ships the host next
-//! to `prism.exe`), exactly like the app core.
+//! to `prism-relay.exe`), exactly like the app core.
 //!
 //! Files inside the data dir:
 //!
@@ -170,7 +170,7 @@ pub fn resolve_app_executable(
 /// Where the app executable is: `PRISM_APP_PATH` → `<data dir>/app-path` →
 /// next to `host_exe` (see [`resolve_app_executable`]).
 ///
-/// On macOS the host lives in `Prism.app/Contents/MacOS/` next to `prism`, so
+/// On macOS the host lives in `Prism.app/Contents/MacOS/` next to `prism-relay`, so
 /// the same "sibling file" rule applies on every OS. On Linux AppImage installs
 /// the app copies the host to `<data dir>/bin/` and writes `app-path`.
 pub fn app_executable(host_exe: &Path) -> PathBuf {
@@ -270,7 +270,7 @@ mod tests {
         );
     }
 
-    /// The portable zip puts the host next to `prism.exe` and `portable.txt`: the host must
+    /// The portable zip puts the host next to `prism-relay.exe` and `portable.txt`: the host must
     /// read `ipc.json` from the same `data` folder the portable app writes it to.
     #[test]
     fn portable_marker_moves_the_data_dir_next_to_the_exe() {

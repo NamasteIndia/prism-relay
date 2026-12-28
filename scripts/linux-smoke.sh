@@ -10,13 +10,13 @@ rm -rf /tmp/prism-smoke && mkdir -p "$PRISM_DATA_DIR" "$DL"
 cargo build -q --release -p prism-testserver
 ./target/release/prism-testserver --port 18766 >/tmp/prism-smoke/server.log 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null; pkill -x prism 2>/dev/null || true' EXIT
+trap 'kill $SERVER 2>/dev/null; pkill -x prism-relay 2>/dev/null || true' EXIT
 
 # Pre-seed settings: no capture dialog, downloads go to $DL.
 python3 - <<PY
 import json, sqlite3, subprocess, time, os
 # First start creates the database; then patch settings.
-p = subprocess.Popen(["prism", "--background"], env=dict(os.environ))
+p = subprocess.Popen(["prism-relay", "--background"], env=dict(os.environ))
 for _ in range(100):
     if os.path.exists("$PRISM_DATA_DIR/ipc.json"): break
     time.sleep(0.1)

@@ -73,7 +73,7 @@ for `ipc.json` + a successful `GET /v1/health` (with the proof when `challenge` 
 with the token) for up to **8 s**. Only one launch happens at a
 time. App executable resolution order: env **`PRISM_APP_PATH`** → the path in
 **`<data dir>/app-path`** (if the file and its target exist) → **`prism(.exe)` next to the
-host binary** (on macOS the host sits in `Prism.app/Contents/MacOS/` next to `prism`).
+host binary** (on macOS the host sits in `Prism.app/Contents/MacOS/` next to `prism-relay`).
 
 `--background` contract for the app: start without showing a window (tray only), be
 single-instance (forward to the running instance), start the IPC server, write `ipc.json`,

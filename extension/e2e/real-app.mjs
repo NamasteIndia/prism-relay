@@ -1,7 +1,7 @@
 // End-to-end against the REAL app: Chromium + unpacked extension + real prism-native-host
 // + a running Prism (release build started with WebView2 remote debugging).
 //
-// 1. Start Prism with remote debugging:  node scripts/app-cdp.mjs launch <prism.exe> <dataDir> 9333
+// 1. Start Prism with remote debugging:  node scripts/app-cdp.mjs launch <prism-relay.exe> <dataDir> 9333
 // 2. Start the test server:              target/release/prism-testserver --port 18765
 // 3. PRISM_APP_DATA=<dataDir> [PRISM_E2E_CHROME_PATH=...] node extension/e2e/real-app.mjs
 //

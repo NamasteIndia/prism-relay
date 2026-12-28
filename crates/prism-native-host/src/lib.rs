@@ -88,10 +88,10 @@ pub const HOST_BINARY_NAME: &str = "prism-native-host";
 
 /// File name of the app executable the host launches (it lives next to the host).
 #[cfg(windows)]
-pub const APP_BINARY_NAME: &str = "prism.exe";
+pub const APP_BINARY_NAME: &str = "prism-relay.exe";
 /// File name of the app executable the host launches (it lives next to the host).
 #[cfg(not(windows))]
-pub const APP_BINARY_NAME: &str = "prism";
+pub const APP_BINARY_NAME: &str = "prism-relay";
 
 #[cfg(test)]
 mod tests {

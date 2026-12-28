@@ -21,6 +21,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 
+/// The app ID up to 1.3.17, shared with the original Prism.
+const PREVIOUS_APP_ID: &str = "dev.prism.manager";
+
 pub(crate) static QUITTING: AtomicBool = AtomicBool::new(false);
 /// Started with `--background` / `--minimized` (autostart at login passes `--background`).
 pub(crate) static STARTED_IN_BACKGROUND: AtomicBool = AtomicBool::new(false);
@@ -53,6 +56,9 @@ fn main() {
         );
         default_hook(info);
     }));
+
+    let context: tauri::Context = tauri::generate_context!();
+    prism_core::paths::adopt_app_dirs(PREVIOUS_APP_ID, &context.config().identifier);
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -116,6 +122,14 @@ fn main() {
                 }))
             {
                 tracing::warn!("could not record that startup is off: {e:#}");
+            }
+            // Up to 1.3.17 the program was called `prism`: an entry written then starts nothing.
+            // Writing it again points it at this program.
+            if core.settings().general.launch_at_startup && packaged::autostart_enabled().is_none() {
+                use tauri_plugin_autostart::ManagerExt;
+                if let Err(e) = handle.autolaunch().enable() {
+                    tracing::warn!("could not update the startup entry: {e}");
+                }
             }
             // An entry written by an earlier version may still skip AppRun (#256).
             #[cfg(target_os = "linux")]
@@ -329,7 +343,7 @@ fn main() {
             updates::check_update,
             updates::install_update,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building Prism");
 
     app.run(|app, event| {

@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Prism",
-  "mainBinaryName": "prism",
+  "mainBinaryName": "prism-relay",
   "version": "1.3.18",
-  "identifier": "dev.prism.manager",
+  "identifier": "io.github.namasteindia.prismrelay",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",

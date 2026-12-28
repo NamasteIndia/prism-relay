@@ -27,19 +27,33 @@ function Get-Shortcuts {
   $places = "Desktop", "CommonDesktopDirectory", "Programs", "CommonPrograms" | ForEach-Object { [Environment]::GetFolderPath($_) }
   @(Get-ChildItem $places -Recurse -File -Filter "*Prism*.lnk" -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object -Unique)
 }
+function Get-ShortcutTargets {
+  $shell = New-Object -ComObject WScript.Shell
+  $places = "Desktop", "CommonDesktopDirectory", "Programs", "CommonPrograms" | ForEach-Object { [Environment]::GetFolderPath($_) }
+  Get-ChildItem $places -Recurse -File -Filter "Prism Relay.lnk" -ErrorAction SilentlyContinue |
+    ForEach-Object { $shell.CreateShortcut($_.FullName).TargetPath } | Sort-Object -Unique
+}
 function Check-Installed([string]$Folder, [string]$Version) {
   $entries = Get-Entries
   Check "one entry in Apps & features ($(($entries | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }) -join ', '))" ($entries.Count -eq 1)
   Check "it is Prism Relay $Version by Prism Relay" ($entries.Count -eq 1 -and $entries[0].DisplayName -eq "Prism Relay" -and $entries[0].DisplayVersion -eq $Version -and $entries[0].Publisher -eq "Prism Relay")
-  Check "the app is still in $Folder" (Test-Path (Join-Path $Folder "prism.exe"))
+  $exe = Join-Path $Folder "prism-relay.exe"
+  Check "the app is still in $Folder, as prism-relay.exe" (Test-Path $exe)
+  Check "the old prism.exe is gone" (-not (Test-Path (Join-Path $Folder "prism.exe")))
   Check "no second copy next to it" (-not (Test-Path (Join-Path (Split-Path $Folder) "Prism Relay")))
   $shortcuts = Get-Shortcuts
   Check "only Prism Relay shortcuts ($($shortcuts -join ', '))" ($shortcuts -contains "Prism Relay.lnk" -and -not ($shortcuts | Where-Object { $_ -notlike "*Prism Relay.lnk" }))
+  $targets = @(Get-ShortcutTargets)
+  Check "they start prism-relay.exe ($($targets -join ', '))" ($targets.Count -gt 0 -and -not ($targets | Where-Object { $_ -ne $exe }))
+  $ids = @(Get-StartApps | Where-Object Name -eq "Prism Relay" | ForEach-Object AppID)
+  Write-Host "  app IDs in the Start menu: $($ids -join ', ')"
+  $magnet = (Get-ItemProperty "HKCU:\Software\Classes\magnet\shell\open\command")."(default)"
+  Check "magnet links open prism-relay.exe ($magnet)" ($magnet -like "*$exe*")
 }
 function Check-Removed([string]$Folder) {
   Check "nothing left in Apps & features" ((Get-Entries).Count -eq 0)
   Check "no shortcuts left ($((Get-Shortcuts) -join ', '))" ((Get-Shortcuts).Count -eq 0)
-  Check "the app is gone from $Folder" (-not (Test-Path (Join-Path $Folder "prism.exe")))
+  Check "the app is gone from $Folder" (-not (Test-Path (Join-Path $Folder "prism-relay.exe")))
 }
 
 $root = Split-Path -Parent $PSScriptRoot
