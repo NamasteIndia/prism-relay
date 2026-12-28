@@ -1,48 +1,38 @@
-# Installing the Prism browser extension
+# Installing the Prism Relay browser extension
 
-The extension is what makes Prism feel like magic in the browser:
+The extension is what makes Prism Relay feel like magic in the browser:
 
-* clicking a download link opens Prism's **Download File** window instead of the browser's
+* clicking a download link opens Prism Relay's **Download File** window instead of the browser's
   download bar (hold **Alt** while clicking to let the browser handle it),
 * a **Download video** button appears over video players — choose **MP4 + quality** or
   **MP3**,
-* right-click menu: *Download with Prism*, *Download all links / images / videos*,
+* right-click menu: *Download with Prism Relay*, *Download all links / images / videos*,
 * the toolbar popup lists every video and audio stream found on the page, one row per stream
   with its qualities to pick from; it follows the page as you move around a site, and **Clear**
   empties it.
 
-> The Prism **app must be installed first** — the extension talks to it through a small
-> helper that the installer registers. Prism → **Settings → Browser integration** shows the
+> The Prism Relay **app must be installed first** — the extension talks to it through a small
+> helper that the installer registers. Prism Relay → **Settings → Browser integration** shows the
 > status of every browser and repairs it with one click.
 
-> **Easiest way:** Prism guides you through this on first start, and any time from
-> **Settings → Browser integration**: it opens the store page in the browser you pick and
-> turns green when the extension connects.
+> **Easiest way:** Prism Relay guides you through this on first start, and any time from
+> **Settings → Browser integration**; the page turns green when the extension connects.
 
-## Chrome, Edge, Brave, Opera, Vivaldi, Helium (Chrome Web Store)
+## Chrome, Edge, Brave, Opera, Vivaldi, Helium
 
-**[Prism Download Manager in the Chrome Web Store](https://chromewebstore.google.com/detail/prism-download-manager/mmcdeiglkbfbicdjboocmhehodogilfl)**
+Prism Relay comes with its own extension, in a folder it keeps up to date.
 
-1. Open the link above in your browser.
-2. Click **Add to Chrome** (Brave: *Add to Brave*, Opera: *Add to Opera*), then **Add
-   extension**.
-3. Pin the Prism icon: click the puzzle icon in the toolbar → pin **Prism**.
-4. Click the Prism icon — it should say **Connected**.
+1. **Settings → Browser integration** → pick your browser → **Copy path** in the *Load unpacked* step.
+2. Open `chrome://extensions` (`edge://extensions`, `brave://extensions`, …).
+3. If the Prism from the Chrome Web Store is there, click **Remove** under it: both have the same ID,
+   so the browser can't run the two together.
+4. Turn on **Developer mode**, click **Load unpacked**, paste the path and select the folder.
+5. Pin it: click the puzzle icon in the toolbar → pin. It should say **Connected**.
 
-The store keeps the extension up to date by itself.
+After a Prism Relay update, click ↻ next to the extension on that page, or restart the browser.
 
-* **Edge:** the first time, Edge asks to *Allow extensions from other stores* at the top of
-  the page — click **Allow**, then **Add to Chrome**.
-* **Opera:** Opera first offers its free *Install Chrome Extensions* add-on — add it, then come
-  back to the store page.
-
-### Added Prism by hand before?
-
-Versions before 1.1.0 loaded the extension with *Developer mode → Load unpacked*. That copy
-doesn't update by itself, and the browser won't add the store version while it's installed:
-open `chrome://extensions` (`edge://extensions`, `brave://extensions`, …), click **Remove**
-under Prism, then add it from the store. Prism keeps working with both, so nothing else
-changes.
+**Why not the Chrome Web Store?** The extension there belongs to the original Prism. It works with
+Prism Relay but doesn't have this edition's fixes, such as the one against downloading a file twice.
 
 ## Firefox, Zen and Waterfox
 
@@ -56,7 +46,7 @@ Firefox keeps an extension added by hand only until it restarts, unless it is a 
 Edition, Nightly or ESR:
 
 * **Try it now (until restart):** open **`about:debugging#/runtime/this-firefox`** →
-  **Load Temporary Add-on…** → pick `manifest.json` inside the **`firefox`** folder. Prism →
+  **Load Temporary Add-on…** → pick `manifest.json` inside the **`firefox`** folder. Prism Relay →
   Settings → Browser integration shows the folder (it's also in `prism-firefox.zip` on the
   [latest release](https://github.com/FortoGraphy/prism-download-manager/releases/latest)).
 * **Permanent (Firefox Developer Edition / Nightly / ESR):** open `about:config`, set
@@ -67,34 +57,29 @@ Edition, Nightly or ESR:
 
 Their browser extensions compete for the same downloads. Disable (or remove) the
 *IDM Integration Module* or similar extensions in `chrome://extensions`, otherwise they may
-grab downloads before Prism sees them.
+grab downloads before Prism Relay sees them.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Popup says **Not connected** / *Prism isn't reachable* | Start Prism (it lives in the tray), then click **Retry** in the popup. Still failing → Prism → Settings → Browser integration → **Repair**, then restart the browser. |
-| *Failed to start native messaging host* (Windows) while Prism runs and Browser integration is green | The browser couldn't start Prism's helper. Update Prism: since 1.2.6 the helper no longer needs the Visual C++ Redistributable. Still failing → Windows lacks the `ComSpec` variable, which Chrome needs to start any helper: run `setx ComSpec "%SystemRoot%\system32\cmd.exe"` in a terminal, then quit the browser completely and start it again. Chrome started with `--enable-logging --v=1` writes the reason to its log (search for `launch_context_win`). |
+| Popup says **Not connected** / *Prism Relay isn't reachable* | Start Prism Relay (it lives in the tray), then click **Retry** in the popup. Still failing → Prism Relay → Settings → Browser integration → **Repair**, then restart the browser. |
+| *Failed to start native messaging host* (Windows) while Prism Relay runs and Browser integration is green | The browser couldn't start Prism Relay's helper. Update Prism Relay: since 1.2.6 the helper no longer needs the Visual C++ Redistributable. Still failing → Windows lacks the `ComSpec` variable, which Chrome needs to start any helper: run `setx ComSpec "%SystemRoot%\system32\cmd.exe"` in a terminal, then quit the browser completely and start it again. Chrome started with `--enable-logging --v=1` writes the reason to its log (search for `launch_context_win`). |
 | Downloads still go to the browser | Make sure *Capture downloads* is on in the popup; check the file type is in Settings → File types (e.g. images are not captured by default); `blob:` downloads (some web apps) can't be handed over. |
 | No **Download video** button | Hover the video; check *Show video button* in the extension options; reload the page after installing. |
-| The store says Prism is already added, but it's the old copy | Remove the copy you added by hand (see *Added Prism by hand before?*), then add it from the store. |
-| "Extension ID" mismatch in Browser integration | You loaded a modified copy — use the store version; its ID is `mmcdeiglkbfbicdjboocmhehodogilfl`. |
+| **Load unpacked** fails, or the settings page still says it's the Chrome Web Store's extension | Remove the store's Prism from the extensions page first, then load the folder again. |
+| "Extension ID" mismatch in Browser integration | You loaded a modified copy; the right ID is `mmcdeiglkbfbicdjboocmhehodogilfl`. |
 | Linux Flatpak/Snap browsers | Flatpak browsers can't run native helpers (browser limitation). Snap Firefox asks for permission once. Use a deb/rpm browser for full integration. |
 
-## Adding it by hand instead
+## From the zip file
 
-Rather not use the store? Download `prism-chromium.zip` from the
-[latest release](https://github.com/FortoGraphy/prism-download-manager/releases/latest) (or
-build it with `npm run build --prefix extension`), unzip it into a folder that stays, then on
-the browser's extensions page turn on **Developer mode** → **Load unpacked** → that folder.
-Prism → Settings → Browser integration → *Add it by hand instead* walks you through it with
-the folder Prism keeps up to date. A copy added by hand doesn't update by itself (click ↻ next
-to Prism after a Prism update), and it has the same ID as the store version, so only one of
-them can be installed at a time.
+The folder is also in `prism-chromium.zip` on the
+[latest release](https://github.com/NamasteIndia/prism-relay/releases/latest): unzip it into a folder
+that stays and load that one. Prism Relay doesn't update a copy you unzipped yourself.
 
 ## Privacy
 
 The extension sends a download's address, the page it came from, the browser's user agent
-and that site's cookies **only to the Prism app on your own computer** (through native
+and that site's cookies **only to the Prism Relay app on your own computer** (through native
 messaging — no network, no servers, no analytics). This is what lets downloads that need
-your login continue in Prism.
+your login continue in Prism Relay.

@@ -155,6 +155,8 @@ pub(crate) struct Inner {
     /// it (`management.getSelf().installType`, sent since 1.0.7); kept across restarts in
     /// `extension-version` (version, then install type on a second line).
     pub ext_version: Mutex<Option<String>>,
+    /// The browser whose extension last said hello in this run.
+    pub ext_browser: Mutex<Option<String>>,
     pub ext_install_type: Mutex<Option<String>>,
     /// The Tools' jobs (convert, make smaller, ZIP).
     pub media: crate::media::MediaJobs,
@@ -270,6 +272,7 @@ impl Core {
             ffmpeg_path: Mutex::new(None),
             probe_locks: Mutex::new(HashMap::new()),
             ext_version: Mutex::new(ext_version),
+            ext_browser: Mutex::new(None),
             ext_install_type: Mutex::new(ext_install_type),
             media: Default::default(),
         }));
@@ -363,6 +366,11 @@ impl Core {
     /// Version of the browser extension that last said hello.
     pub fn extension_version(&self) -> Option<String> {
         self.0.ext_version.lock().clone()
+    }
+
+    /// The browser the extension that last said hello runs in ("chrome", "firefox"...).
+    pub fn extension_browser(&self) -> Option<String> {
+        self.0.ext_browser.lock().clone()
     }
 
     /// How the browser installed the extension that last said hello: "development" (loaded

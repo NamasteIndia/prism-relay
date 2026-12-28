@@ -1,7 +1,20 @@
-# Prism Relay 1.3.17 — One beam. Many rays. Any route.
+# Prism Relay 1.3.18 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.18
+
+- **Browser integration guides you to Prism Relay's own extension.** The Chrome Web Store steps are
+  gone from Settings › Browser integration, the first start and What's new: the page shows how to load
+  the folder that comes with the app, and says so when the store's extension is still connected. That
+  one belongs to the original Prism and doesn't have this edition's fixes. Firefox still uses Firefox
+  Add-ons, because it removes an add-on loaded from a folder when it restarts.
+- **The name is Prism Relay everywhere.** The browser extension that comes with the app, its menus
+  ("Download with Prism Relay"), the installers and their windows, the Linux menu entry and the last
+  texts that still said "Prism" now use it. An installed copy updates in place and keeps its settings,
+  downloads and browser connection; its folders keep the old name.
+- **The files to download are now called `Prism-Relay_…`** instead of `Prism_…`.
 
 ## What's new in 1.3.17
 

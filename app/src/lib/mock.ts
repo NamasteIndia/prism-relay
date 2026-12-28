@@ -1136,6 +1136,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     extensionConnected: mockExtSeen > 0,
     extensionVersion: mockExtSeen > 0 ? (demoParam("oldext") ? "1.0.0" : "1.2.11") : null,
     extensionInstallType: mockExtSeen > 0 ? (demoParam("exttype") ?? (mockExtFromStore ? "normal" : "development")) : null,
+    extensionBrowser: mockExtSeen > 0 ? "chrome" : null,
     extensionOutdated: mockExtSeen > 0 && !!demoParam("oldext") && !["normal", "admin"].includes(demoParam("exttype") ?? ""),
     appVersion: "1.2.11",
     lastSeen: mockExtSeen || null,

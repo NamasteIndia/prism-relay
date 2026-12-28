@@ -9,7 +9,7 @@ import { openTools } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { useUi } from "../../lib/ui";
 import { versionNewer } from "../../lib/version";
-import { BrowserConnect, useExtensionStatus } from "../BrowserConnect";
+import { BrowserConnect, isStoreCopy, useExtensionStatus } from "../BrowserConnect";
 
 type Change = { since: string; icon: IconName; title: string; body: string; credit?: string; action?: "sounds" | "language" | "appearance" | "model" | "tools" | "statistics" | "automation" };
 
@@ -103,13 +103,13 @@ export function bringsNews(seen: string): boolean {
 const RELEASES_URL = `${REPO_URL}/releases`;
 
 /**
- * "What's new" after an update: the browser extension from the Chrome Web Store first (one
- * click, updates itself; replaces one added by hand), then what else changed.
+ * "What's new" after an update: the browser extension that comes with Prism Relay first, unless
+ * it is connected already, then what else changed.
  */
 export function WhatsNewSheet() {
   const version = useApp((s) => s.version);
   const { status, connected } = useExtensionStatus();
-  const fromStore = connected && status?.extensionInstallType === "normal";
+  const ready = connected && !isStoreCopy(status);
   return (
     <div className="whatsnew">
       <header className="whatsnew__head">
@@ -124,19 +124,19 @@ export function WhatsNewSheet() {
         <div className="whatsnew__storehead">
           <Icon name="puzzle" size={18} className="text-accent" />
           <div>
-            <b>{t("Add Prism to your browser in one click")}</b>
+            <b>{t("Catch downloads straight from your browser.")}</b>
             <div className="t-small text-secondary">
-              {t("From the Chrome Web Store, for Chrome, Edge, Brave, Opera, Vivaldi and Helium. It updates by itself, so there's nothing to reload after a Prism Relay update.")}
+              {t("Add the Prism Relay extension — it takes about a minute.")}
             </div>
           </div>
         </div>
-        {fromStore ? (
+        {ready ? (
           <div className="bstatus bstatus--ok" role="status">
             <span className="bstatus__icon">
               <Icon name="check" size={16} strokeWidth={2.4} />
             </span>
             <div>
-              <b>{t("You're all set.")}</b> {t("Your browser runs Prism from the Chrome Web Store.")}
+              <b>{t("You're all set.")}</b> {t("Downloads and videos from your browser now open in Prism Relay.")}
             </div>
           </div>
         ) : (

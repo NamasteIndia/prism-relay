@@ -1033,6 +1033,7 @@ async fn stale_extension_reminder_follows_the_install_type() {
         assert_eq!(core.handle(hello("1.0.0", Some(kind))).await["ok"], true);
         assert!(!core.extension_outdated(), "{kind}");
     }
+    assert_eq!(core.extension_browser().as_deref(), Some("chrome"));
     // Loaded unpacked, or an extension that doesn't say (before 1.0.7): it has to be reloaded.
     core.handle(hello("1.0.0", Some("development"))).await;
     assert!(core.extension_outdated());

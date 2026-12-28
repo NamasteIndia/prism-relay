@@ -92,12 +92,13 @@ downloads and settings. macOS builds are paused for now ([how to build one yours
 
 ## 🌐 Browser extension (1 minute)
 
-**[Add Prism from the Chrome Web Store](https://chromewebstore.google.com/detail/prism-download-manager/mmcdeiglkbfbicdjboocmhehodogilfl)**
-— Chrome, Edge, Brave, Opera, Vivaldi and Helium. Click **Add to Chrome**, pin the Prism Relay icon, and it
-says **Connected**. The store keeps it up to date.
+Prism Relay comes with its own extension. **Settings → Browser integration** walks you through adding
+it to Chrome, Edge, Brave, Opera, Vivaldi or Helium: turn on **Developer mode**, click **Load
+unpacked**, choose the folder shown there, and it says **Connected**. After a Prism Relay update, click
+↻ next to it on the extensions page.
 
-Prism Relay also walks you through this on first start (and any time from **Settings → Browser
-integration**). Firefox, Edge/Opera notes, troubleshooting and privacy details:
+The extension in the Chrome Web Store belongs to the original Prism and doesn't have this edition's
+fixes. Firefox, troubleshooting and privacy details:
 **[Browser extension guide](docs/guide/browser-extension.md)**.
 
 ## 📸 Screenshots
