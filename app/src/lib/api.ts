@@ -128,6 +128,35 @@ export interface TorrentMeta {
   files: { index: number; path: string; size: number }[];
 }
 
+/** What a torrent of a file or folder would hold. */
+export interface TorrentContent {
+  path: string;
+  name: string;
+  folder: boolean;
+  size: number;
+  fileCount: number;
+  /** Where the `.torrent` file goes unless another place is picked. */
+  saveTo: string;
+}
+
+export interface CreatedTorrent {
+  path: string;
+  name: string;
+  infoHash: string;
+  /** Null for a private torrent. */
+  magnet: string | null;
+  sharing: boolean;
+  shareError: string | null;
+}
+
+/** The self-updating tracker lists (Settings › Connection › Torrents). */
+export interface TrackerListStatus {
+  updatedAt: number | null;
+  working: number;
+  listed: number;
+  error: string | null;
+}
+
 export type TorrentSource = { type: "url"; value: string } | { type: "file"; value: string };
 
 /** A model (or dataset) on Hugging Face and its files (#29). */
@@ -216,6 +245,14 @@ export const api = {
     invoke<DownloadItem>("add_stream", { args: { stream, pageUrl, title } }),
 
   inspectTorrent: (source: TorrentSource) => invoke<TorrentMeta>("inspect_torrent", { source }),
+  torrentContent: (path: string) => invoke<TorrentContent>("torrent_content", { path }),
+  /** Reads the files (progress: `torrentCreation` events) and writes `saveTo`. Rejects with "cancelled" after `cancelCreateTorrent`. */
+  createTorrent: (args: { path: string; saveTo: string; trackers: string[]; comment: string; private: boolean; share: boolean }) =>
+    invoke<CreatedTorrent>("create_torrent", { args }),
+  cancelCreateTorrent: () => invoke<void>("cancel_create_torrent"),
+  stopSharing: (infoHash: string) => invoke<void>("stop_sharing", { infoHash }),
+  trackerListStatus: () => invoke<TrackerListStatus>("tracker_list_status"),
+  updateTrackerLists: () => invoke<TrackerListStatus>("update_tracker_lists"),
   readTorrentFile: (path: string) => invoke<TorrentSource>("read_torrent_file", { path }),
   torrentFiles: (id: string) => invoke<{ meta: TorrentMeta; selected: number[] }>("torrent_files", { id }),
   setTorrentFiles: (id: string, files: number[]) => invoke<void>("set_torrent_files", { id, files }),

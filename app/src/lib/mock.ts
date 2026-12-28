@@ -20,6 +20,7 @@ import type {
   Status,
   VideoCapture,
   ZipFile,
+  SharedTorrent,
 } from "./types";
 
 const MB = 1024 * 1024;
@@ -178,8 +179,8 @@ function demoParam(name: string): string | null {
 const settings: Settings = {
   general: { launchAtStartup: true, startMinimized: false, closeToTray: true, hideTrayIcon: false, showCaptureDialog: true, skipDialogForCategorized: false, showProgressWindow: false, progressWindowInBackgroundOnly: false, showCompletionDialog: true, completionWindowInBackgroundOnly: false, notifications: true, notifyOnAdd: false, notifyOnStart: false, confirmDelete: true, useTrash: true, checkUpdates: true, language: "", removeDeletedFiles: false, hideDockIcon: false },
   appearance: { theme: (demoParam("theme") as "dark" | "light" | null) ?? "system", accent: "prism", density: demoParam("density") === "compact" ? "compact" : "comfortable", motion: "system", reduceTransparency: false, windowMaterial: false, visibleColumns: ["name", "size", "status", "progress", "speed", "eta", "added"], compactView: demoParam("compact") === "1", showCategories: true, fileIcons: demoParam("icons") === "classic" ? "classic" : "glass" },
-  downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, secondaryAction: { type: "later" } },
-  connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0, torrentTrackers: [], torrentsEnabled: true },
+  downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, slowForApps: false, slowApps: ["vlc.exe", "mpv.exe", "obs64.exe"], slowAppsLimit: MB, leaveRoom: false, leaveRoomPercent: 80, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, secondaryAction: { type: "later" } },
+  connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0, torrentTrackers: [], torrentsEnabled: true, torrentSeedRatio: 0, torrentSeedMinutes: 0, trackerListsEnabled: false, trackerLists: ["https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"] },
   proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: true, relayUrl: "https://relay.example.workers.dev/", relayKey: "demo", relayTorrents: false, relayExclude: ["vexfile.com"] },
   capture: { enabled: true, allTypes: false, magnetLinks: true, extensions: ["zip", "rar", "7z", "exe", "msi", "iso", "mp4", "mkv", "mp3", "pdf"], mimeTypes: ["application/octet-stream"], excludedSites: ["*.update.microsoft.com"], minSizeKb: 0, bypassKey: "alt", videoButton: true, videoMinDurationSecs: 0 },
   sounds: { enabled: true, onComplete: true, onFailed: true, onQueueDone: true, volume: 0.6, completeSound: "classic", customComplete: "", customFailed: "", customQueue: "" },
@@ -679,6 +680,10 @@ function demoStatistics() {
   };
 }
 
+let createStopped = false;
+/** Shown with `?sharing=1`. */
+let sharing: SharedTorrent[] = demoParam("sharing") ? [{ infoHash: "aa11", name: "debian-13.iso", itemId: null, size: 780 * MB, uploaded: 1.1 * GB, uploadSpeed: 1.4 * MB, peers: 6 }] : [];
+
 const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   bootstrap: (): Bootstrap => ({
     version: "1.2.11",
@@ -689,7 +694,43 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     grabberProjects,
     dataDir: "C:\\Users\\you\\AppData\\Roaming\\Prism",
     captures: [],
+    sharing,
+    autoLimit: demoParam("slowed") ? { limit: MB, app: "vlc.exe" } : null,
   }),
+  torrent_content: async ({ path }) => {
+    await sleep(300);
+    const name = String(path).split(/[\\/]/).pop()!;
+    const folder = !/\.\w{2,4}$/.test(name);
+    return { path, name, folder, size: folder ? 412 * MB : 1.8 * GB, fileCount: folder ? 86 : 1, saveTo: `${path}.torrent` };
+  },
+  create_torrent: async ({ args }) => {
+    const a = args as { path: string; saveTo: string; private: boolean; share: boolean };
+    createStopped = false;
+    for (let i = 0; i <= 20; i++) {
+      if (createStopped) throw new Error("cancelled");
+      emit({ type: "torrentCreation", payload: { done: i, total: 20 } });
+      await sleep(80);
+    }
+    const name = a.path.split(/[\\/]/).pop()!;
+    const infoHash = "7a3c1f9e5b2d4860a1c3e5f70918273645aabbcc";
+    if (a.share) {
+      sharing = [...sharing.filter((x) => x.infoHash !== infoHash), { infoHash, name, itemId: null, size: 412 * MB, uploaded: 0, uploadSpeed: 0, peers: 0 }];
+      emit({ type: "sharing", payload: sharing });
+    }
+    return { path: a.saveTo, name, infoHash, magnet: a.private ? null : `magnet:?xt=urn:btih:${infoHash}`, sharing: a.share, shareError: null };
+  },
+  cancel_create_torrent: () => {
+    createStopped = true;
+  },
+  stop_sharing: ({ infoHash }) => {
+    sharing = sharing.filter((x) => x.infoHash !== infoHash);
+    emit({ type: "sharing", payload: sharing });
+  },
+  tracker_list_status: () => ({ updatedAt: Date.now() - 3 * 3600_000, working: 14, listed: 20, error: null }),
+  update_tracker_lists: async () => {
+    await sleep(900);
+    return { updatedAt: Date.now(), working: 15, listed: 20, error: null };
+  },
   update_settings: ({ patch }) => {
     deepMerge(settings as unknown as Record<string, unknown>, patch as Record<string, unknown>);
     // A fresh copy, as the real backend sends: the same object wouldn't re-render the UI.

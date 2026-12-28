@@ -288,6 +288,13 @@ export interface Settings {
     speedLimiterEnabled: boolean;
     /** Limits offered by the status bar's Limit menu, fastest first. */
     speedPresets?: number[];
+    /** Automatic slowdown while one of `slowApps` runs, to `slowAppsLimit` bytes/s. */
+    slowForApps?: boolean;
+    slowApps?: string[];
+    slowAppsLimit?: number;
+    /** Use only `leaveRoomPercent` % of the connection. */
+    leaveRoom?: boolean;
+    leaveRoomPercent?: number;
     /** Start again what was running when Prism closed (#213). */
     continueOnStart?: boolean;
     /** Folders downloads were saved to lately, newest first (#212). */
@@ -308,6 +315,12 @@ export interface Settings {
     torrentTrackers?: string[];
     /** Off: the torrent session never starts (no BitTorrent connections at all). */
     torrentsEnabled?: boolean;
+    /** Share a finished torrent until this many times its size was sent (0 = don't share). */
+    torrentSeedRatio?: number;
+    /** ... or for this many minutes (0 = no time limit). */
+    torrentSeedMinutes?: number;
+    trackerListsEnabled?: boolean;
+    trackerLists?: string[];
   };
   proxy: {
     mode: "none" | "system" | "http" | "socks5";
@@ -510,6 +523,25 @@ export interface Bootstrap {
   grabberProjects: GrabberProject[];
   dataDir: string;
   captures: CaptureInfo[];
+  sharing?: SharedTorrent[];
+  autoLimit?: AutoLimit | null;
+}
+
+/** A complete torrent others can download from this computer. */
+export interface SharedTorrent {
+  infoHash: string;
+  name: string;
+  itemId: string | null;
+  size: number;
+  uploaded: number;
+  uploadSpeed: number;
+  peers: number;
+}
+
+/** The automatic slowdown in force: for a running program, or to leave part of the connection free. */
+export interface AutoLimit {
+  limit: number;
+  app: string | null;
 }
 
 export type CoreEvent =
@@ -535,5 +567,8 @@ export type CoreEvent =
   | { type: "grabber"; payload: { project_id: string; event: GrabberEvent } }
   | { type: "toolsProgress"; payload: { tool: string; downloaded: number; total?: number | null } }
   | { type: "mediaJob"; payload: import("./media").MediaJob }
+  | { type: "sharing"; payload: SharedTorrent[] }
+  | { type: "torrentCreation"; payload: { done: number; total: number } }
+  | { type: "autoLimit"; payload: AutoLimit | null }
   | { type: "showMain" }
   | { type: "exitRequested" };

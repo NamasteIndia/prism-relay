@@ -201,6 +201,10 @@ export function Sidebar() {
               <Icon name="model" size={16} />
               <span className="side-item__label">{t("AI models")}</span>
             </button>
+            <button type="button" className="side-item" aria-label={rail ? t("Create torrent") : undefined} data-tip={rail ? t("Create torrent") : undefined} onClick={() => void attempt(api.openWindow("maketorrent"))}>
+              <Icon name="torrent" size={16} />
+              <span className="side-item__label">{t("Create torrent")}</span>
+            </button>
           </>
         )}
 

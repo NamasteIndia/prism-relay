@@ -7,7 +7,7 @@ import { formatBytes, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
 import { displayName } from "../lib/present";
 import { isActive, useApp } from "../lib/store";
-import { useUi } from "../lib/ui";
+import { attempt, useUi } from "../lib/ui";
 
 /** Glass status bar overlaying the bottom of the list. */
 export function StatusBar() {
@@ -16,6 +16,10 @@ export function StatusBar() {
   const queues = useApp((s) => s.queues);
   const limiter = useApp((s) => s.settings?.downloads.speedLimiterEnabled ?? false);
   const limit = useApp((s) => s.settings?.downloads.speedLimit ?? 0);
+  const autoLimit = useApp((s) => s.autoLimit);
+  // The lower of the two is the one in force.
+  const slowed = autoLimit && (!limiter || !limit || autoLimit.limit < limit) ? autoLimit : null;
+  const sharing = useApp((s) => s.sharing);
   const proxy = useApp((s) => s.settings?.proxy);
   const dir = useApp((s) => s.settings?.downloads.defaultDir ?? "");
   const bottomOpen = useUi((s) => s.bottomOpen);
@@ -75,6 +79,12 @@ export function StatusBar() {
         </span>
       )}
       <span className="spacer" />
+      {sharing.length > 0 && (
+        <button type="button" className="sb sb--btn" onClick={(e) => openSharingMenu(e.currentTarget)} data-tip={t("Torrents shared from this computer")}>
+          <Icon name="upload" size={12} strokeWidth={2} />
+          {t("Sharing")} <b>{sharing.length}</b> · <b>{formatSpeed(sharing.reduce((sum, x) => sum + x.uploadSpeed, 0)) || "0 B/s"}</b>
+        </button>
+      )}
       {/* Quick proxy switch (#222), once a proxy has been set up in Settings › Proxy. */}
       {proxy && (proxy.address.trim() || proxy.mode === "none") && (
         <button type="button" className="sb sb--btn" onClick={(e) => openProxyMenu(e.currentTarget)} data-tip={t("Proxy")}>
@@ -82,9 +92,9 @@ export function StatusBar() {
           {tr("Proxy {value}", { value: <b>{proxyLabel(proxy.mode)}</b> })}
         </button>
       )}
-      <button type="button" className="sb sb--btn" onClick={(e) => openLimitMenu(e.currentTarget)} data-tip={t("Speed limit")} data-kbd="Ctrl L">
+      <button type="button" className="sb sb--btn" onClick={(e) => openLimitMenu(e.currentTarget)} data-tip={slowed ? (slowed.app ? t("Slowed down while {app} is running", { app: slowed.app }) : t("Slowed down to leave part of the connection free")) : t("Speed limit")} data-kbd="Ctrl L">
         <Icon name="speed-limiter" size={12} strokeWidth={2} />
-        {tr("Limit {value}", { value: <b>{limiter ? `${formatBytes(limit)}/s` : t("Off")}</b> })}
+        {tr("Limit {value}", { value: <b>{slowed ? `${formatBytes(slowed.limit)}/s` : limiter ? `${formatBytes(limit)}/s` : t("Off")}</b> })}
       </button>
       {free != null && (
         <span className="sb" data-tip={dir}>
@@ -129,6 +139,18 @@ function openLimitMenu(el: HTMLElement) {
     { separator: true },
     { label: t("Speed limit settings…"), icon: "options", onSelect: () => useUi.getState().openSheet({ kind: "settings", section: "speed" }) },
   ]);
+}
+
+/** The torrents being shared: how much each has sent, and an entry to stop it. */
+function openSharingMenu(el: HTMLElement) {
+  openMenuAt(
+    el,
+    useApp.getState().sharing.map((x) => ({
+      label: `${t("Stop sharing {name}", { name: x.name })} · ${formatBytes(x.uploaded)} (${(x.size ? x.uploaded / x.size : 0).toFixed(1)}×)`,
+      icon: "stop" as const,
+      onSelect: () => void attempt(api.stopSharing(x.infoHash), t("Could not stop sharing")),
+    })),
+  );
 }
 
 type ProxyMode = "none" | "system" | "http" | "socks5";

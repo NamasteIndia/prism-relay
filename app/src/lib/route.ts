@@ -5,7 +5,8 @@ import type { ToolsRequest } from "./media";
 
 export type Route =
   | { name: "main" }
-  | { name: "addurl" }
+  | { name: "addurl"; url?: string }
+  | { name: "maketorrent" }
   | { name: "mini" }
   | { name: "dropzone" }
   | { name: "capture"; id: string }
@@ -26,7 +27,10 @@ export function parseRoute(hash: string): Route {
   const [kind = "", ...rest] = path.split("/");
   const arg = decodeURIComponent(rest.join("/"));
   switch (kind) {
+    // With an address: a `prism-relay://add?url=…` link was opened.
     case "addurl":
+      return arg ? { name: "addurl", url: hexDecode(arg) } : { name: "addurl" };
+    case "maketorrent":
     case "mini":
     case "dropzone":
       return { name: kind };

@@ -16,6 +16,7 @@ export const WINDOW_SIZES: Record<string, [number, number]> = {
   model: [760, 680],
   tools: [640, 600],
   addurl: [600, 300],
+  maketorrent: [600, 600],
   mini: [360, 220],
   dropzone: [112, 112],
 };

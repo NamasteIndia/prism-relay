@@ -7,6 +7,7 @@ import { parseHex, setCustomAccent } from "./color";
 import { customSoundFile, soundFile } from "./sounds";
 import { applyZoom, uiZoom } from "./zoom";
 import type {
+  AutoLimit,
   Bootstrap,
   Category,
   CoreEvent,
@@ -15,6 +16,7 @@ import type {
   Progress,
   Queue,
   Settings,
+  SharedTorrent,
   Status,
 } from "./types";
 
@@ -47,6 +49,9 @@ export interface AppState {
   postAction: { action: string; deadline: number } | null;
   /** Finished downloads whose file is gone from its folder (#225), checked by `refreshMissing`. */
   missing: Record<string, true>;
+  /** Torrents being shared now. */
+  sharing: SharedTorrent[];
+  autoLimit: AutoLimit | null;
 
   init: () => Promise<void>;
   refreshMissing: () => Promise<void>;
@@ -82,6 +87,8 @@ export const useApp = create<AppState>((set, get) => ({
   sort: { key: "added", dir: -1 },
   postAction: null,
   missing: {},
+  sharing: [],
+  autoLimit: null,
 
   refreshMissing: async () => {
     const ids = await api.missingFiles().catch(() => null);
@@ -106,6 +113,8 @@ export const useApp = create<AppState>((set, get) => ({
       queues: boot.queues,
       settings: boot.settings,
       grabberProjects: boot.grabberProjects,
+      sharing: boot.sharing ?? [],
+      autoLimit: boot.autoLimit ?? null,
       // The list it opens on (#213); the compact view has no sidebar to leave it.
       ...(boot.settings.appearance.startView === "unfinished" && !boot.settings.appearance.compactView
         ? { view: { kind: "status" as const, id: "unfinished" as const } }
@@ -186,6 +195,12 @@ export function handleEvent(e: CoreEvent) {
       break;
     case "settingsChanged":
       st.applySettings(e.payload);
+      break;
+    case "sharing":
+      useApp.setState({ sharing: e.payload });
+      break;
+    case "autoLimit":
+      useApp.setState({ autoLimit: e.payload });
       break;
     case "playSound":
       playSound(e.payload.kind);
