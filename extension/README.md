@@ -37,8 +37,9 @@ of them can win, so disable them while using Prism Relay.
 
 * **Download capture** — a browser download is handed to Prism Relay when capture is on and not paused,
   the bypass key was not held, the URL is http(s)/ftp (`blob:`/`data:` stay in the browser), the
-  request was a GET (POST downloads stay), the page/URL isn't excluded, the extension *or* MIME type
-  is in the lists and the size (when known) ≥ the minimum. The extension forwards URL, final URL,
+  request was a GET (POST downloads stay; a form that redirects to its file is handed over at the
+  file's address), the page/URL and the redirects between aren't excluded, the extension *or* MIME type
+  is in the lists (or `captureAll` is on and it isn't a web page) and the size (when known) ≥ the minimum. The extension forwards URL, final URL,
   Referer (the header the browser really sent, via `webRequest.onSendHeaders` + `extraHeaders`),
   page URL, file name, size, MIME, the `Cookie` header (sent header merged with
   `cookies.getAll({url})` from the right — incl. incognito — store), Origin, user agent and the
@@ -46,6 +47,9 @@ of them can win, so disable them while using Prism Relay.
   itself stops holding it after 15 s). On acceptance the browser download is cancelled and erased before any Save-As
   dialog. **Fail open:** if the host/app is unreachable or the app declines, the browser keeps the
   download and the toolbar shows a red `!` badge.
+* **Magnet links** (`captureMagnets`) — a clicked one goes to the app as a `download` with the magnet
+  as `url`; if the app doesn't take it, the page opens it as usual. The context menus and "All links"
+  take them too.
 * **Bypass key** (default Alt, configurable): a content script reports links clicked with the key
   held (URL + timestamp, sent on `mousedown`, before the navigation starts).
 * **Media sniffing** — non-blocking `webRequest.onHeadersReceived`: HLS/DASH manifests,
@@ -74,7 +78,7 @@ of them can win, so disable them while using Prism Relay.
 * **Context menus** — Download with Prism Relay (link/image/video/audio; a video that plays a `blob:`
   stream opens the Prism Relay menu over it, or the app's video window without the in-page button), Download selection links,
   all links, all images, all videos (collected in every frame with `scripting.executeScript`).
-* **Options** — capture on/off, video button, bypass key, extension list, MIME list, min size,
+* **Options** — capture on/off, every file type, magnet links, video button, bypass key, extension list, MIME list, min size,
   excluded sites, video sites, *Sync from Prism Relay*.
 * **Native port** — one lazy `connectNative('dev.prism.host')` port kept open (keeps the MV3
   worker alive), id-correlated requests with timeouts, reconnect on demand (5 s back-off when the
@@ -114,6 +118,8 @@ Reply:
 { "ok": true, "app": { "name": "Prism", "version": "1.0.0" }, "protocol": 1,
   "settings": {
     "captureEnabled": true,
+    "captureAll": false,
+    "captureMagnets": true,
     "extensions": ["ZIP", "ISO", "R0*", "…"],
     "mimeTypes": ["video/", "audio/", "application/octet-stream", "application/x-", "…"],
     "minSize": 0,

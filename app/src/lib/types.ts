@@ -330,6 +330,10 @@ export interface Settings {
   };
   capture: {
     enabled: boolean;
+    /** Every file the browser downloads, not only the types listed below. */
+    allTypes?: boolean;
+    /** Magnet links clicked in the browser open here (while torrents are on). */
+    magnetLinks?: boolean;
     extensions: string[];
     mimeTypes: string[];
     excludedSites: string[];

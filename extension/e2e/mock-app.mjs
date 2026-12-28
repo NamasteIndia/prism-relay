@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 export const MOCK_SETTINGS = {
   captureEnabled: true,
+  captureMagnets: true,
   minSize: 0,
   excludedSites: ['never-capture.test'],
   bypassKey: 'alt',

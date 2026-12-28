@@ -438,6 +438,10 @@ pub enum BypassKey {
 #[serde(default, rename_all = "camelCase")]
 pub struct Capture {
     pub enabled: bool,
+    /// Every file the browser downloads, not only the types in the two lists.
+    pub all_types: bool,
+    /// Open magnet links clicked in the browser (while torrents are on).
+    pub magnet_links: bool,
     pub extensions: Vec<String>,
     pub mime_types: Vec<String>,
     /// Sites (wildcards) whose downloads are never captured.
@@ -480,6 +484,8 @@ impl Default for Capture {
     fn default() -> Self {
         Self {
             enabled: true,
+            all_types: false,
+            magnet_links: true,
             extensions: DEFAULT_CAPTURE_EXTENSIONS
                 .iter()
                 .map(|s| s.to_string())

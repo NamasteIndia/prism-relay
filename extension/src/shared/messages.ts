@@ -36,6 +36,8 @@ export interface VideoOptionsResult {
 
 export type InternalMessage =
   | { kind: 'bypass'; url?: string; ts: number }
+  /** A magnet link was clicked; the reply's `ok` says whether the app took it. */
+  | { kind: 'magnet'; url: string }
   | { kind: 'videoOptions'; pageUrl: string; title: string; sources?: ElementSource[]; postUrl?: string }
   | { kind: 'videoDownload'; pageUrl: string; title: string; option: VideoOption }
   | { kind: 'popupState'; tabId: number }

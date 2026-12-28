@@ -19,6 +19,10 @@ export type BypassKey = 'alt' | 'shift' | 'ctrl' | 'meta' | 'none';
 export interface CaptureSettings {
   /** Master switch for automatic download capture. */
   captureEnabled: boolean;
+  /** Capture every file the browser downloads, whatever its type (saved web pages stay). */
+  captureAll: boolean;
+  /** Open clicked magnet links in the app (the app sends false while its torrents are off). */
+  captureMagnets: boolean;
   /** File extensions without the dot, upper-case; `*` and `?` wildcards allowed (e.g. `R0*`). */
   extensions: string[];
   /** MIME types; entries ending with `/`, `-` or `*` are prefixes (e.g. `video/`, `application/x-`). */

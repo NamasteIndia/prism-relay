@@ -14,7 +14,8 @@ export function setBypassKey(k: BypassKey): void {
   key = k;
 }
 
-function held(e: MouseEvent): boolean {
+/** Whether the key that leaves a link to the browser is held. */
+export function held(e: MouseEvent): boolean {
   switch (key) {
     case 'alt':
       return e.altKey;
@@ -29,7 +30,7 @@ function held(e: MouseEvent): boolean {
   }
 }
 
-function linkFrom(e: Event): string | undefined {
+export function linkFrom(e: Event): string | undefined {
   for (const n of e.composedPath()) {
     if (n instanceof HTMLAnchorElement || n instanceof HTMLAreaElement) {
       if (n.href) return n.href;

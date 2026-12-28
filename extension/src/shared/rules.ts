@@ -5,6 +5,16 @@ export function isHandoffUrl(url: string | undefined): boolean {
   return !!url && /^(https?|ftp):\/\//i.test(url);
 }
 
+/** A BitTorrent magnet link: no file behind it, but the app opens it as a torrent. */
+export function isMagnetLink(url: string | undefined): boolean {
+  return !!url && /^magnet:\?/i.test(url);
+}
+
+/** A magnet's own name (`dn`); "magnet" without one, which the app replaces by the torrent's. */
+function magnetName(url: string): string {
+  return new URLSearchParams(url.slice(url.indexOf('?') + 1)).get('dn')?.trim() || 'magnet';
+}
+
 function safeUrl(u: string | undefined): URL | null {
   if (!u) return null;
   try {
@@ -14,8 +24,9 @@ function safeUrl(u: string | undefined): URL | null {
   }
 }
 
-/** Last path segment of a URL, percent-decoded. */
+/** Last path segment of a URL, percent-decoded (a magnet's name). */
 export function filenameFromUrl(url: string): string {
+  if (isMagnetLink(url)) return magnetName(url);
   const u = safeUrl(url);
   const path = u ? u.pathname : url.split(/[?#]/)[0] ?? '';
   const last = path.split('/').filter(Boolean).pop() ?? '';
@@ -125,6 +136,8 @@ export interface CaptureCandidate {
   referrer?: string;
   /** HTTP method of the request when known. */
   method?: string;
+  /** Addresses the request was redirected through, when known. */
+  via?: string[];
 }
 
 export interface CaptureContext {
@@ -151,6 +164,10 @@ const GENERIC_MIMES = new Set([
 /** Extensions of scripts that serve files (`get.php`): not the type of the file they send. */
 const SCRIPT_EXTS = new Set(['PHP', 'ASP', 'ASPX', 'JSP', 'CGI', 'PL', 'DO', 'ACTION', 'CFM', 'PY']);
 
+/** Web pages: "Save page as" also counts as a download, and only the browser has the page as shown. */
+const PAGE_MIMES = new Set(['text/html', 'application/xhtml+xml', 'multipart/related', 'application/x-mimearchive']);
+const PAGE_EXTS = new Set(['HTM', 'HTML', 'XHTML', 'MHT', 'MHTML']);
+
 /** Pure capture decision for a browser download. */
 export function decideCapture(c: CaptureCandidate, s: CaptureSettings, ctx: CaptureContext): CaptureDecision {
   const no = (reason: string): CaptureDecision => ({ capture: false, reason });
@@ -160,7 +177,7 @@ export function decideCapture(c: CaptureCandidate, s: CaptureSettings, ctx: Capt
   const target = c.finalUrl || c.url;
   if (!isHandoffUrl(c.url) || !isHandoffUrl(target)) return no('unsupported URL scheme');
   if (c.method && c.method.toUpperCase() !== 'GET') return no(`${c.method.toUpperCase()} request`);
-  if (isExcluded([c.pageUrl, c.referrer, c.url, c.finalUrl], s.excludedSites)) return no('excluded site');
+  if (isExcluded([c.pageUrl, c.referrer, c.url, c.finalUrl, ...(c.via ?? [])], s.excludedSites)) return no('excluded site');
 
   const ext = fileExtension(c.filename) || fileExtension(c.finalUrl) || fileExtension(c.url);
   const byExt = matchesExtension(ext, s.extensions);
@@ -170,11 +187,17 @@ export function decideCapture(c: CaptureCandidate, s: CaptureSettings, ctx: Capt
   const mime = (c.mime ?? '').split(';')[0]!.trim().toLowerCase();
   const generic = GENERIC_MIMES.has(mime) && !!ext && !SCRIPT_EXTS.has(ext);
   const byMime = !generic && matchesMime(c.mime, s.mimeTypes);
-  if (!byExt && !byMime) return no(`type not in capture list (${ext || '-'} / ${c.mime || '-'})`);
+  const byAll = s.captureAll && !PAGE_MIMES.has(mime) && !PAGE_EXTS.has(ext);
+  if (!byExt && !byMime && !byAll) return no(`type not in capture list (${ext || '-'} / ${c.mime || '-'})`);
   if (s.minSize > 0 && c.fileSize !== undefined && c.fileSize > 0 && c.fileSize < s.minSize) {
     return no(`smaller than ${s.minSize} bytes`);
   }
-  return { capture: true, reason: byExt ? `extension ${ext}` : `mime ${c.mime}` };
+  return { capture: true, reason: byExt ? `extension ${ext}` : byMime ? `mime ${c.mime}` : 'every file type' };
+}
+
+/** Whether a clicked magnet link goes to the app instead of the system's torrent program. */
+export function decideMagnet(pages: Array<string | undefined>, s: CaptureSettings, paused: boolean): boolean {
+  return s.captureEnabled && s.captureMagnets && !paused && !isExcluded(pages, s.excludedSites);
 }
 
 /** Filename from a Content-Disposition header (RFC 6266, incl. filename*=UTF-8''...). */

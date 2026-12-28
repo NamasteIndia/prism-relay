@@ -717,6 +717,9 @@ pub(crate) struct ProbeFailure {
     pub needs_auth: bool,
     /// The site lets only a browser download it (a bot check, or a web page instead of the file).
     pub browser_only: bool,
+    /// The address gives nothing (404, 410): for a link the browser just got the file from, one
+    /// that works only once.
+    pub gone: bool,
 }
 
 /// The request a capture's link is tried with (and its "What's inside" read): the link's own
@@ -739,6 +742,7 @@ pub(crate) async fn probe(
         message: "Invalid address".into(),
         needs_auth: false,
         browser_only: false,
+        gone: false,
     })?;
     req.expect_file = n
         .file_name
@@ -762,12 +766,17 @@ pub(crate) async fn probe(
                     | EngineError::WebPage
                     | EngineError::Http { status: 403 }
             ),
+            gone: matches!(
+                e,
+                EngineError::Http { status: 404 | 410 } | EngineError::LinkExpired
+            ),
             message: e.user_message(),
         }),
         Err(_) => Err(ProbeFailure {
             message: "The server did not answer in time".into(),
             needs_auth: false,
             browser_only: false,
+            gone: false,
         }),
     }
 }

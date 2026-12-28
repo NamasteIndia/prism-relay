@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   decideCapture,
+  decideMagnet,
   fileExtension,
   filenameFromContentDisposition,
   filenameFromUrl,
   isAttachment,
   isHandoffUrl,
+  isMagnetLink,
   matchesExtension,
   matchesMime,
   siteMatches,
@@ -112,8 +114,45 @@ describe('decideCapture', () => {
     // unknown size is captured even with a minimum
     expect(decideCapture({ ...base, fileSize: undefined }, { ...S, minSize: 1 << 20 }, ctx).capture).toBe(true);
   });
+  it('captures every type when asked, except web pages and what the other rules leave', () => {
+    const all = { ...S, captureAll: true };
+    const blend = { url: 'https://x.com/scene.blend', filename: 'scene.blend', mime: 'application/octet-stream', fileSize: 1000 };
+    expect(decideCapture(blend, S, ctx).capture).toBe(false);
+    expect(decideCapture(blend, all, ctx).capture).toBe(true);
+    expect(decideCapture({ url: 'https://x.com/photo.jpg', mime: 'image/jpeg' }, all, ctx).capture).toBe(true);
+    // "Save page as": only the browser has the page as shown.
+    expect(decideCapture({ url: 'https://x.com/', filename: 'Page.html', mime: 'text/html; charset=utf-8' }, all, ctx).capture).toBe(false);
+    expect(decideCapture({ url: 'https://x.com/a', filename: 'Page.mhtml', mime: 'multipart/related' }, all, ctx).capture).toBe(false);
+    expect(decideCapture({ ...blend, method: 'POST' }, all, ctx).capture).toBe(false);
+    expect(decideCapture(blend, { ...all, minSize: 2000 }, ctx).capture).toBe(false);
+    expect(decideCapture(blend, { ...all, excludedSites: ['x.com'] }, ctx).capture).toBe(false);
+    expect(decideCapture(blend, all, { paused: true, bypass: false }).capture).toBe(false);
+  });
+  it('leaves a download redirected through an excluded site to the browser', () => {
+    const c = { ...base, via: ['https://dl.example.com/go', 'https://sso.corp/login'] };
+    expect(decideCapture(c, S, ctx).capture).toBe(true);
+    expect(decideCapture(c, { ...S, excludedSites: ['sso.corp'] }, ctx).capture).toBe(false);
+  });
   it('uses the final URL extension after redirects', () => {
     expect(decideCapture({ url: 'https://x.com/dl?id=9', finalUrl: 'https://cdn.x.com/f/setup.msi' }, S, ctx).capture).toBe(true);
+  });
+});
+
+describe('magnet links', () => {
+  it('are told from other links and named by their own name', () => {
+    expect(isMagnetLink('magnet:?xt=urn:btih:abc')).toBe(true);
+    expect(isMagnetLink('https://x.com/?u=magnet:?xt=1')).toBe(false);
+    expect(isHandoffUrl('magnet:?xt=urn:btih:abc')).toBe(false);
+    expect(filenameFromUrl('magnet:?xt=urn:btih:abc&dn=Big+Buck%20Bunny')).toBe('Big Buck Bunny');
+    expect(filenameFromUrl('magnet:?xt=urn:btih:abc')).toBe('magnet');
+  });
+  it('go to the app unless capture, the switch or the site says no', () => {
+    const page = ['https://tracker.example/t/1'];
+    expect(decideMagnet(page, S, false)).toBe(true);
+    expect(decideMagnet(page, S, true)).toBe(false);
+    expect(decideMagnet(page, { ...S, captureEnabled: false }, false)).toBe(false);
+    expect(decideMagnet(page, { ...S, captureMagnets: false }, false)).toBe(false);
+    expect(decideMagnet(page, { ...S, excludedSites: ['tracker.example'] }, false)).toBe(false);
   });
 });
 

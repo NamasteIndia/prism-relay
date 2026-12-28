@@ -9,7 +9,7 @@ import { streamRowCount, visibleMedia } from '../shared/media';
 import { PROTOCOL_VERSION } from '../shared/protocol';
 import { normalizeSettings } from '../shared/settings';
 import { reflectConnection, setTabCount } from './badge';
-import { bypass, initChromiumCapture, initFirefoxCapture, lastCapture } from './capture';
+import { bypass, captureMagnet, initChromiumCapture, initFirefoxCapture, lastCapture } from './capture';
 import { collectAndSend } from './collect';
 import { EXTENSION_VERSION, actionTimeout, detectBrowser, tabInfo, userAgent } from './context';
 import { createMenus, handleMenuClick, initMenus, sendSingleLink } from './menus';
@@ -90,6 +90,8 @@ async function handle(msg: InternalMessage, sender: chrome.runtime.MessageSender
     case 'bypass':
       bypass.record(msg.url, Date.now());
       return { ok: true };
+    case 'magnet':
+      return { ok: await captureMagnet(msg.url, sender) } satisfies ActionResult;
     case 'videoOptions':
       return videoOptions(msg, sender.tab);
     case 'videoDownload':

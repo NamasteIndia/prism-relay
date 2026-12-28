@@ -525,6 +525,10 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             </Row>
           </Group>
           <Group title={t("What to capture")}>
+            <Toggle title={t("Every type of file")} hint={t("Not only the types below. Web pages you save stay in the browser.")} value={!!s.capture.allTypes} onChange={(v) => save({ capture: { allTypes: v } })} />
+            {s.connection.torrentsEnabled !== false && (
+              <Toggle title={t("Magnet links")} hint={t("Clicking one opens it in Prism Relay instead of in another torrent app.")} value={s.capture.magnetLinks !== false} onChange={(v) => save({ capture: { magnetLinks: v } })} />
+            )}
             <Row title={t("File extensions")} align="start">
               <ListField value={s.capture.extensions} onCommit={(v) => save({ capture: { extensions: v } })} label={t("Captured extensions")} rows={3} />
             </Row>

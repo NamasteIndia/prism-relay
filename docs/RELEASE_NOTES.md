@@ -1,7 +1,28 @@
-# Prism Relay 1.3.18 — One beam. Many rays. Any route.
+# Prism Relay 1.3.19 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows and Linux, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.19
+
+- **Capture every type of file.** Settings › File types & capture › *Every type of file* hands all of
+  the browser's downloads to Prism Relay, not only the types in the list. It is off by default. The
+  minimum size, the sites you excluded and the skip key still apply, and web pages you save stay in
+  the browser.
+- **Magnet links from the browser.** Clicking a magnet link on a page opens it in Prism Relay, and
+  "Download with Prism Relay", "Download all links" and "Download selection links" take them too. If
+  you use another torrent app, turn off *Magnet links* in the same place. With torrents off, they are
+  left alone.
+- **Links that work only once stay in the browser.** When a second request finds nothing, or gets a
+  web page instead of the file, the browser keeps the download it already has instead of losing it.
+- **Files sent after a form** (a "Download" button that posts and then redirects) are asked for at the
+  file's own address.
+- **Excluded sites cover redirects.** A download that passed through an excluded site on the way is
+  left to the browser as well.
+- **This needs the browser extension that comes with this version:** click ↻ next to it on the
+  browser's extensions page, or restart the browser. The one in Firefox Add-ons has none of this.
+
+The ideas come from [Motrix](https://github.com/agalwood/Motrix) and its browser extension.
 
 ## What's new in 1.3.18
 

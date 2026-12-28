@@ -111,7 +111,7 @@ function render(): void {
     ${alertCard(connection)}
     <section class="row glass">
       <div class="tx"><b>${t('captureDownloads')}</b><span>${
-        !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : t('matchingOpenInPrism')
+        !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : st.settings.captureAll ? t('allOpenInPrism') : t('matchingOpenInPrism')
       }</span></div>
       <label class="switch" title="${t('pauseCapture')}"><input type="checkbox" id="capture" ${capturing ? 'checked' : ''} ${
         st.settings.captureEnabled ? '' : 'disabled'

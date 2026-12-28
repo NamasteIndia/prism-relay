@@ -18,7 +18,7 @@ describe('isAllowedSender', () => {
   });
 
   it('allows content-script messages from own extension tabs but rejects foreign extension ids', () => {
-    for (const kind of ['bypass', 'videoOptions', 'videoDownload'] as const) {
+    for (const kind of ['bypass', 'magnet', 'videoOptions', 'videoDownload'] as const) {
       expect(isAllowedSender(kind, tabSender, ownId, extBase)).toBe(true);
       expect(isAllowedSender(kind, { ...tabSender, id: 'other-ext' }, ownId, extBase)).toBe(false);
     }

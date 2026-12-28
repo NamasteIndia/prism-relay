@@ -33,6 +33,10 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   upstream's extension: extension fixes reach only those who load the bundled one, so Settings ›
   Browser integration, the first start and What's new guide to its folder and warn about the Chrome
   Web Store's copy (`isStoreCopy`). Only Firefox still uses its store (it drops loaded add-ons).
+- Capture like Motrix's extension: `capture.allTypes` (`captureAll`: every file but web pages) and
+  `capture.magnetLinks` (`captureMagnets`, sent as false while torrents are off; the click is caught
+  in `extension/src/content/magnet.ts`). For a captured download, `refused` in `manager/capture.rs`
+  leaves links that work only once (404/410, or a web page instead of the file) to the browser.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the

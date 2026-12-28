@@ -22,7 +22,12 @@ const step = (name: string) => vi.fn(async () => void calls.push(name));
     onDeterminingFilename: on('determining'),
     onCreated: on('created'),
   },
-  webRequest: { onHeadersReceived: on('headers') },
+  webRequest: {
+    onHeadersReceived: on('headers'),
+    onSendHeaders: on('send'),
+    onCompleted: on('completed'),
+    onErrorOccurred: on('error'),
+  },
 };
 
 let answer: () => Promise<{ accepted: boolean }>;
@@ -34,9 +39,11 @@ vi.mock('../src/background/native', () => ({ native: { request: (m: { deadline: 
 vi.mock('../src/background/badge', () => ({ showUnreachable: () => {} }));
 vi.mock('../src/background/state', () => ({ getState: async () => ({ settings: DEFAULT_SETTINGS, paused: false }), getConnection: () => ({ state: 'connected' }) }));
 
-const { initChromiumCapture, initFirefoxCapture } = await import('../src/background/capture');
+const { captureMagnet, initChromiumCapture, initFirefoxCapture } = await import('../src/background/capture');
+const { initRequestTracking } = await import('../src/background/requests');
 initChromiumCapture();
 initFirefoxCapture();
+initRequestTracking();
 
 beforeEach(() => {
   calls.length = 0;
@@ -85,6 +92,48 @@ describe('Chromium', () => {
     state = 'complete';
     await determine('https://a.example/a.zip');
     expect(calls).toEqual(['pause', 'ask', 'cancel', 'suggest']);
+  });
+});
+
+describe('a redirected download', () => {
+  const sent = (requestId: string, url: string, method: string) =>
+    (listeners.send as (d: unknown) => void)({ requestId, url, method, tabId: -1, frameId: 0, type: 'main_frame', requestHeaders: [] });
+  const determine = (url: string, finalUrl: string) =>
+    new Promise<void>((done) => {
+      (listeners.determining as (i: unknown, s: () => void) => void)({ ...item(finalUrl), url }, () => done());
+    });
+
+  it('is asked for at the file itself when a form started it', async () => {
+    sent('1', 'https://a.example/form', 'POST');
+    sent('1', 'https://a.example/out/a.zip', 'GET');
+    await determine('https://a.example/form', 'https://a.example/out/a.zip');
+    const msg = request.mock.calls[0]![0] as unknown as { url: string; finalUrl?: string };
+    expect(msg.url).toBe('https://a.example/out/a.zip');
+    expect(msg.finalUrl).toBeUndefined();
+  });
+  it('keeps the link when a link started it', async () => {
+    sent('2', 'https://a.example/go', 'GET');
+    sent('2', 'https://a.example/out/b.zip', 'GET');
+    await determine('https://a.example/go', 'https://a.example/out/b.zip');
+    expect(request.mock.calls[0]![0]).toMatchObject({ url: 'https://a.example/go', finalUrl: 'https://a.example/out/b.zip' });
+  });
+});
+
+describe('magnet links', () => {
+  const magnet = 'magnet:?xt=urn:btih:abc&dn=Name';
+  const sender = { tab: { url: 'https://t.example/1', incognito: false } } as chrome.runtime.MessageSender;
+
+  it('go to the app, which answers whether it took them', async () => {
+    expect(await captureMagnet(magnet, sender)).toBe(true);
+    expect(request.mock.calls[0]![0]).toMatchObject({ type: 'download', url: magnet, filename: 'Name', source: 'capture' });
+    answer = async () => ({ accepted: false });
+    expect(await captureMagnet(magnet, sender)).toBe(false);
+    answer = async () => Promise.reject(Object.assign(new Error('x'), { code: 'timeout' }));
+    expect(await captureMagnet(magnet, sender)).toBe(false);
+  });
+  it('are the only links a page can send this way', async () => {
+    expect(await captureMagnet('https://a.example/a.zip', sender)).toBe(false);
+    expect(calls).toEqual([]);
   });
 });
 
