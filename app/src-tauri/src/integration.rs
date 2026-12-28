@@ -166,26 +166,13 @@ pub fn open_browser(browser: &str) -> Result<(), String> {
     launch(browser, None).map_err(|e| format!("Could not start the browser: {e}"))
 }
 
-/// Prism's extension in the Chrome Web Store (Chrome, Edge, Brave, Opera, Vivaldi, Chromium).
-pub const EXTENSION_STORE_URL: &str = "https://chromewebstore.google.com/detail/prism-download-manager/mmcdeiglkbfbicdjboocmhehodogilfl";
-
 /// Prism's add-on in Firefox Add-ons (Firefox, Zen, Waterfox).
 pub const FIREFOX_ADDON_URL: &str =
     "https://addons.mozilla.org/firefox/addon/prism-download-manager/";
 
-/// Where `browser` gets Prism's extension: Firefox Add-ons for Firefox, Zen and Waterfox, else the Chrome
-/// Web Store.
-pub fn store_url(browser: &str) -> &'static str {
-    if matches!(browser, "firefox" | "zen" | "waterfox") {
-        FIREFOX_ADDON_URL
-    } else {
-        EXTENSION_STORE_URL
-    }
-}
-
-/// Opens the extension's store page in `browser`.
+/// Opens the add-on's store page in `browser` (Firefox, Zen or Waterfox).
 pub fn open_extension_store(browser: &str) -> Result<(), String> {
-    launch(browser, Some(store_url(browser)))
+    launch(browser, Some(FIREFOX_ADDON_URL))
         .map_err(|e| format!("Could not start the browser: {e}"))
 }
 
@@ -333,7 +320,7 @@ fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()>
 
 #[cfg(test)]
 mod tests {
-    use super::{EXTENSION_STORE_URL, FIREFOX_ADDON_URL, store_url, sync_dir};
+    use super::sync_dir;
     use std::fs;
     use std::path::Path;
 
@@ -362,18 +349,6 @@ mod tests {
                 file_dialog_path(PathBuf::from(input)),
                 PathBuf::from(expected)
             );
-        }
-    }
-
-    #[test]
-    fn firefox_and_zen_get_firefox_add_ons() {
-        assert_eq!(store_url("firefox"), FIREFOX_ADDON_URL);
-        assert_eq!(store_url("zen"), FIREFOX_ADDON_URL);
-        assert_eq!(store_url("waterfox"), FIREFOX_ADDON_URL);
-        for b in [
-            "chrome", "edge", "brave", "opera", "vivaldi", "helium", "chromium",
-        ] {
-            assert_eq!(store_url(b), EXTENSION_STORE_URL, "{b}");
         }
     }
 
