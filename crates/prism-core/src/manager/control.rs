@@ -504,7 +504,7 @@ impl Core {
         json!({
             "ok": true,
             "active": running.len(),
-            "percent": (size > 0).then(|| done as f64 * 100.0 / size as f64),
+            "percent": (size > 0).then_some(done as f64 * 100.0 / size as f64),
             "speed": speed,
             "etaSeconds": (size > done && speed > 0).then(|| (size - done).div_ceil(speed)),
         })

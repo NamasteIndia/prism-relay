@@ -9,6 +9,9 @@ $ErrorActionPreference = "Stop"
 New-Item $Out -ItemType Directory -Force | Out-Null
 $data = Join-Path ([IO.Path]::GetTempPath()) "prism-usage"
 $env:PRISM_DATA_DIR = $data
+# Windows Server asks programs for less motion; most computers don't.
+$motion = "--force-prefers-no-reduced-motion"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $motion
 $rows = [Collections.Generic.List[object]]::new()
 
 Start-Process $Setup -ArgumentList "/S" -Wait
@@ -134,6 +137,7 @@ try {
   Stop-Downloads
   Stop-App
 
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--force-prefers-reduced-motion"
   Set-Settings @{ motion = "reduced" }
   Start-App
   Measure-App "Window open, idle, Reduce motion"
@@ -141,6 +145,7 @@ try {
   Measure-App "Window open, downloads, Reduce motion"
   Stop-Downloads
   Stop-App
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $motion
   Set-Settings @{ reduceTransparency = $true }
   Start-App
   Measure-App "Window open, idle, Reduce transparency"

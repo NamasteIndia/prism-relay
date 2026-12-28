@@ -268,7 +268,10 @@ function SpeedCard() {
   useEffect(() => {
     const sample = () => {
       const total = Object.values(useApp.getState().progress).reduce((sum, p) => sum + (p.speed || 0), 0);
+      const before = ring.current.values();
       ring.current.push(total);
+      // Nothing downloads and the line is flat already: no reason to draw the window every second.
+      if (total === 0 && before.length > 1 && before.every((v) => v === 0)) return;
       setSamples(ring.current.values());
       setPeak((p) => Math.max(p, total));
     };
