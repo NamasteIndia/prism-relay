@@ -12,6 +12,8 @@ use crate::events::CoreEvent;
 use crate::model::{DownloadItem, Status};
 use serde_json::{Value, json};
 use std::path::PathBuf;
+use std::time::Duration;
+use tokio::sync::broadcast::error::RecvError;
 
 /// The most downloads `list` returns at once.
 const LIST_MAX: usize = 500;
@@ -20,6 +22,9 @@ const ADD_MAX: usize = 200;
 
 /// The downloads the extension's popup lists.
 const POPUP_MAX: usize = 6;
+
+/// How long the toolbar icon's question waits for a download to start (the host waits 60 s).
+const ACTIVITY_WAIT: Duration = Duration::from_secs(50);
 
 type Reply = Result<Value, (&'static str, String)>;
 
@@ -462,6 +467,52 @@ impl Core {
             })
             .collect();
         json!({"ok": true, "active": active, "total": items.len(), "downloads": list})
+    }
+
+    /// What downloads now, for the extension's toolbar icon. With `wait`, the answer comes once
+    /// something downloads (or after [`ACTIVITY_WAIT`]), so an idle browser needn't keep asking.
+    pub(crate) async fn browser_activity(&self, wait: bool) -> Value {
+        // Before the first look: a download starting in between isn't missed.
+        let mut events = self.subscribe();
+        if wait && self.active_items() == 0 {
+            let started = async {
+                loop {
+                    match events.recv().await {
+                        Err(RecvError::Closed) => break,
+                        _ if self.active_items() > 0 => break,
+                        _ => {}
+                    }
+                }
+            };
+            let _ = tokio::time::timeout(ACTIVITY_WAIT, started).await;
+        }
+        let running: Vec<DownloadItem> = {
+            let st = self.0.state.lock();
+            let active = st.items.values().filter(|i| i.status.is_active());
+            active.cloned().collect()
+        };
+        let summaries: Vec<Value> = running.iter().map(|i| self.summary(i)).collect();
+        let speed: u64 = summaries.iter().filter_map(|s| s["speed"].as_u64()).sum();
+        // Downloads whose size isn't known can't count towards the percentage.
+        let (mut done, mut size) = (0, 0);
+        for s in &summaries {
+            if let Some(of) = s["size"].as_u64().filter(|s| *s > 0) {
+                done += s["downloaded"].as_u64().unwrap_or(0).min(of);
+                size += of;
+            }
+        }
+        json!({
+            "ok": true,
+            "active": running.len(),
+            "percent": (size > 0).then_some(done as f64 * 100.0 / size as f64),
+            "speed": speed,
+            "etaSeconds": (size > done && speed > 0).then(|| (size - done).div_ceil(speed)),
+        })
+    }
+
+    fn active_items(&self) -> usize {
+        let st = self.0.state.lock();
+        st.items.values().filter(|i| i.status.is_active()).count()
     }
 
     fn control_get(&self, msg: &Value) -> Reply {

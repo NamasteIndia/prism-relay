@@ -1666,6 +1666,11 @@ impl Core {
             }
             // The popup's list, and its pause and resume buttons.
             "downloads" => self.popup_downloads(),
+            // The toolbar icon's badge.
+            "activity" => {
+                let wait = msg.get("wait").and_then(|v| v.as_bool()).unwrap_or(false);
+                self.browser_activity(wait).await
+            }
             "control" => {
                 let Some(id) = s("downloadId") else {
                     return fail("bad_request", "missing downloadId".into());

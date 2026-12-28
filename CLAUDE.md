@@ -45,6 +45,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   leaves links that work only once (404/410, or a web page instead of the file) to the browser.
 - Extension popup: IPC messages `downloads` (`popup_downloads`, no addresses or folders) and `control`
   (pause/resume), polled each second while it is open; an app without them answers `bad_request`.
+- Toolbar icon (`extension/src/background/activity.ts`, `badge.ts`): the IPC message `activity` with
+  `wait` is held by the app until a download starts (50 s at most; the host waits 60 s), then asked every
+  2 s. Its badge replaces the tabs' media counts while something downloads.
 - Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
   `torrentSeedMinutes` (off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
   `maketorrent`) until stopped. Shares live in memory only; whatever moves or deletes their files must
@@ -56,6 +59,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 - `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
   never start a download by itself. Registered by both installers, not by the portable copy.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
+- Memory and processor use: `scripts/measure-usage.ps1` measures the installed app on a Windows runner
+  (workflow "Memory and processor use": a release, or a Fork build run's installer; the table is in
+  its summary and log). Keep idle windows cheap: no endless animation over a `backdrop-filter`.
+  A minimized window's page is hidden (`rest_while_minimized`), and `win-away` on the root stops
+  decoration while another window is in use.
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
   root; the glass tile is CSS on `.file-tile` there. Type colours `--type-*` in `design/tokens.css`.

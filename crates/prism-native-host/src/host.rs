@@ -23,6 +23,8 @@ pub fn timeout_for(msg_type: &str) -> Duration {
     match msg_type {
         // yt-dlp format resolution can take a while on slow sites.
         "probeVideo" => Duration::from_secs(90),
+        // The app answers when a download starts, or after 50 s.
+        "activity" => Duration::from_secs(60),
         _ => Duration::from_secs(20),
     }
 }
@@ -84,6 +86,12 @@ pub fn handle_message(client: &AppClient, body: &[u8]) -> Value {
     };
     log_debug!("{ty} {id} answered in {:?}", started.elapsed());
     reply
+}
+
+/// `activity` only waits for news: nobody misses its answer once the browser is gone.
+fn is_activity(body: &[u8]) -> bool {
+    body.len() < 1024
+        && serde_json::from_slice::<Value>(body).is_ok_and(|m| m["type"] == "activity")
 }
 
 /// Runs the relay until stdin closes. Returns the process exit code.
@@ -152,10 +160,14 @@ pub fn run_with<R: io::Read>(client: Arc<AppClient>, mut input: R, out: Out) -> 
             Ok(Some(body)) => {
                 let (c, o) = (client.clone(), out.clone());
                 workers.retain(|h| !h.is_finished());
-                workers.push(thread::spawn(move || {
+                let finish = !is_activity(&body);
+                let worker = thread::spawn(move || {
                     let reply = handle_message(&c, &body);
                     write_reply(&o, &reply);
-                }));
+                });
+                if finish {
+                    workers.push(worker);
+                }
             }
             Ok(None) => break 0,
             Err(FrameError::TooLarge(n)) => {

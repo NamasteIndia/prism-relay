@@ -1,0 +1,54 @@
+name: Memory and processor use
+
+# Measures a release and, to compare, the installer of a "Fork build" run (its number in the address bar).
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release to measure (empty = the latest)
+        default: ""
+      run:
+        description: Also the installer of this Fork build run (its number)
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths: [scripts/measure-usage.ps1, scripts/usage-server.mjs, .github/workflows/usage.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  measure:
+    name: Measure the ${{ matrix.what }}
+    strategy:
+      fail-fast: false
+      matrix:
+        what: ${{ fromJSON(inputs.run && '["release", "build"]' || '["release"]') }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+          RUN: ${{ matrix.what == 'build' && inputs.run || '' }}
+        run: |
+          if ($env:RUN) { gh run download $env:RUN --repo $env:GITHUB_REPOSITORY --name prism-windows-x64 --dir setup }
+          else {
+            $tag = @(); if ($env:RELEASE) { $tag = @($env:RELEASE) }
+            gh release download @tag --repo $env:GITHUB_REPOSITORY --pattern "*_x64-setup.exe" --dir setup
+          }
+          if ($LASTEXITCODE) { throw "could not download the installer" }
+      - name: Measure
+        shell: pwsh
+        run: ./scripts/measure-usage.ps1 -Setup (Get-ChildItem setup -Recurse -Filter "*_x64-setup.exe")[0].FullName -Out usage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: usage-${{ matrix.what }}
+          path: usage

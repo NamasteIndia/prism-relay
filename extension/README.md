@@ -224,6 +224,12 @@ Its buttons: `{ "id": "…", "type": "control", "action": "pause|resume", "downl
 `{ "ok": true }`, or `not_found`. Apps before 1.3.19 answer both with `bad_request`; the popup then
 leaves the list out. A link pasted into the popup is an ordinary `download` with source `popup`.
 
+### `activity`
+What the toolbar icon shows: `{ "id": "…", "type": "activity", "wait": true, "noLaunch": true }` →
+`{ "ok": true, "active": 2, "percent": 41.5, "speed": 789, "etaSeconds": 12 }` (`percent` and
+`etaSeconds` are null while no size is known). With `wait`, the app answers when a download starts, or
+after 50 s; while something downloads the extension asks every two seconds without it.
+
 ### `open`
 Popup *Open Prism Relay* / *Start Prism Relay* (the host launches the app if needed):
 `{ "id": "…", "type": "open", "page": "main|browserIntegration|settings" }` → `{ "ok": true }`

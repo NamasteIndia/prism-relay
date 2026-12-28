@@ -25,9 +25,12 @@
     radial-gradient(26% 30% at 78% 22%, rgb(47 203 230 / 0.26) 0%, transparent 70%),
     radial-gradient(30% 30% at 68% 82%, rgb(255 127 143 / 0.20) 0%, transparent 70%),
     radial-gradient(24% 26% at 28% 78%, rgb(122 214 106 / 0.14) 0%, transparent 70%);
-  filter: blur(18px);
+  /* Saturated here once, for all the glass in front of it: see "frosted content sheet". */
+  filter: blur(18px) saturate(1.6);
   opacity: var(--aurora-opacity, 1);
-  animation: glass-aurora 48s var(--ease-in-out) infinite alternate;
+  /* It drifts a few pixels a second and is all blur: two steps a second (32 in each third) look the
+     same as sixty, and the window isn't drawn again the whole time while nothing happens. */
+  animation: glass-aurora 48s steps(32) infinite alternate;
   will-change: transform;
 }
 [data-theme="light"] .win.canvas::before { --aurora-opacity: 0.75; }
@@ -42,12 +45,13 @@
 }
 
 /* ---- frosted content sheet ------------------------------------------------------ */
+/* No backdrop-filter on the two big surfaces: only the aurora is behind them, which is blurred
+   already, and theirs was computed again for the whole window with every progress update. */
+.win > .sidebar { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .win > .sheet {
   --sheet-tint: rgb(13 14 19 / 0.70);
   background: var(--sheet-tint);
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035) 0%, rgb(255 255 255 / 0) 220px);
-  -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--blur-lg)) saturate(var(--glass-saturate));
   box-shadow: var(--glass-highlight), var(--shadow-sheet);
 }
 [data-theme="light"] .win > .sheet {
@@ -148,6 +152,16 @@
 }
 
 /* ---- backing off ------------------------------------------------------------------ */
+/* Another window is in use (lib/window-away.ts): decoration stands still, and progress moves with
+   its updates, four times a second, instead of gliding in between. */
+.win-away .win.canvas::before,
+.win-away .status-dot--live,
+.win-away .progress[data-state="active"] .progress__fill::after { animation-play-state: paused; }
+.win-away .progress__fill,
+.win-away .segbar__seg::before,
+.win-away .piecebar__run,
+.win-away .lane__fill,
+.win-away .lane__head { transition: none; }
 .no-blur .win.canvas::before { display: none; }
 .no-blur .win > .sheet,
 .no-blur .win > .sheet .thead,
