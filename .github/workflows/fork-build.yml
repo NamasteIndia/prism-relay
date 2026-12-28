@@ -92,9 +92,10 @@ jobs:
         run: node scripts/build-sidecar.mjs --target $env:TARGET
       - name: Server country database (DB-IP Lite, for the flags in a download's details)
         run: node scripts/fetch-geo.mjs
+      # --verbose: without it, a mistake in the MSI template ends as "failed to run light.exe" and nothing more.
       - name: Build app (NSIS setup + MSI, no updater signing)
         working-directory: app
-        run: npx tauri build --target $env:TARGET --bundles nsis,msi
+        run: npx tauri build --verbose --target $env:TARGET --bundles nsis,msi
       - name: Name the installers Prism-Relay
         shell: bash
         run: bash scripts/name-installers.sh target/$TARGET/release/bundle
