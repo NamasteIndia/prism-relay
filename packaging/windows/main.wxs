@@ -216,7 +216,9 @@
                 </Shortcut>
                 <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall"/>
                 <RemoveFile Id="OldStartMenuShortcut" Directory="OldProgramsFolder" Name="Prism.lnk" On="install"/>
-                <RemoveFolder Id="OldProgramsFolder" On="both"/>
+                <!-- Two entries, not On="both": WiX's check (ICE64) accepts only one for "uninstall". -->
+                <RemoveFolder Id="RemoveOldProgramsFolder" Directory="OldProgramsFolder" On="install"/>
+                <RemoveFolder Id="OldProgramsFolder" Directory="OldProgramsFolder" On="uninstall"/>
                 <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut" Type="integer" Value="1" KeyPath="yes"/>
            </Component>
         </DirectoryRef>
