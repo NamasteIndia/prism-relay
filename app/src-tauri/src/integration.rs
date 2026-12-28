@@ -1,8 +1,10 @@
 //! Browser integration: native messaging host registration and status.
 
 use prism_native_host::registration::{self, Browser, Locations, RegisterOptions};
-use std::path::{Component, PathBuf, Prefix};
+use std::path::{Component, Path, PathBuf, Prefix};
 use tauri::{AppHandle, Manager};
+
+const MANIFEST: &str = "manifest.json";
 
 /// The host executable shipped next to the app binary.
 pub fn bundled_host_path() -> PathBuf {
@@ -90,7 +92,12 @@ pub fn extension_folder(app: &AppHandle, firefox: bool) -> Option<PathBuf> {
                 Ok(()) => copy,
                 Err(e) => {
                     tracing::warn!("could not copy the extension to {}: {e}", copy.display());
-                    dir
+                    // An older copy still works, and the next start brings it up to date.
+                    if copy.join(MANIFEST).exists() {
+                        copy
+                    } else {
+                        dir
+                    }
                 }
             }
         }
@@ -111,11 +118,13 @@ fn file_dialog_path(path: PathBuf) -> PathBuf {
     }
 }
 
-/// Where the browser loads the extension from when not straight from the app's resources. macOS: a
-/// folder inside Prism.app can't be picked comfortably in the browser's file dialog, so a copy is
-/// kept in the data dir, which the app refreshes when an update changes it.
+/// Where the copy is kept that the browser loads the extension from. A browser remembers an unpacked
+/// extension only by its folder and drops it when the folder is gone, so it can't stay in the app's
+/// own folder: uninstalling before an update, changing between the installers or unzipping a new
+/// portable version removes or moves that one. The app refreshes the copy after an update.
+/// `None` for a Microsoft Store install, whose data folder other programs can't see.
 fn extension_copy_root() -> Option<PathBuf> {
-    cfg!(target_os = "macos").then(|| prism_core::paths::data_dir().join("extension"))
+    (!crate::packaged::is_packaged()).then(prism_core::paths::extension_dir)
 }
 
 /// Refresh the extension copies that exist (see `extension_copy_root`) on every start, so an
@@ -223,32 +232,53 @@ fn launch(browser: &str, url: Option<&str>) -> std::io::Result<()> {
     Err(std::io::Error::other(format!("{browser} not found")))
 }
 
-/// Mirrors `src` into `dst` when the extension build differs (new app version).
-fn sync_dir(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+/// Mirrors `src` into `dst` when the extension build differs (new app version). Works file by file:
+/// the folder never goes missing, which would make a browser starting right then drop the extension.
+/// The manifest is written last, so an interrupted update is repeated at the next start.
+fn sync_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     // The start-up refresh and the setup screen may sync at the same time.
     static SYNC: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _guard = SYNC.lock().unwrap_or_else(|e| e.into_inner());
-    let stamp = |d: &std::path::Path| {
-        ["manifest.json", "background.js"].map(|f| std::fs::read(d.join(f)).ok())
-    };
+    let stamp = |d: &Path| [MANIFEST, "background.js"].map(|f| std::fs::read(d.join(f)).ok());
     let current = stamp(src);
     if current[0].is_some() && current == stamp(dst) {
         return Ok(());
     }
-    let tmp = dst.with_extension("tmp");
-    let _ = std::fs::remove_dir_all(&tmp);
-    copy_dir(src, &tmp)?;
-    let _ = std::fs::remove_dir_all(dst);
-    std::fs::rename(&tmp, dst)
+    copy_dir(src, dst, Some(MANIFEST))?;
+    std::fs::copy(src.join(MANIFEST), dst.join(MANIFEST))?;
+    remove_dropped(src, dst)
 }
 
-fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+/// Removes what is in `dst` but no longer in `src`.
+fn remove_dropped(src: &Path, dst: &Path) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dst)? {
+        let entry = entry?;
+        let (from, path) = (src.join(entry.file_name()), entry.path());
+        let is_dir = entry.file_type()?.is_dir();
+        if !from.exists() {
+            if is_dir {
+                std::fs::remove_dir_all(&path)?;
+            } else {
+                std::fs::remove_file(&path)?;
+            }
+        } else if is_dir {
+            remove_dropped(&from, &path)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copies the files of `src` over those in `dst`, all but `skip` at the top level.
+fn copy_dir(src: &Path, dst: &Path, skip: Option<&str>) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for entry in std::fs::read_dir(src)? {
         let entry = entry?;
+        if skip.is_some_and(|name| entry.file_name() == name) {
+            continue;
+        }
         let to = dst.join(entry.file_name());
         if entry.file_type()?.is_dir() {
-            copy_dir(&entry.path(), &to)?;
+            copy_dir(&entry.path(), &to, None)?;
         } else {
             std::fs::copy(entry.path(), &to)?;
         }
@@ -330,6 +360,11 @@ mod tests {
         assert_eq!(version(&copy), r#"{"version":"1.0.5"}"#);
         assert!(copy.join("icons/new.png").exists());
         assert!(!copy.join("icons/old.png").exists() && !copy.join("untouched").exists());
-        assert!(!copy.with_extension("tmp").exists());
+
+        // An update that was cut short (the manifest is still the old one) is finished next time.
+        write_build(&build("dddddd"), "1.0.6", "new.png");
+        fs::write(copy.join("background.js"), "// 1.0.6").unwrap();
+        sync_dir(&build("dddddd"), &copy).unwrap();
+        assert_eq!(version(&copy), r#"{"version":"1.0.6"}"#);
     }
 }

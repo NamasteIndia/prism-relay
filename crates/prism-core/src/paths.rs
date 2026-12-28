@@ -21,6 +21,21 @@ pub fn data_dir() -> PathBuf {
     if let Some(portable) = portable_dir() {
         return portable;
     }
+    profile_dir()
+}
+
+/// Where the browser extension is kept for browsers to load. In the user's profile for the portable
+/// copy too: its own folder is replaced or moved with a new version, and browsers drop an extension
+/// whose folder is gone.
+pub fn extension_dir() -> PathBuf {
+    let base = match std::env::var_os(DATA_DIR_ENV) {
+        Some(dir) => PathBuf::from(dir),
+        None => profile_dir(),
+    };
+    base.join("extension")
+}
+
+fn profile_dir() -> PathBuf {
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("Prism")
