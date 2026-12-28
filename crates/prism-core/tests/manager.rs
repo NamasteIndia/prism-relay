@@ -1215,6 +1215,42 @@ async fn the_popup_lists_and_controls_downloads() {
     core.shutdown().await;
 }
 
+/// The extension's toolbar icon: asked with `wait`, the app answers once something downloads.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_browser_hears_when_a_download_starts() {
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let ask = |wait: bool| serde_json::json!({"id": "1", "type": "activity", "wait": wait});
+    let idle = core.handle(ask(false)).await;
+    assert_eq!(idle["ok"], true, "{idle}");
+    assert_eq!(idle["active"], 0);
+    assert!(idle["percent"].is_null() && idle["etaSeconds"].is_null());
+    let waiting = tokio::spawn({
+        let (core, ask) = (core.clone(), ask(true));
+        async move { core.handle(ask).await }
+    });
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!waiting.is_finished());
+    let added = core
+        .add_items(
+            vec![NewItem {
+                url: server.url("/file/slow.bin?size=4000000&seed=1&throttle=200000"),
+                ..Default::default()
+            }],
+            StartMode::Now,
+        )
+        .unwrap();
+    let news = tokio::time::timeout(Duration::from_secs(20), waiting)
+        .await
+        .expect("an answer once it downloads")
+        .unwrap();
+    assert_eq!(news["active"], 1, "{news}");
+    assert!(!news.to_string().contains("slow"), "no names: {news}");
+    core.pause_items(&[added[0].id.clone()]);
+    core.shutdown().await;
+}
+
 /// "Create torrent" writes a .torrent file that reads back, without starting the torrent session,
 /// and never over the files it is for.
 #[tokio::test]

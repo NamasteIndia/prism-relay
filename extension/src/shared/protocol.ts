@@ -297,6 +297,20 @@ export interface DownloadsReply extends OkReply {
   downloads: PopupDownload[];
 }
 
+/** What downloads now, for the toolbar icon. `wait`: answer once something does, or after 50 s. */
+export interface ActivityRequest {
+  type: 'activity';
+  wait: boolean;
+}
+
+export interface ActivityReply extends OkReply {
+  active: number;
+  /** All running downloads together, as far as their sizes are known. */
+  percent?: number | null;
+  speed: number;
+  etaSeconds?: number | null;
+}
+
 export interface ControlRequest {
   type: 'control';
   action: 'pause' | 'resume';
@@ -305,6 +319,7 @@ export interface ControlRequest {
 
 export type AppRequest =
   | DownloadsRequest
+  | ActivityRequest
   | ControlRequest
   | HelloRequest
   | DownloadRequest
@@ -318,6 +333,7 @@ export type AppRequest =
 
 export interface ReplyMap {
   downloads: DownloadsReply;
+  activity: ActivityReply;
   control: OkReply;
   hello: HelloReply;
   download: DownloadReply;

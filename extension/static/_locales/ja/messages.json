@@ -428,5 +428,16 @@
   },
   "statusFailed": {
     "message": "失敗"
+  },
+  "badgeDownloads": {
+    "message": "$value1$ 件をダウンロード中",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeOneDownload": {
+    "message": "1 件をダウンロード中"
   }
 }

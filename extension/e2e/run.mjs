@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { startMockApp } from './mock-app.mjs';
+import { mockActivity, startMockApp } from './mock-app.mjs';
 import { startSite } from './site.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -708,6 +708,19 @@ try {
       await popup.close();
       await spa.close();
     }
+  });
+
+  await step('(4c) the toolbar icon shows the running downloads', async () => {
+    const badge = () => sw.evaluate(async (id) => [await chrome.action.getBadgeText({ tabId: id }), await chrome.action.getTitle({})], tabId);
+    const [count] = await badge();
+    assert.match(count, /^\d+$/, 'the count of videos on the page');
+    Object.assign(mockActivity, { active: 2, percent: 42.7, speed: 3_250_000, etaSeconds: 200 });
+    await until(async () => (await badge())[0] === '42%', 5000, 'the progress');
+    const [, title] = await badge();
+    assert.match(title, /Downloading 2 files · 42% · 3\.1 MB\/s · 3m 20s/);
+    Object.assign(mockActivity, { active: 0, percent: null, speed: 0, etaSeconds: null });
+    await until(async () => (await badge())[0] === count, 5000, 'the count again');
+    return `${count} → 42% → ${count}`;
   });
 
   await step('(5) app down → capture fails open (browser keeps the download) and popup shows the fix hint', async () => {

@@ -428,5 +428,16 @@
   },
   "statusFailed": {
     "message": "Failed"
+  },
+  "badgeDownloads": {
+    "message": "Downloading $value1$ files",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeOneDownload": {
+    "message": "Downloading 1 file"
   }
 }

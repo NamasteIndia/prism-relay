@@ -10,6 +10,7 @@ import { isHandoffUrl, isMagnetLink } from '../shared/rules';
 import { streamRowCount, visibleMedia } from '../shared/media';
 import { PROTOCOL_VERSION } from '../shared/protocol';
 import { normalizeSettings } from '../shared/settings';
+import { followActivity } from './activity';
 import { reflectConnection, setTabCount } from './badge';
 import { bypass, captureMagnet, initChromiumCapture, initFirefoxCapture, lastCapture } from './capture';
 import { collectAndSend } from './collect';
@@ -63,6 +64,7 @@ async function hello(noLaunch = true, forceSettings = false): Promise<void> {
     { type: 'hello', protocol: PROTOCOL_VERSION, version: EXTENSION_VERSION, browser: detectBrowser(), userAgent: userAgent(), ...(kind ? { installType: kind } : {}) },
     { noLaunch, timeoutMs: noLaunch ? 4000 : 12000 },
   );
+  void followActivity();
   await applyAppSettings(reply.settings, reply.app?.version, forceSettings);
 }
 

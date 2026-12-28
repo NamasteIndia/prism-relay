@@ -30,6 +30,9 @@ export const MOCK_VARIANTS = [
   { index: 2, url: 'v720.m3u8', bandwidth: 2000000, width: 1280, height: 720 },
 ];
 
+/** What "downloads" now; tests change it (the real app holds a waiting request until then). */
+export const mockActivity = { active: 0, percent: null, speed: 0, etaSeconds: null };
+
 function reply(msg) {
   switch (msg.type) {
     case 'hello':
@@ -46,6 +49,8 @@ function reply(msg) {
       return { ok: true, title: 'Mock video', formats: MOCK_FORMATS };
     case 'probeStream':
       return { ok: true, variants: MOCK_VARIANTS.map((v) => ({ ...v, url: new URL(v.url, msg.url).href })) };
+    case 'activity':
+      return { ok: true, ...mockActivity };
     case 'open':
       return { ok: true };
     default:
