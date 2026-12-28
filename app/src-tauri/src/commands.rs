@@ -893,6 +893,7 @@ fn with_extension_state(mut status: serde_json::Value, core: &Core) -> serde_jso
     // The browser keeps running an unpacked extension's old files until it is reloaded.
     status["extensionVersion"] = serde_json::json!(core.extension_version());
     status["extensionInstallType"] = serde_json::json!(core.extension_install_type());
+    status["extensionBrowser"] = serde_json::json!(core.extension_browser());
     status["extensionOutdated"] = serde_json::json!(core.extension_outdated());
     status["appVersion"] = serde_json::json!(prism_core::APP_VERSION);
     status
@@ -913,8 +914,6 @@ pub async fn open_browser(browser: String) -> CmdResult<()> {
     crate::integration::open_browser(&browser)
 }
 
-/// Opens Prism's Chrome Web Store page in `browser`, or in the default browser when that one
-/// can't be started.
 /// Linux: plays a sound through the system's player (Settings › Sounds' preview); elsewhere the
 /// window plays it itself.
 /// A sound file of the user's own, for the window to play (#67). Only the files chosen in
@@ -964,13 +963,15 @@ pub async fn play_sound(
     Ok(())
 }
 
+/// Opens Prism's page in Firefox Add-ons in `browser`, or in the default browser when that one
+/// can't be started.
 #[tauri::command]
 pub async fn open_extension_store(app: AppHandle, browser: String) -> CmdResult<()> {
     if crate::integration::open_extension_store(&browser).is_ok() {
         return Ok(());
     }
     app.opener()
-        .open_url(crate::integration::store_url(&browser), None::<&str>)
+        .open_url(crate::integration::FIREFOX_ADDON_URL, None::<&str>)
         .map_err(err)
 }
 

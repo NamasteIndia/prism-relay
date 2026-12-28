@@ -1,7 +1,7 @@
 import { checkForUpdates } from "../UpdateBanner";
 import { SIDEBAR_SECTIONS } from "../Sidebar";
 import { TOOLBAR_TOOLS } from "../Toolbar";
-import { BrowserConnect, useExtensionStatus } from "../BrowserConnect";
+import { BrowserConnect, isStoreCopy, useExtensionStatus } from "../BrowserConnect";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField } from "../../components/Controls";
 import { ColorPicker } from "../../components/ColorPicker";
@@ -1152,6 +1152,8 @@ function BrowserIntegration() {
   // The banner, the guide and the browsers all show the status polled every 2 s (#291): the
   // banner used to keep what it read when the page opened.
   const status = live.status ?? loaded;
+  const storeCopy = isStoreCopy(status);
+  const fine = !!status?.extensionConnected && !status.extensionOutdated && !storeCopy;
   // The repaired status comes back from the repair; read the live one again right away so it
   // doesn't show the old one until the next tick.
   const repairNow = async () => {
@@ -1161,8 +1163,8 @@ function BrowserIntegration() {
   return (
     <>
       <p className="lead">{t("The Prism extension hands downloads and videos to this app through a native messaging host.")}</p>
-      <div className={`banner ${status?.extensionConnected && !status.extensionOutdated ? "banner--ok" : "banner--warn"}`}>
-        <Icon name={status?.extensionConnected && !status.extensionOutdated ? "status-completed" : "warning"} size={18} />
+      <div className={`banner ${fine ? "banner--ok" : "banner--warn"}`}>
+        <Icon name={fine ? "status-completed" : "warning"} size={18} />
         <div>
           <b>
             {status?.extensionOutdated
@@ -1173,10 +1175,10 @@ function BrowserIntegration() {
           </b>
           <div className="t-small">
             {status?.extensionOutdated
-              ? status.extensionInstallType === "development"
-                ? t("This one was added by hand and doesn't update by itself. Prism's extension is now in the Chrome Web Store: remove this one and add it from the store (steps below).")
-                : t("Browsers don't reload an unpacked extension's files by themselves. Click ↻ Reload next to Prism on the extensions page, or restart the browser; if it stays old, remove it and load it again from the folder below.")
-              : status?.lastSeen
+              ? t("Browsers don't reload an unpacked extension's files by themselves. Click ↻ Reload next to Prism on the extensions page, or restart the browser; if it stays old, remove it and load it again from the folder below.")
+              : storeCopy
+                ? t("This is the original Prism's extension from the Chrome Web Store, without Prism Relay's fixes. Replace it with the one that comes with Prism Relay (steps below).")
+                : status?.lastSeen
                 ? (
                     <span data-tip={t("{date} · The extension checks in about once a minute while the browser is open, also when nothing is downloading.", { date: formatDate(status.lastSeen) })}>
                       {t("Last contact from the extension: {when}", { when: formatAgo(status.lastSeen) })}

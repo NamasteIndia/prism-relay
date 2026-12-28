@@ -1638,6 +1638,9 @@ impl Core {
         let app = serde_json::json!({"name": "Prism", "version": crate::APP_VERSION});
         match ty {
             "hello" => {
+                if let Some(b) = s("browser") {
+                    *self.0.ext_browser.lock() = Some(b);
+                }
                 if let Some(v) = s("version") {
                     let kind = s("installType");
                     let mut cur = self.0.ext_version.lock();

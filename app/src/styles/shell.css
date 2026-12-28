@@ -105,6 +105,7 @@ button.input:focus-visible { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3p
 .disclose { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-tertiary); font-weight: 500; }
 .disclose:hover { color: var(--text-secondary); }
 .banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; }
+.banner > .btn { flex: none; }
 .banner--ok { background: rgb(var(--success-rgb) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--success-rgb) / 0.25); }
 .banner--ok > .icon { color: var(--success); }
 .banner--warn { background: rgb(var(--warning-rgb) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--warning-rgb) / 0.25); }
