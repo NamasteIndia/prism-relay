@@ -5,6 +5,8 @@
 import { IS_FIREFOX, api } from '../shared/api';
 import type { NativeError } from '../shared/correlator';
 import type { ActionResult, InternalMessage, PopupState } from '../shared/messages';
+import { t } from '../shared/i18n';
+import { isHandoffUrl, isMagnetLink } from '../shared/rules';
 import { streamRowCount, visibleMedia } from '../shared/media';
 import { PROTOCOL_VERSION } from '../shared/protocol';
 import { normalizeSettings } from '../shared/settings';
@@ -122,6 +124,19 @@ async function handle(msg: InternalMessage, sender: chrome.runtime.MessageSender
     case 'collect': {
       const count = await collectAndSend(msg.tabId, msg.mode, msg.frameId);
       return { ok: true, count } satisfies ActionResult;
+    }
+    case 'downloads':
+      return native.request({ type: 'downloads' }, { noLaunch: true, timeoutMs: 2500 });
+    case 'controlDownload':
+      await native.request({ type: 'control', action: msg.action, downloadId: msg.downloadId }, { noLaunch: true, timeoutMs: 5000 });
+      return { ok: true } satisfies ActionResult;
+    case 'addLink': {
+      const url = msg.url.trim();
+      if (!isHandoffUrl(url) && !isMagnetLink(url)) return { ok: false, error: t('notALink') } satisfies ActionResult;
+      // Only whether the window is private matters: the link didn't come from the page in the tab.
+      const tab = await tabInfo(msg.tabId);
+      await sendSingleLink(url, undefined, tab && { ...tab, url: undefined }, 'popup');
+      return { ok: true } satisfies ActionResult;
     }
     case 'setPaused':
       await updateState({ paused: msg.paused });

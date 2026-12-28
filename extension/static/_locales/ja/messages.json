@@ -386,5 +386,47 @@
   },
   "quality": {
     "message": "画質"
+  },
+  "downloads": {
+    "message": "ダウンロード一覧"
+  },
+  "noDownloads": {
+    "message": "ダウンロードはまだありません"
+  },
+  "pasteLink": {
+    "message": "ダウンロードするリンクを貼り付け"
+  },
+  "notALink": {
+    "message": "http、https、ftp、magnet で始まるアドレスを貼り付けてください"
+  },
+  "pause": {
+    "message": "一時停止"
+  },
+  "resume": {
+    "message": "再開"
+  },
+  "statusStopped": {
+    "message": "未開始"
+  },
+  "statusQueued": {
+    "message": "待機中"
+  },
+  "statusConnecting": {
+    "message": "接続中"
+  },
+  "statusRetrying": {
+    "message": "再試行中"
+  },
+  "statusPaused": {
+    "message": "一時停止中"
+  },
+  "statusFinishing": {
+    "message": "仕上げ中"
+  },
+  "statusCompleted": {
+    "message": "完了"
+  },
+  "statusFailed": {
+    "message": "失敗"
   }
 }

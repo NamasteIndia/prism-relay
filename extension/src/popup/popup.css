@@ -44,6 +44,24 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   border: 1px solid var(--field-border); background: var(--field); color: var(--text); font: inherit; font-size: 11px;
 }
 .media .variant:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The link field and the app's downloads. */
+.paste { display: flex; gap: 6px; padding: 6px; }
+.paste input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 9px;
+  border: 1px solid var(--field-border); background: var(--field); color: var(--text); font: inherit; font-size: 12px;
+}
+.paste input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.section[hidden] { display: none; }
+.dl { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; min-height: 48px; }
+.dl:hover { background: var(--hover); }
+.dl .tx { flex: 1; min-width: 0; }
+.dl .name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl .meta { display: block; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.dl[data-status="failed"] .meta { color: var(--bad); }
+.dl .bar { display: block; height: 4px; margin: 5px 0 4px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.dl .bar[hidden] { display: none; }
+.dl .bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s; }
+.dl:not([data-status="downloading"]) .bar > span { background: var(--text-3); }
 .empty { padding: 14px 10px 16px; text-align: center; color: var(--text-2); font-size: 12px; }
 .empty b { display: block; color: var(--text); margin-bottom: 2px; }
 .grab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

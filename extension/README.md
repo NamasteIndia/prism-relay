@@ -213,6 +213,17 @@ item. Two shapes:
 Popup open / *Retry*: `{ "id": "…", "type": "status", "noLaunch": true }` →
 `{ "ok": true, "app": { "name": "Prism", "version": "1.0.0" }, "captureEnabled": true }`.
 
+### `downloads`, `control`
+The popup's list, asked for once a second while the popup is open:
+`{ "id": "…", "type": "downloads", "noLaunch": true }` →
+`{ "ok": true, "active": 1, "total": 12, "downloads": [{ "downloadId": "…", "name": "a.zip",
+"status": "downloading", "percent": 41.5, "downloaded": 123, "size": 456, "speed": 789, "etaSeconds": 12 }] }`.
+At most six: running, waiting, stopped, then finished ones; no addresses or folders.
+
+Its buttons: `{ "id": "…", "type": "control", "action": "pause|resume", "downloadId": "…" }` →
+`{ "ok": true }`, or `not_found`. Apps before 1.3.19 answer both with `bad_request`; the popup then
+leaves the list out. A link pasted into the popup is an ordinary `download` with source `popup`.
+
 ### `open`
 Popup *Open Prism Relay* / *Start Prism Relay* (the host launches the app if needed):
 `{ "id": "…", "type": "open", "page": "main|browserIntegration|settings" }` → `{ "ok": true }`

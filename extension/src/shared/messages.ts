@@ -46,6 +46,11 @@ export type InternalMessage =
   /** The popup's Clear: forget the media found on this tab so far (#234). */
   | { kind: 'clearMedia'; tabId: number }
   | { kind: 'collect'; tabId: number; mode: BatchKind; frameId?: number }
+  /** The popup's downloads, and its buttons. The reply to `downloads` is a `DownloadsReply`. */
+  | { kind: 'downloads' }
+  | { kind: 'controlDownload'; downloadId: string; action: 'pause' | 'resume' }
+  /** A link pasted into the popup. */
+  | { kind: 'addLink'; url: string; tabId: number }
   | { kind: 'setPaused'; paused: boolean }
   | { kind: 'openApp'; page?: 'main' | 'browserIntegration' | 'settings' }
   | { kind: 'syncSettings' }

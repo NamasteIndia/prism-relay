@@ -270,7 +270,42 @@ export interface HostPingReply extends OkReply {
   host: { version: string; dataDir?: string };
 }
 
+// ---- the popup's downloads --------------------------------------------------
+
+export interface DownloadsRequest {
+  type: 'downloads';
+}
+
+/** What the popup shows of a download: no address or folder. */
+export interface PopupDownload {
+  downloadId: string;
+  name: string;
+  /** `idle`, `queued`, `connecting`, `downloading`, `retrying`, `paused`, `processing`, `completed` or `failed`. */
+  status: string;
+  percent?: number | null;
+  downloaded: number;
+  size?: number | null;
+  speed?: number | null;
+  etaSeconds?: number | null;
+}
+
+export interface DownloadsReply extends OkReply {
+  /** Downloads running now, and all in the list. */
+  active: number;
+  total: number;
+  /** The first few: running, waiting, stopped, then finished ones. */
+  downloads: PopupDownload[];
+}
+
+export interface ControlRequest {
+  type: 'control';
+  action: 'pause' | 'resume';
+  downloadId: string;
+}
+
 export type AppRequest =
+  | DownloadsRequest
+  | ControlRequest
   | HelloRequest
   | DownloadRequest
   | BatchRequest
@@ -282,6 +317,8 @@ export type AppRequest =
   | { type: 'hostPing' };
 
 export interface ReplyMap {
+  downloads: DownloadsReply;
+  control: OkReply;
   hello: HelloReply;
   download: DownloadReply;
   batch: BatchReply;
