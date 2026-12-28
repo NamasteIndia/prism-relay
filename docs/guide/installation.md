@@ -31,6 +31,7 @@ The installer also:
 * registers Prism Relay with Chrome, Edge, Brave, Opera, Vivaldi, Chromium and Firefox (so the
   extension can talk to the app),
 * opens `magnet:` links and `.torrent` files with Prism Relay,
+* opens `prism-relay://add?url=<encoded address>` links: the Add window appears with the address filled in,
 * adds a Start-menu entry and an uninstaller (Settings → Apps → Prism Relay → Uninstall).
 
 **Portable version:** unzip, run `prism-relay.exe`. Everything (settings, history, tools) stays in

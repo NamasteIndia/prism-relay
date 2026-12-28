@@ -59,12 +59,12 @@ Free, open source, no ads, no accounts, no telemetry.
 |---|---|
 | ⚡ **Up to 15× faster** | On servers that throttle each connection, Prism Relay's multi-connection engine is up to 15× faster than a normal browser download ([benchmarks](#-benchmarks)). |
 | 🔁 **Never start over** | Pause, close the laptop, lose power — Prism Relay resumes exactly where it stopped and checks that the file on the server hasn't changed. |
-| 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second. |
+| 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second, and the toolbar popup shows them, pauses them and takes pasted links. `prism-relay://add?url=…` links open the Add window. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
-| 🧲 **Every protocol** | HTTP(S), FTP/FTPS, HLS and DASH streams, BitTorrent and magnet links. |
+| 🧲 **Every protocol** | HTTP(S), FTP/FTPS, HLS and DASH streams, BitTorrent and magnet links. Share finished torrents up to a limit you choose, create your own, and keep trackers fresh from public lists. |
 | 🦾 **For AI agents** | An MCP server and a command line: Claude, Cursor, VS Code and other agents (or your scripts) can download files, videos and magnet links with Prism Relay, follow them and wait until they finish. Off until you turn it on ([guide](docs/guide/agents-and-command-line.md)). |
 | 🤖 **AI models** | Download models from [Hugging Face](https://huggingface.co) by name, link or search. Prism Relay picks the files you need (one GGUF version, the weights in one format), downloads them over many connections and checks each against its SHA-256. Gated models, mirrors like hf-mirror.com and LM Studio's folder work too. |
-| 🗂 **Organised** | Categories, queues with schedules and speed limits, "shut down when done", site grabber, batch downloads, clipboard monitor. |
+| 🗂 **Organised** | Categories, queues with schedules and speed limits, automatic slowdown while programs you name run, "shut down when done", site grabber, batch downloads, clipboard monitor. |
 | 🌍 **Your language** | English, Bengali (বাংলা), Czech, German, Greek, Spanish, French, Italian, Indonesian, Japanese, Brazilian Portuguese, Turkish, Vietnamese, Simplified Chinese, Arabic and Persian. Prism Relay follows your system's language, or pick one in Settings. |
 | 🎨 **Gorgeous** | Liquid-glass design, dark & light themes, six accent colours, a mini window — and fast with thousands of downloads. |
 

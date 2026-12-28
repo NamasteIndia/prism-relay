@@ -43,6 +43,18 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   `capture.magnetLinks` (`captureMagnets`, sent as false while torrents are off; the click is caught
   in `extension/src/content/magnet.ts`). For a captured download, `refused` in `manager/capture.rs`
   leaves links that work only once (404/410, or a web page instead of the file) to the browser.
+- Extension popup: IPC messages `downloads` (`popup_downloads`, no addresses or folders) and `control`
+  (pause/resume), polled each second while it is open; an app without them answers `bad_request`.
+- Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
+  `torrentSeedMinutes` (off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
+  `maketorrent`) until stopped. Shares live in memory only; whatever moves or deletes their files must
+  stop the share first.
+- Tracker lists (`manager/trackers.rs`, `connection.trackerListsEnabled`, off by default): read daily,
+  each tracker probed, kept in `trackers.json`; never added to private torrents or used while torrents are off.
+- Automatic slowdown (`autolimit.rs`, `manager/limits.rs`): every change of the global limit goes
+  through `push_speed_limit`, which takes the lowest of the user's limit and the automatic one.
+- `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
+  never start a download by itself. Registered by both installers, not by the portable copy.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
