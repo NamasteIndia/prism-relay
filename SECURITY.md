@@ -13,7 +13,7 @@ Don't open a public issue, discussion or pull request for it.
 
 A useful report includes:
 
-* the Prism version, the operating system, and the browser if the extension is involved;
+* the Prism Relay version, the operating system, and the browser if the extension is involved;
 * the component: app, download engine, native messaging host, browser extension, updater, or
   the build and release workflows;
 * steps or a proof of concept to reproduce it;
@@ -35,7 +35,7 @@ in-app updater, and the build and release workflows.
 Out of scope:
 
 * bugs in yt-dlp, ffmpeg or deno themselves: please report them upstream, and tell us too if
-  the way Prism uses them makes them exploitable;
+  the way Prism Relay uses them makes them exploitable;
 * attacks that need an already compromised account or administrator access to the machine;
 * scanner output without a demonstrated impact.
 
@@ -63,5 +63,5 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
 
 On Windows or macOS, compare the line of your file with `Get-FileHash <file>` (PowerShell) or
-`shasum -a 256 <file>`. Updates installed from inside Prism don't need any of this: the updater
-checks them against Prism's update signing key before installing them.
+`shasum -a 256 <file>`. Updates installed from inside Prism Relay don't need any of this: the updater
+checks them against Prism Relay's update signing key before installing them.

@@ -1,6 +1,6 @@
 # Cloudflare Worker relay
 
-Prism can send every HTTP(S) download through your own Cloudflare Worker. The Worker
+Prism Relay can send every HTTP(S) download through your own Cloudflare Worker. The Worker
 fetches the file and streams it back. It passes `Range` requests through, so downloads still
 use many connections and still resume.
 
@@ -18,7 +18,7 @@ limits, poor routing from your ISP, or a server that's blocked on your network.
 4. Optional: add a text variable `ALLOWED_HOSTS` (for example
    `github.com,.githubusercontent.com`) to limit which sites the Worker fetches from.
 
-## Turn it on in Prism
+## Turn it on in Prism Relay
 
 **Settings › Proxy › Cloudflare Worker relay**: switch on *Download through a Cloudflare
 Worker*, then enter the Worker's URL (`https://<name>.<account>.workers.dev/`) and the key.
@@ -38,12 +38,12 @@ directly (a running one restarts and keeps its progress), and **Always for this 
 site to the list.
 
 **One-time links and the failsafe.** The Worker answers with `x-relay-final-url`, the address its
-redirects ended at, and Prism sends the download's other connections there, not back to the
+redirects ended at, and Prism Relay sends the download's other connections there, not back to the
 original link. That is what one-time links (devuploads.com's `?op=dl_go` links, for example)
-need: they redirect once and refuse a second visit. Use the Worker code from Prism 1.3.10 or later
+need: they redirect once and refuse a second visit. Use the Worker code from Prism Relay 1.3.10 or later
 for this. If the Worker still refuses a file (403, 404, 410, 429, a server error, or a whole file
 where a part was asked for) three times in a row, or on the first request for errors that won't pass
-by themselves, Prism stops using it for that run of the download and continues directly. The progress
+by themselves, Prism Relay stops using it for that run of the download and continues directly. The progress
 window then shows **Relay skipped**.
 
 **Strict relay mode** (same Settings group) turns that off: a download the Worker can't fetch fails
@@ -51,10 +51,10 @@ instead of connecting directly. Videos, streams, FTP, POST downloads and NTLM lo
 unless the site is excluded or **Skip relay** is on. Torrents, video format lookups and the site
 grabber still connect directly.
 
-**Logins.** The Worker (from Prism 1.3.14) follows redirects step by step and drops cookies and
+**Logins.** The Worker (from Prism Relay 1.3.14) follows redirects step by step and drops cookies and
 passwords when a redirect leaves the site, as a browser does. Older Worker code passed them on.
 
-The proxy set above it in Settings still applies to Prism's connection to the Worker.
+The proxy set above it in Settings still applies to Prism Relay's connection to the Worker.
 
 ## Torrents (experimental, for testing only)
 
@@ -64,13 +64,13 @@ The proxy set above it in Settings still applies to Prism's connection to the Wo
 > suspend or close the account that runs the Worker. Use it only to test, on an account you can
 > lose, and only for content you have the right to share. You are responsible for how you use it.
 
-If you still want to try it, Prism can send torrent traffic through the Worker:
+If you still want to try it, Prism Relay can send torrent traffic through the Worker:
 
 1. In the Worker's **Settings → Variables and Secrets**, add a text variable `TCP_TUNNEL`
    with the value `on`, then deploy again.
-2. In Prism, tick **Torrents too (beta)** under the relay settings, then restart Prism.
+2. In Prism Relay, tick **Torrents too (beta)** under the relay settings, then restart Prism Relay.
 
-Prism then runs a small SOCKS5 server on `127.0.0.1`. Each connection to a peer or an HTTP
+Prism Relay then runs a small SOCKS5 server on `127.0.0.1`. Each connection to a peer or an HTTP
 tracker becomes a WebSocket to `<worker>/tcp`, and the Worker opens the TCP connection with
 `connect()`.
 
@@ -101,11 +101,11 @@ What the numbers mean:
 
 | Test 1 (to the host) | Test 2 (to you) | Cause | What helps |
 |---|---|---|---|
-| Slow | Fast | The file host limits Cloudflare's addresses, or each connection | More connections per download in Prism; otherwise download that host directly |
+| Slow | Fast | The file host limits Cloudflare's addresses, or each connection | More connections per download in Prism Relay; otherwise download that host directly |
 | Fast | Slow | Your ISP's route to Cloudflare, often a distant data centre (check `colo`) | Nothing in the Worker can fix this; try another network, or skip the relay |
-| Fast | Fast | — | Compare Prism's connection count with and without the relay |
+| Fast | Fast | — | Compare Prism Relay's connection count with and without the relay |
 
-The test runs on one connection, while Prism uses several, so the relay can reach a multiple of
+The test runs on one connection, while Prism Relay uses several, so the relay can reach a multiple of
 test 1's speed when the host allows it.
 
 ## Limits

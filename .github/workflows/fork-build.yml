@@ -95,6 +95,18 @@ jobs:
       - name: Build app (NSIS setup + MSI, no updater signing)
         working-directory: app
         run: npx tauri build --target $env:TARGET --bundles nsis,msi
+      - name: Name the installers Prism-Relay
+        shell: bash
+        run: bash scripts/name-installers.sh target/$TARGET/release/bundle
+      # From the last release named "Prism": installed copies must be replaced, not joined by a second one.
+      - name: Update an installed 1.3.17 with these installers
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.3.17 --repo $env:GITHUB_REPOSITORY --pattern "*_x64-setup.exe" --pattern "*.msi" --dir old
+          if ($LASTEXITCODE) { throw "could not download the 1.3.17 installers" }
+          ./scripts/test-installers.ps1 -Old old -New target/$env:TARGET/release/bundle
       - name: Portable zip
         shell: pwsh
         run: ./scripts/make-portable.ps1 -Target $env:TARGET

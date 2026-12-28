@@ -164,9 +164,9 @@ fn tools() -> Vec<Value> {
         tool(
             "add_download",
             "Download with Prism Relay",
-            "Downloads links with Prism: files (http, https, ftp), pages of video sites such as YouTube or Vimeo \
+            "Downloads links with Prism Relay: files (http, https, ftp), pages of video sites such as YouTube or Vimeo \
              (the video in the quality asked for) and magnet links. Returns the new downloads with their ids. \
-             Downloads run in Prism; follow them with wait_for_download or get_download.",
+             Downloads run in Prism Relay; follow them with wait_for_download or get_download.",
             json!({
                 "urls": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The links to download."},
                 "folder": {"type": "string", "description": "Full path of the folder to save into. Default: Prism Relay's download folder for the file's category."},

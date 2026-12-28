@@ -24,8 +24,8 @@ PLATFORMS = {
 
 platforms = {}
 for key, suffix in PLATFORMS.items():
-    bundle = next((p for p in src.rglob(f"*{suffix}") if p.name.startswith("Prism_")), None)
-    if bundle and not bundle.name.startswith(f"Prism_{version}_"):
+    bundle = next((p for p in src.rglob(f"*{suffix}") if p.name.startswith("Prism-Relay_")), None)
+    if bundle and not bundle.name.startswith(f"Prism-Relay_{version}_"):
         # The app would report another version than the manifest and be offered it forever.
         sys.exit(f"{bundle.name} doesn't match tag {tag}: bump the version in tauri.conf.json, Cargo.toml and app/package.json")
     sig = bundle and bundle.with_name(bundle.name + ".sig")

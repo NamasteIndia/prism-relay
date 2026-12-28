@@ -32,10 +32,9 @@ ShowInstDetails show
   ${EndIf}
 !macroend
 
-; Prism Relay: the shortcuts carry the edition's name. Windows shows a shortcut's name as the
-; app's name on notifications, in Start and in search, while productName stays "Prism" so that
-; installed copies keep updating in place. Tauri creates "Prism.lnk" (on a fresh install) or
-; leaves the existing one (on an update), so this renames it each time, keeping its app ID.
+; Shortcuts from before the app was called Prism Relay: installer.nsi creates "Prism Relay.lnk" but
+; leaves an older "Prism.lnk" alone, so this renames it, keeping its app ID and pins. Windows shows
+; a shortcut's name as the app's name on notifications, in Start and in search.
 !macro PRISM_RENAME_SHORTCUT DIR
   ${If} ${FileExists} "${DIR}\Prism.lnk"
     !insertmacro IsShortcutTarget "${DIR}\Prism.lnk" "$INSTDIR\prism.exe"
@@ -43,17 +42,6 @@ ShowInstDetails show
     ${If} $0 = 1
       Delete "${DIR}\Prism Relay.lnk"
       Rename "${DIR}\Prism.lnk" "${DIR}\Prism Relay.lnk"
-    ${EndIf}
-  ${EndIf}
-!macroend
-
-!macro PRISM_DELETE_SHORTCUT DIR
-  ${If} ${FileExists} "${DIR}\Prism Relay.lnk"
-    !insertmacro IsShortcutTarget "${DIR}\Prism Relay.lnk" "$INSTDIR\prism.exe"
-    Pop $0
-    ${If} $0 = 1
-      !insertmacro UnpinShortcut "${DIR}\Prism Relay.lnk"
-      Delete "${DIR}\Prism Relay.lnk"
     ${EndIf}
   ${EndIf}
 !macroend
@@ -67,8 +55,6 @@ ShowInstDetails show
   DetailPrint "Naming the shortcuts Prism Relay..."
   !insertmacro PRISM_RENAME_SHORTCUT "$SMPROGRAMS"
   !insertmacro PRISM_RENAME_SHORTCUT "$DESKTOP"
-  ; Apps & features lists it as Prism Relay (the key keeps its name, so updates still find it).
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "Prism Relay"
   DetailPrint "Registering browser integration..."
   nsExec::ExecToLog '"$INSTDIR\prism-native-host.exe" register'
   WriteRegStr HKCU "Software\Classes\magnet" "" "URL:Magnet link"
@@ -90,8 +76,6 @@ ShowInstDetails show
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro PRISM_DELETE_SHORTCUT "$SMPROGRAMS"
-  !insertmacro PRISM_DELETE_SHORTCUT "$DESKTOP"
   DetailPrint "Removing browser integration..."
   nsExec::ExecToLog '"$INSTDIR\prism-native-host.exe" unregister'
   !insertmacro PRISM_STOP_HOST

@@ -40,8 +40,8 @@ fn main() {
     STARTED_IN_BACKGROUND.store(background, std::sync::atomic::Ordering::Relaxed);
     let _log_guard = init_logging();
     match prism_core::platform::desktop_session() {
-        Some(session) => tracing::info!(%session, "Prism {} starting", prism_core::APP_VERSION),
-        None => tracing::info!("Prism {} starting", prism_core::APP_VERSION),
+        Some(session) => tracing::info!(%session, "Prism Relay {} starting", prism_core::APP_VERSION),
+        None => tracing::info!("Prism Relay {} starting", prism_core::APP_VERSION),
     }
     // Release builds have no console: make sure a panic always reaches the log file.
     let default_hook = std::panic::take_hook();

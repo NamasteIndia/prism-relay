@@ -12,7 +12,7 @@ chromium_manifest() {
   cat <<JSON
 {
   "name": "dev.prism.host",
-  "description": "Prism Download Manager native messaging host",
+  "description": "Prism Relay native messaging host",
   "path": "$HOST",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$CHROME_ID/"]
@@ -24,7 +24,7 @@ firefox_manifest() {
   cat <<JSON
 {
   "name": "dev.prism.host",
-  "description": "Prism Download Manager native messaging host",
+  "description": "Prism Relay native messaging host",
   "path": "$HOST",
   "type": "stdio",
   "allowed_extensions": ["$FIREFOX_ID"]

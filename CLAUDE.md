@@ -40,16 +40,18 @@ releases (`app/src-tauri/tauri.conf.json` → `plugins.updater`), signed with th
   The database is not committed: `node scripts/fetch-geo.mjs` puts it in `packaging/geo/` before
   every build (both workflows do this). DB-IP's CC BY 4.0 licence needs the "IP Geolocation by
   DB-IP" credit, shown in the flag's tooltip and in Settings › About.
-- Name: this edition is **Prism Relay** (window title, tray, About, README, website). `productName`,
-  the identifier and the installer file names stay "Prism" so installed copies update in place.
+- Name: this edition is **Prism Relay** everywhere the user reads it: windows, texts, the bundled
+  extension, installers, file names, README, website. "Prism" alone means the original project or its
+  store extension. What installed copies depend on keeps the old name: `productName`, `publisher`,
+  the identifier, the data folder, `prism.exe`, `dev.prism.host`, the extension's IDs, the registry
+  keys, the Linux package name, the protocol's `"name": "Prism"` and the `Prism/x.y` user agent.
   Credit the original author, Jan Sechovec (@FortoGraphy), wherever the name appears prominently.
-  Interface texts say "Prism Relay" ("Prism R" in the Mini and Drop Zone window titles); texts about
-  the browser extension keep "Prism", the name the browser and the stores show. The "Prism" sound
-  and accent colour keep their names.
-- Windows name: `packaging/windows/installer-hooks.nsh` renames the Start-menu and desktop
-  shortcuts to "Prism Relay.lnk" (Windows shows that name on notifications) and sets the
-  Apps & features DisplayName; `scripts/set-exe-info.mjs` (`build.beforeBundleCommand`, rcedit)
-  sets the exe's FileDescription/ProductName. Keep the extension protocol's `"name": "Prism"`.
+- Installer names: `packaging/windows/installer.nsi` and `main.wxs` are Tauri's templates with the
+  shown name changed; when `@tauri-apps/cli` is updated, redo them from its new templates (the note
+  at the top of each says how). `installer-hooks.nsh` renames older "Prism.lnk" shortcuts,
+  `scripts/set-exe-info.mjs` (`build.beforeBundleCommand`, rcedit) sets the exe's description, and
+  `scripts/name-installers.sh` names the files `Prism-Relay_*` after the build (`make-latest-json.py`
+  expects that). `fork-build.yml` updates an installed 1.3.17 with them (`scripts/test-installers.ps1`).
 - Notifications on add/start: `general.notifyOnAdd` / `notifyOnStart` (off by default), sent from
   `side_effects` in `app/src-tauri/src/main.rs` (`Bursts.started` remembers announced runs).
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
