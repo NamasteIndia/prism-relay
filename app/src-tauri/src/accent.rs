@@ -109,7 +109,7 @@ mod window {
         let image = recoloured(png, shades)?;
         let (width, height) = (image.width() as i32, image.height() as i32);
         let mut bgra = image.rgba().to_vec();
-        for p in bgra.chunks_exact_mut(4) {
+        for p in bgra.as_chunks_mut::<4>().0 {
             p.swap(0, 2);
         }
         // Unused with an alpha channel, but asked for: one bit a pixel, rows of whole words.

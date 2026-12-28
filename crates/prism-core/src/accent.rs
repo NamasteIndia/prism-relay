@@ -86,7 +86,8 @@ pub fn recolour(rgba: &[u8], width: usize, shades: [Rgb; 3]) -> Vec<u8> {
     let mut out = Vec::with_capacity(rgba.len() / 2);
     for row in rgba.chunks_exact(width * 4) {
         let (base, mask) = row.split_at(half * 4);
-        for (b, m) in base.chunks_exact(4).zip(mask.chunks_exact(4)) {
+        let (base, mask) = (base.as_chunks::<4>().0, mask.as_chunks::<4>().0);
+        for (b, m) in base.iter().zip(mask) {
             let cover = [0, 1, 2].map(|i| f64::from(m[i]) * f64::from(m[3]) / 65025.0);
             let facets = cover.iter().sum::<f64>().min(1.0);
             let under = f64::from(b[3]) / 255.0 * (1.0 - facets);
