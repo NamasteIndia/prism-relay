@@ -619,6 +619,7 @@
   "Theme": "Tema",
   "Accent colour": "Warna aksen",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Warna aksen dipakai untuk pilihan, cincin fokus, progres, dan cahaya latar jendela. Warna status tidak pernah berubah.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Warna aksen selain Prism Relay juga mewarnai logo dan ikon, di sini, di bilah tugas, dan di baki sistem.",
   "Materials & motion": "Material & gerakan",
   "Liquid glass": "Kaca cair",
   "Frosted, translucent sidebar & toolbars": "Bilah samping & bilah alat buram tembus pandang",

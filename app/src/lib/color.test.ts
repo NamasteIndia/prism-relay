@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { accentVars, contrast, hexToRgb, hsvToRgb, inkOn, parseHex, rgbToHex, rgbToHsv } from "./color";
+import { accentVars, contrast, hexToRgb, hsvToRgb, inkOn, logoBase, parseHex, rgbToHex, rgbToHsv } from "./color";
 
 describe("custom accent colours", () => {
+  // The same colours as in crates/prism-core/src/accent.rs.
+  it("keeps the logo visible in any colour", () => {
+    expect(["#6461f2", "#ffffff", "#000000", "#ffff00"].map(logoBase)).toEqual(["#6461f2", "#b3b3b3", "#404040", "#bfbf00"]);
+  });
+
   it("reads the colour codes people type", () => {
     expect(parseHex("#0000FE")).toBe("#0000fe");
     expect(parseHex("abc")).toBe("#aabbcc");

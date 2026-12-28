@@ -628,6 +628,7 @@
   "Theme": "Design",
   "Accent colour": "Akzentfarbe",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Die Akzentfarbe färbt Auswahl, Fokusrahmen, Fortschritt und das Umgebungslicht des Fensters. Statusfarben ändern sich nie.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Jede Akzentfarbe außer Prism Relay färbt auch das Logo und die Symbole: hier, in der Taskleiste und im Infobereich.",
   "Materials & motion": "Materialien & Animation",
   "Liquid glass": "Liquid Glass",
   "Frosted, translucent sidebar & toolbars": "Mattierte, durchscheinende Seitenleiste & Symbolleisten",

@@ -18,8 +18,10 @@ const FACETS = [
   "M12 13H20L16 27Z",
   "M20 13H26Q28.6 13 26.9 15L17.3 26.3Q16.7 27 16 27Z",
 ];
-const mark = (stem) => `<path d="${STEM}" stroke="${stem}" stroke-width="5.8" stroke-linecap="round"/>
-  ${FACETS.map((d, i) => `<path d="${d}" fill="${COLORS[i]}"/>`).join("\n  ")}`;
+const stemPath = (c) => `<path d="${STEM}" stroke="${c}" stroke-width="5.8" stroke-linecap="round"/>`;
+const facets = (c) => FACETS.map((d, i) => `<path d="${d}" fill="${c[i]}"/>`).join("\n  ");
+const mark = (stem) => `${stemPath(stem)}
+  ${facets(COLORS)}`;
 // One colour: the side facets are lighter, so the prism still shows.
 const monoMark = (c) => `<path d="M16 6.4V14" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
   <path d="M11.6 13H5.4Q2.8 13 4.5 15L14.5 26.7L15 27Z" fill="${c}" fill-opacity=".6"/>
@@ -47,7 +49,7 @@ writeFileSync(join(OUT, "logo-wordmark-light.svg"), wordmark("#111318", INK)); /
 // ---- app icon 1024: the mark on a white tile, with the margin and shadow of desktop icons ---
 const TILE = { x: 64, y: 64, w: 896, h: 896, r: 206 };
 const tileBg = (id, x1, y1, x2, y2) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebf7"/></linearGradient>`;
-writeFileSync(join(OUT, "app-icon.svg"), svg("0 0 1024 1024", `  <title>Prism Relay</title>
+const bigIcon = (art) => `  <title>Prism Relay</title>
   <defs>
     ${tileBg("bg", 232, 64, 792, 960)}
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="18"/></filter>
@@ -55,17 +57,21 @@ writeFileSync(join(OUT, "app-icon.svg"), svg("0 0 1024 1024", `  <title>Prism Re
   <rect x="${TILE.x}" y="${TILE.y + 18}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="${INK}" opacity=".3" filter="url(#shadow)"/>
   <rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="url(#bg)"/>
   <rect x="${TILE.x + 3}" y="${TILE.y + 3}" width="${TILE.w - 6}" height="${TILE.h - 6}" rx="${TILE.r - 3}" stroke="${INK}" stroke-opacity=".12" stroke-width="6"/>
-  <g transform="translate(${TILE.x} ${TILE.y}) scale(${TILE.w / 32})">${mark(INK)}</g>`, 1024, 1024));
+  <g transform="translate(${TILE.x} ${TILE.y}) scale(${TILE.w / 32})">${art}</g>`;
+writeFileSync(join(OUT, "app-icon.svg"), svg("0 0 1024 1024", bigIcon(mark(INK)), 1024, 1024));
 
 // ---- small app icon (≤ 32 px), 32 grid: fills the square, edges on whole pixels ------------
-writeFileSync(join(OUT, "app-icon-small.svg"), svg("0 0 32 32", `  <title>Prism Relay</title>
+const smallStem = `<path d="M16 6.8V15" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+const smallFacets = (c) => `<path d="M12 14H6Q3.4 14 5.1 16L14.7 27.3Q15.3 28 16 28Z" fill="${c[0]}"/>
+  <path d="M12 14H20L16 28Z" fill="${c[1]}"/>
+  <path d="M20 14H26Q28.6 14 26.9 16L17.3 27.3Q16.7 28 16 28Z" fill="${c[2]}"/>`;
+const smallIcon = (art) => `  <title>Prism Relay</title>
   <defs>${tileBg("bg", 6, 0, 26, 32)}</defs>
   <rect width="32" height="32" rx="7.4" fill="url(#bg)"/>
   <rect x=".5" y=".5" width="31" height="31" rx="6.9" stroke="${INK}" stroke-opacity=".16"/>
-  <path d="M16 6.8V15" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
-  <path d="M12 14H6Q3.4 14 5.1 16L14.7 27.3Q15.3 28 16 28Z" fill="${COLORS[0]}"/>
-  <path d="M12 14H20L16 28Z" fill="${COLORS[1]}"/>
-  <path d="M20 14H26Q28.6 14 26.9 16L17.3 27.3Q16.7 28 16 28Z" fill="${COLORS[2]}"/>`, 32, 32));
+  ${art}`;
+writeFileSync(join(OUT, "app-icon-small.svg"), svg("0 0 32 32", smallIcon(`${smallStem}
+  ${smallFacets(COLORS)}`), 32, 32));
 
 // ---- tray icons, 16 grid -----------------------------------------------
 const trayGlyph = (c) => `<g transform="scale(.5)">${monoMark(c)}</g>`;
@@ -104,5 +110,26 @@ function trayTemplate(state) {
 for (const st of ["idle", "downloading", "paused", "error"]) {
   for (const v of ["light", "dark"]) writeFileSync(join(OUT, "tray", `tray-${st}-${v}.svg`), tray(st, v));
   writeFileSync(join(OUT, "tray", `tray-${st}-template.svg`), trayTemplate(st));
+}
+
+// ---- icons the app recolours while it runs (app/src-tauri/src/accent.rs) -------------------
+// Left half: the icon without its prism. Right half: how much of each facet covers a pixel, as
+// red, green and blue. The app puts the accent's three shades there.
+mkdirSync(join(OUT, "accent"), { recursive: true });
+const MASK = ["#ff0000", "#00ff00", "#0000ff"];
+// The middle facet comes first and reaches under the others, so no light seam is left between them.
+const maskOf = (y) => `<path d="M11.4 ${y}H20.6L16.4 ${y + 14}H15.6Z" fill="${MASK[1]}"/>`;
+const maskFacets = maskOf(13) + facets([MASK[0], "none", MASK[2]]);
+const maskSmall = maskOf(14) + smallFacets([MASK[0], "none", MASK[2]]);
+const pair = (file, size, base, mask) =>
+  writeFileSync(join(OUT, "accent", file), svg(`0 0 ${size * 2} ${size}`, `  ${base}\n  <g transform="translate(${size} 0)">${mask}</g>`, size * 2, size));
+pair("app-icon.svg", 1024, bigIcon(stemPath(INK)), `<g transform="translate(${TILE.x} ${TILE.y}) scale(${TILE.w / 32})">${maskFacets}</g>`);
+pair("app-icon-small.svg", 32, smallIcon(smallStem), maskSmall);
+for (const [variant, glyph, ink] of [["light", "#ffffff", "#1b1d24"], ["dark", "#1b1d24", "#ffffff"]]) {
+  pair(`tray-idle-${variant}.svg`, 16, `<g transform="scale(.5)">${stemPath(glyph)}</g>`, `<g transform="scale(.5)">${maskFacets}</g>`);
+  const cut = '<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16"><rect width="16" height="16" fill="#fff"/><circle cx="12.5" cy="12.5" r="4.6" fill="#000"/></mask>';
+  pair(`tray-downloading-${variant}.svg`, 16,
+    `<defs>${cut}</defs><g mask="url(#cut)"><g transform="scale(.5)">${stemPath(glyph)}</g></g><circle cx="12.5" cy="12.5" r="3.5" fill="${glyph}"/>${badges.downloading(ink)}`,
+    `<g mask="url(#cut)"><g transform="scale(.5)">${maskFacets}</g></g>`);
 }
 console.log("brand svgs written");

@@ -94,6 +94,12 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   `assets/brand/_build/` (see `docs/design-system.md` §10). The same shapes are drawn in
   `app/src/components/LogoMark.tsx` and `extension/src/shared/icons.ts`; change all three together.
   `site/`, `marketing/` and `design/` keep upstream's logo.
+- Logo and icons in the accent: any accent but the default ("prism") recolours them. In the page
+  through `--logo-*` (`design/tokens.css`, end of `glass.css`; `logoBase` in `color.ts` for custom
+  colours); title bar, taskbar and tray icons while the app runs, in `app/src-tauri/src/accent.rs` with the
+  same colours from `crates/prism-core/src/accent.rs`, out of `app/src-tauri/icons/accent/` (icon and
+  facet mask side by side, from `assets/brand/_build/`). Shortcuts, pinned buttons and the installer keep the
+  file's own icon.
 - Notifications on add/start: `general.notifyOnAdd` / `notifyOnStart` (off by default), sent from
   `side_effects` in `app/src-tauri/src/main.rs` (`Bursts.started` remembers announced runs).
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to

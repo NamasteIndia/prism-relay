@@ -613,6 +613,7 @@
   "Theme": "Giao diện",
   "Accent colour": "Màu nhấn",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Màu nhấn áp dụng cho mục đang chọn, viền tiêu điểm, thanh tiến trình và ánh sáng nền cửa sổ. Màu trạng thái luôn giữ nguyên.",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Mọi màu nhấn khác Prism Relay cũng tô màu logo và các biểu tượng, tại đây, trên thanh tác vụ và trong khay hệ thống.",
   "Materials & motion": "Hiệu ứng & chuyển động",
   "Liquid glass": "Hiệu ứng kính mờ",
   "Frosted, translucent sidebar & toolbars": "Thanh bên và thanh công cụ trong suốt kiểu kính mờ",

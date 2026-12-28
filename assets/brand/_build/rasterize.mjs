@@ -40,6 +40,12 @@ for (const [w, sfx] of [[320, ""], [640, "@2x"], [1280, "@4x"]]) {
 // Browser extension: the tile fills the square.
 for (const s of [16, 32, 48, 128]) render("app-icon-small.svg", s, join("..", "..", "..", "extension", "static", "icons", `icon-${s}.png`));
 
+// The icons the app recolours to the accent: icon and facet mask side by side.
+const ACCENT = join("..", "..", "..", "app", "src-tauri", "icons", "accent");
+mkdirSync(join(PNG, ACCENT), { recursive: true });
+for (const s of [16, 20, 24, 32, 40, 48, 64]) render(join("accent", s <= 32 ? "app-icon-small.svg" : "app-icon.svg"), s * 2, join(ACCENT, `app-${s}.png`));
+for (const v of ["light", "dark"]) for (const st of ["idle", "downloading"]) render(join("accent", `tray-${st}-${v}.svg`), 64, join(ACCENT, `tray-${st}-${v}.png`));
+
 // Tray: 16 / 32 / 64 at @1x and @2x
 for (const f of readdirSync(join(B, "tray")).filter((f) => f.endsWith(".svg"))) {
   const base = f.replace(".svg", "");

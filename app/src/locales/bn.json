@@ -626,6 +626,7 @@
   "Theme": "থিম",
   "Accent colour": "প্রধান রং",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "নির্বাচিত অংশ, ফোকাসের সীমানা, অগ্রগতি ও উইন্ডোর চারপাশের আলোয় এই রং দেখা যায়। অবস্থা নির্দেশক রং বদলায় না।",
+  "Any accent but Prism Relay also colours the logo and the icons, here, on the taskbar and in the tray.": "Prism Relay ছাড়া অন্য যেকোনো অ্যাকসেন্ট রং লোগো ও আইকনেও দেখা যায়: এখানে, টাস্কবারে এবং ট্রেতে।",
   "Materials & motion": "আবরণ ও অ্যানিমেশন",
   "Liquid glass": "লিকুইড গ্লাস",
   "Frosted, translucent sidebar & toolbars": "ঘষা কাচের মতো আধা স্বচ্ছ সাইডবার ও টুলবার",
