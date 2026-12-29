@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed } from '../src/shared/downloads';
+import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed, graph } from '../src/shared/downloads';
 
 describe('downloads in the popup', () => {
   it('pauses what runs or waits and continues what stopped', () => {
@@ -36,5 +36,18 @@ describe('downloads in the popup', () => {
     expect(['a.MKV', 'b.mp3', 'c.tar.gz', 'd.pdf', 'setup.exe', 'e.webp', 'none', 'v1.2'].map(fileKind)).toEqual([
       'video', 'audio', 'archive', 'document', 'program', 'image', 'other', 'other',
     ]);
+  });
+});
+
+describe('speed graphs', () => {
+  it('follow the values, highest at the top', () => {
+    const { line, area } = graph([0, 100, 50], 100, 30);
+    const ys = [...line.matchAll(/([\d.]+)(?=C|$)/g)].map((m) => Number(m[1]));
+    expect(ys[0]).toBe(29);
+    expect(ys[1]).toBeLessThan(ys[2]!);
+    expect(ys[2]).toBeLessThan(ys[0]!);
+    expect(area.startsWith(line)).toBe(true);
+    // Nothing moves: a flat line at the bottom, not a full one.
+    expect(graph([0, 0], 100, 30).line).toBe('M0.0 29.0C50.0 29.0 50.0 29.0 100.0 29.0');
   });
 });

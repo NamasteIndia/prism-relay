@@ -87,7 +87,7 @@ try {
   const badge = async () => (await worker()).evaluate(async () => ({ text: await chrome.action.getBadgeText({}), title: await chrome.action.getTitle({}) }));
   const progress = async () => {
     const b = await badge();
-    return /%|↓/.test(b.text) && b;
+    return /Downloading/.test(b.title) && /^\d+$|↓/.test(b.text) && b;
   };
   // Without developer mode the browser turns an unpacked extension off when it reloads. Set on the
   // extensions page: Windows discards a value written into the profile's preferences by anyone else.

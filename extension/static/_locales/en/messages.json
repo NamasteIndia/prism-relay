@@ -597,5 +597,29 @@
   },
   "credit": {
     "message": "Prism Relay is based on Prism by Jan Sechovec (@FortoGraphy)."
+  },
+  "relay": {
+    "message": "Relay"
+  },
+  "relayIp": {
+    "message": "Relay address"
+  },
+  "relayExitIp": {
+    "message": "Address sites see"
+  },
+  "relayKey": {
+    "message": "wrong key"
+  },
+  "relayError": {
+    "message": "not working"
+  },
+  "relayUnreachable": {
+    "message": "no answer"
+  },
+  "cloudflareFine": {
+    "message": "Cloudflare worldwide: no problems"
+  },
+  "cloudflareTrouble": {
+    "message": "Cloudflare reports problems"
   }
 }

@@ -23,15 +23,15 @@ export function setTabCount(tabId: number, count: number): void {
   action.setBadgeBackgroundColor({ tabId, color: text ? MEDIA : PROBLEM }).catch(() => {});
 }
 
-/** `42%`, or an arrow while no size is known. A running download never says 100%. */
+/** The percentage as a bare number, which the badge shows larger, or an arrow while no size is known. A running download never says 100. */
 export function activityText(a: ActivityReply): string {
-  return a.percent == null ? '↓' : `${Math.min(99, Math.floor(a.percent))}%`;
+  return a.percent == null ? '↓' : String(Math.min(99, Math.floor(a.percent)));
 }
 
 export function activityTitle(a: ActivityReply): string {
   const parts = [
     a.active === 1 ? t('badgeOneDownload') : t('badgeDownloads', String(a.active)),
-    a.percent == null ? '' : activityText(a),
+    a.percent == null ? '' : `${activityText(a)}%`,
     a.speed ? `${humanSize(a.speed)}/s` : '',
     a.etaSeconds ? shortTime(a.etaSeconds) : '',
   ];

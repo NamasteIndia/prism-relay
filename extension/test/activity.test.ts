@@ -41,8 +41,8 @@ describe('downloads on the toolbar icon', () => {
   afterEach(() => vi.useRealTimers());
 
   it('writes the progress and the details', () => {
-    expect(activityText(reply(1, 41.9))).toBe('41%');
-    expect(activityText(reply(1, 100))).toBe('99%');
+    expect(activityText(reply(1, 41.9))).toBe('41');
+    expect(activityText(reply(1, 100))).toBe('99');
     expect(activityText(reply(1))).toBe('↓');
     expect(activityTitle(reply(2, 41.9))).toBe('Prism Relay — Downloading 2 files · 41% · 2.0 MB/s · 3m 20s');
     expect(activityTitle(reply(1))).toContain('Downloading 1 file · 2.0 MB/s');
@@ -66,13 +66,13 @@ describe('downloads on the toolbar icon', () => {
 
     start(reply(1, 10));
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.global.text).toBe('10%');
+    expect(h.global.text).toBe('10');
     expect(h.tabs.get(1)).toBeNull();
     setTabCount(1, 1); // a video found meanwhile doesn't cover the progress
     expect(h.tabs.get(1)).toBeNull();
 
     await vi.advanceTimersByTimeAsync(2000);
-    expect(h.global.text).toBe('60%');
+    expect(h.global.text).toBe('60');
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.global).toEqual({ text: '', title: 'Prism Relay' });
     expect(h.tabs.get(1)).toBe('1');
@@ -95,7 +95,7 @@ describe('downloads on the toolbar icon', () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.global.text).toBe('');
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(h.global.text).toBe('30%');
+    expect(h.global.text).toBe('30');
     await vi.advanceTimersByTimeAsync(2000);
     await running;
     expect(h.request).toHaveBeenCalledTimes(5);
