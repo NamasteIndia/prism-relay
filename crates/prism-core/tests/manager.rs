@@ -1268,7 +1268,7 @@ async fn the_browser_hears_when_a_download_starts() {
     let ask = |wait: bool| serde_json::json!({"id": "1", "type": "activity", "wait": wait});
     let idle = core.handle(ask(false)).await;
     assert_eq!(idle["ok"], true, "{idle}");
-    assert_eq!(idle["active"], 0);
+    assert_eq!((&idle["active"], &idle["uploads"]), (&0.into(), &0.into()));
     assert!(idle["percent"].is_null() && idle["etaSeconds"].is_null());
     let waiting = tokio::spawn({
         let (core, ask) = (core.clone(), ask(true));

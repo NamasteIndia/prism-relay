@@ -60,7 +60,8 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   dark values twice, change both.
 - Toolbar icon (`extension/src/background/activity.ts`, `badge.ts`): the IPC message `activity` with
   `wait` is held by the app until a download starts (50 s at most; the host waits 60 s), then asked every
-  2 s. Its badge replaces the tabs' media counts while something downloads. While the app is closed it asks
+  2 s. It counts the running downloads (green) and the torrents uploading at that moment (red), in turns when
+  there are both; the percentage is in the tooltip. Its badge replaces the tabs' media counts while something downloads. While the app is closed it asks
   every 5 s; never let one failed answer end the loop. `extension/e2e/installed-app.mjs` checks icon and popup
   with the installed app in `fork-build.yml`.
 - Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
@@ -80,7 +81,7 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.
 - Capture off: the extension's switches save at once (`options.ts`), and the app answers `captureOff` to messages with
-  `source: "capture"` while `capture.enabled` is off. The badge shows the percentage without `%`.
+  `source: "capture"` while `capture.enabled` is off.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Memory and processor use: `scripts/measure-usage.ps1` measures the installed app on a Windows runner
   (workflow "Memory and processor use": a release, or a Fork build run's installer; the table is in

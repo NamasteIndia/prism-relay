@@ -18,7 +18,8 @@ and video downloads.
 - **Capture off means off.** A switch in the extension's settings now counts at once; before, it needed Save, and
   downloads went on being captured without it. The app also turns down captured downloads while "Take over
   downloads from the browser" is off, and the button on videos disappears with it.
-- **A plain number on the toolbar icon.** 45 instead of 45%, so it is easier to read.
+- **The toolbar icon counts.** It shows how many downloads are running in green, and how many torrents are
+  uploading in red; with both, they take turns. The percentage, speed and time left are in its tooltip.
 - **New motion.** Springs that settle like real ones, lists that slide when you change the view, a light on the
   cards that follows the pointer, and charts that grow in. Settings › Appearance › Motion turns
   it off.

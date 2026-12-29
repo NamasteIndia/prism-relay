@@ -428,6 +428,17 @@
       }
     }
   },
+  "badgeUploads": {
+    "message": "$value1$ 件のトレントをアップロード中",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeOneUpload": {
+    "message": "1 件のトレントをアップロード中"
+  },
   "badgeOneDownload": {
     "message": "1 件をダウンロード中"
   },

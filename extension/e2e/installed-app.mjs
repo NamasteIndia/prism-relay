@@ -87,7 +87,7 @@ try {
   const badge = async () => (await worker()).evaluate(async () => ({ text: await chrome.action.getBadgeText({}), title: await chrome.action.getTitle({}) }));
   const progress = async () => {
     const b = await badge();
-    return /Downloading/.test(b.title) && /^\d+$|↓/.test(b.text) && b;
+    return /Downloading/.test(b.title) && b.text === '1' && b;
   };
   // Without developer mode the browser turns an unpacked extension off when it reloads. Set on the
   // extensions page: Windows discards a value written into the profile's preferences by anyone else.
@@ -129,7 +129,7 @@ try {
   await settings.screenshot({ path: join(out, 'settings.png') });
   await settings.close();
   const first = await badge();
-  check('the percentage moves', await until('moves', 20_000, async () => (await badge()).text !== first.text && [first.text, (await badge()).text]));
+  check('its tooltip follows the download', await until('moves', 20_000, async () => (await badge()).title !== first.title && [first.title, (await badge()).title]));
 
   // 3. Paused: nothing downloads. Then a second one, with both running all along.
   cli('pause', '--all');

@@ -334,6 +334,9 @@ export interface ActivityRequest {
 
 export interface ActivityReply extends OkReply {
   active: number;
+  /** Torrents that upload right now, and how fast (since 1.4.0). */
+  uploads?: number;
+  uploadSpeed?: number;
   /** All running downloads together, as far as their sizes are known. */
   percent?: number | null;
   speed: number;

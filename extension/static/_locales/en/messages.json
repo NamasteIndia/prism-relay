@@ -428,6 +428,17 @@
       }
     }
   },
+  "badgeUploads": {
+    "message": "Uploading $value1$ torrents",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeOneUpload": {
+    "message": "Uploading 1 torrent"
+  },
   "badgeOneDownload": {
     "message": "Downloading 1 file"
   },
