@@ -554,7 +554,10 @@ async fn browser_messages_follow_protocol() {
         "filename": "off.zip", "method": "GET", "source": "capture",
     });
     let off = core.handle(msg.clone()).await;
-    assert_eq!((&off["ok"], &off["accepted"]), (&true.into(), &false.into()));
+    assert_eq!(
+        (&off["ok"], &off["accepted"]),
+        (&true.into(), &false.into())
+    );
     msg["source"] = "contextMenu".into();
     assert_eq!(core.handle(msg).await["accepted"], true);
 
