@@ -34,12 +34,14 @@ execFileSync(resolve(setup), ['/S']);
 const folder = join(process.env.LOCALAPPDATA, 'Prism');
 const host = join(folder, 'prism-native-host.exe');
 let app;
-const startApp = async () => {
-  app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env, stdio: 'ignore' });
-  if (await until('the app', 30_000, async () => existsSync(join(data, 'ipc.json')))) return;
+// The first start of a new program can take a while on a busy machine; one that hangs never ends.
+const startApp = async (dir = data) => {
+  app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env: { ...env, PRISM_DATA_DIR: dir }, stdio: 'ignore' });
+  const r = await until('the app', 120_000, async () => existsSync(join(dir, 'ipc.json')));
+  if (r) return r.took;
   // Why not: how it ended (3221225725 is a stack overflow), and what it wrote down.
-  console.log('exit code:', app.exitCode, 'files:', existsSync(data) && readdirSync(data));
-  const logs = join(data, 'logs');
+  console.log('exit code:', app.exitCode, 'files:', existsSync(dir) && readdirSync(dir));
+  const logs = join(dir, 'logs');
   for (const f of existsSync(logs) ? readdirSync(logs) : []) console.log(readFileSync(join(logs, f), 'utf8').slice(-6000));
   assert.fail('the app did not start');
 };
@@ -55,9 +57,15 @@ const cli = (...args) => execFileSync(host, args, { env, encoding: 'utf8' });
 const add = (name) => cli('add', `http://127.0.0.1:8099/${name}?size=400000000`, '--folder', join(data, 'files'));
 
 // The first start creates the database.
-await startApp();
+console.log('first start:', await startApp(), 'ms');
 await sleep(5000);
 await stopApp();
+const starts = [];
+for (let i = 0; i < 12; i++) {
+  starts.push(await startApp(join(tmp, `start-${i}`)));
+  await stopApp();
+}
+console.log('starts with an empty folder (ms):', starts.join(', '));
 const db = new DatabaseSync(join(data, 'prism.db'));
 db.prepare('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)').run(
   'settings',
