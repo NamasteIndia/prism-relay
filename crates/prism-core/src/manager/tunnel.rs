@@ -245,7 +245,8 @@ async fn run_engine(s: Start, tell: &mpsc::UnboundedSender<News>) -> Result<Stri
         own.push(name.to_string_lossy().into_owned());
     }
     if let Some(tools) = s.engine.parent() {
-        // Spelled as Windows reports it: without short names, in its own case.
+        // Windows reports a program's path as it was started, or without short names.
+        own.push(format!("{}/", tools.to_string_lossy().replace('\\', "/")));
         let tools = std::fs::canonicalize(tools)?;
         let tools = tools.to_string_lossy();
         let tools = tools.trim_start_matches(r"\\?\").replace('\\', "/");

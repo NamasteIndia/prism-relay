@@ -643,6 +643,8 @@ fn listen(out: impl AsyncRead + Unpin + Send + 'static, said: Said) {
 fn heard(line: &str, said: &Said) {
     // It names the sites that are visited: only for the detailed log.
     tracing::debug!("xray: {line}");
+    #[cfg(test)]
+    println!("xray: {line}");
     // "a > b > the reason"
     if let Some(why) = line.rsplit(" > ").next().filter(|l| !l.trim().is_empty()) {
         *said.lock() = why.trim().to_string();
@@ -909,10 +911,29 @@ mod tests {
             "enabled": true, "tunnel": true, "port": port, "direct": ["example.com"],
         }}))
         .unwrap();
-        let s = until(&core, 90, |s| {
+        let measured = |s: &V2rayStatus| {
             s.ping_ms.is_some() || matches!(s.state, V2rayState::NoAnswer | V2rayState::Error)
-        })
-        .await;
+        };
+        let mut s = until(&core, 90, measured).await;
+        let began = Instant::now();
+        while s.state == V2rayState::NoAnswer && began.elapsed() < Duration::from_secs(80) {
+            println!("{:?} after {:?}", s.error, began.elapsed());
+            s = core.v2ray_test().await;
+        }
+        if s.ping_ms.is_none() {
+            println!("{}", std::fs::read_to_string(&log).unwrap_or_default());
+            for args in [
+                &["interface", "ipv4", "show", "route"][..],
+                &["interface", "ipv4", "show", "config"],
+            ] {
+                let out = command(Path::new("netsh"))
+                    .args(args)
+                    .output()
+                    .await
+                    .unwrap();
+                println!("{}", String::from_utf8_lossy(&out.stdout));
+            }
+        }
         assert!(s.tunnel && s.ping_ms.is_some(), "{s:?}");
 
         // The adapter may need a moment.

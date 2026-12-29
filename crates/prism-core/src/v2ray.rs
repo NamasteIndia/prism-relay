@@ -104,6 +104,10 @@ const PRIVATE: &[&str] = &[
 /// carries no UDP but DNS.
 pub fn tunnel_config(server: &Server, port: u16, direct: &[String], own: &[String]) -> Value {
     let mut c = config(server, port);
+    if cfg!(test) {
+        // `real_tunnel` prints which way each connection took.
+        c["log"]["loglevel"] = json!("info");
+    }
     c["dns"] = json!({"servers": ["https://8.8.8.8/dns-query"], "queryStrategy": "UseIPv4"});
     c["inbounds"].as_array_mut().expect("a list").insert(
         0,
