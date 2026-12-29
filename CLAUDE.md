@@ -77,6 +77,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   through `push_speed_limit`, which takes the lowest of the user's limit and the automatic one.
 - `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
   never start a download by itself. Registered by both installers, not by the portable copy.
+- Relay regions (since 1.6.0): a Worker's region is fixed when it is deployed, so each is a copy of it
+  (`relay/wrangler.toml`, one environment per entry of `REGIONS` in `app/src/lib/relay.ts`). `proxy.relayRegions` holds their
+  addresses, `proxy.relayRegion` the one in use; always take the address from `Proxy::relay_address` /
+  `relayAddress`, never from `relayUrl`. `TcpTunnel::switch` moves running torrents over. What sites and
+  peers see is asked from checkip.amazonaws.com, through the Worker's fetch and its tunnel.
 - Relay status (`manager/relay.rs`, since 1.4.0): the Worker is asked with its key but no link, which every
   version of it answers; only while something asks (`relay_status`, or `relay` in the popup's `downloads`
   answer), at most every 10 s. Without an answer in time it is `busy`, not unreachable, while downloads or the torrent

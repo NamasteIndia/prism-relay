@@ -356,7 +356,7 @@ pub(super) fn proxy_url(s: &Settings) -> Option<String> {
 /// The Cloudflare Worker relay from Settings › Proxy, when it is on and has an address.
 pub(crate) fn relay_config(s: &Settings) -> Option<RelayConfig> {
     let p = &s.proxy;
-    let url = p.relay_url.trim();
+    let url = p.relay_address();
     (p.relay_enabled && !url.is_empty()).then(|| RelayConfig {
         url: url.to_string(),
         key: p.relay_key.trim().to_string(),
@@ -381,7 +381,7 @@ fn strict_refusal(item: &DownloadItem, s: &Settings) -> Option<&'static str> {
     if Url::parse(&item.url).is_ok_and(|u| sites.allows_direct(&u)) {
         return None;
     }
-    if p.relay_url.trim().is_empty() {
+    if p.relay_address().is_empty() {
         return Some("Strict relay mode is on, but no Worker address is set (Settings › Proxy).");
     }
     (item.kind != ItemKind::Http).then_some(
@@ -2480,6 +2480,25 @@ mod tests {
         );
         s.proxy.mode = ProxyMode::None;
         assert_eq!(proxy_config(&s), ProxyConfig::None);
+    }
+
+    /// Files and torrents go through the chosen region's Worker; without one, through the main one.
+    #[test]
+    fn relay_regions_choose_the_worker() {
+        let mut s = Settings::default();
+        s.apply_patch(&serde_json::json!({"proxy": {
+            "relayEnabled": true, "relayTorrents": true, "relayUrl": "https://dl.me.workers.dev/",
+            "relayRegions": [{"id": "singapore", "url": " https://dl-singapore.me.workers.dev/ "}],
+        }}))
+        .unwrap();
+        let used = |s: &Settings| (relay_config(s).unwrap().url, torrent_relay(s).unwrap().url);
+        let main = "https://dl.me.workers.dev/".to_string();
+        assert_eq!(used(&s), (main.clone(), main.clone()));
+        s.proxy.relay_region = "singapore".into();
+        let sg = "https://dl-singapore.me.workers.dev/".to_string();
+        assert_eq!(used(&s), (sg.clone(), sg));
+        s.proxy.relay_region = "tokyo".into();
+        assert_eq!(used(&s), (main.clone(), main));
     }
 
     /// The Cloudflare Worker relay reaches the engine only when it is on and has an address.

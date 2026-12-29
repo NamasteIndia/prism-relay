@@ -1423,5 +1423,14 @@
   "Create torrents": "Tạo các torrent",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Tạo tệp .torrent và liên kết magnet cho tệp của bạn. Trong thanh bên, ở mục Công cụ.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Người khác có thể tải từ bạn khi torrent đã hoàn tất. Việc chia sẻ tiếp tục sau khi khởi động lại, miễn là các tệp vẫn ở nguyên chỗ.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Torrent được chia sẻ cho đến khi bạn dừng trong thanh trạng thái hoặc trong Cài đặt › Torrent."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Torrent được chia sẻ cho đến khi bạn dừng trong thanh trạng thái hoặc trong Cài đặt › Torrent.",
+  "Address torrent peers see": "Địa chỉ mà peer torrent thấy",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker được đặt ở {region}, nhưng địa chỉ của nó được tính là {country}. Các trang kiểm tra quốc gia có thể thấy nơi đó.",
+  "Relay region": "Khu vực relay",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Nơi relay của bạn kết nối, cho tệp và torrent. Tự động là gần kết nối internet của bạn hoặc gần máy chủ VPN của bạn. Torrent đang chạy kết nối lại ngay; với tệp, áp dụng cho các lượt tải bắt đầu sau khi thay đổi.",
+  "not set up": "chưa thiết lập",
+  "Worker URL for {region}": "URL Worker cho {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Chưa được dùng: mỗi khu vực cần một bản sao Worker riêng của bạn, với cùng khóa.",
+  "Clear it to go back to automatic.": "Xóa để quay lại tự động.",
+  "How to set it up": "Cách thiết lập"
 }

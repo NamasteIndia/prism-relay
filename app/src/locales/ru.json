@@ -1495,5 +1495,14 @@
   "Create torrents": "Создание торрентов",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Создаёт файл .torrent и magnet-ссылку для ваших файлов. На боковой панели в разделе «Инструменты».",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Другие могут скачивать у вас, когда торрент загружен полностью. Раздача продолжается после перезапуска, пока файлы остаются на месте.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Раздаётся, пока вы не остановите это в строке состояния или в разделе «Настройки › Торренты»."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Раздаётся, пока вы не остановите это в строке состояния или в разделе «Настройки › Торренты».",
+  "Address torrent peers see": "Адрес, который видят торрент-пиры",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Для Worker задан регион {region}, но его адрес относится к стране: {country}. Сайты, проверяющие страну, могут видеть её.",
+  "Relay region": "Регион релея",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Откуда подключается ваш релей — для файлов и торрентов. «Автоматически» — рядом с вашим подключением к интернету или с сервером вашего VPN. Активные торренты переподключаются сразу; для файлов это действует на загрузки, начатые после изменения.",
+  "not set up": "не настроен",
+  "Worker URL for {region}": "URL Worker для региона {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Пока не используется: каждому региону нужна своя копия вашего Worker с тем же ключом.",
+  "Clear it to go back to automatic.": "Очистите поле, чтобы вернуться к автоматическому выбору.",
+  "How to set it up": "Как настроить"
 }

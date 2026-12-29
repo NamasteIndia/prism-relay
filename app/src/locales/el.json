@@ -1447,5 +1447,14 @@
   "Create torrents": "Δημιουργία των δικών σας torrent",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Δημιουργεί ένα αρχείο .torrent και έναν σύνδεσμο magnet για τα δικά σας αρχεία. Στην πλαϊνή γραμμή, στα Εργαλεία.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Άλλοι μπορούν να κατεβάζουν από εσάς μόλις ολοκληρωθεί ένα torrent. Συνεχίζεται μετά από επανεκκίνηση, όσο τα αρχεία μένουν στη θέση τους.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Μοιράζεται μέχρι να το σταματήσετε στη γραμμή κατάστασης ή στις Ρυθμίσεις › Torrent."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Μοιράζεται μέχρι να το σταματήσετε στη γραμμή κατάστασης ή στις Ρυθμίσεις › Torrent.",
+  "Address torrent peers see": "Διεύθυνση που βλέπουν οι ομότιμοι torrent",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Ο Worker έχει οριστεί σε {region}, αλλά η διεύθυνσή του καταχωρίζεται σε {country}. Οι ιστότοποι που ελέγχουν τη χώρα μπορεί να βλέπουν αυτήν.",
+  "Relay region": "Περιοχή του relay",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Από πού συνδέεται το relay σας, για αρχεία και torrent. Το «Αυτόματα» είναι κοντά στη σύνδεσή σας στο διαδίκτυο ή στον διακομιστή του VPN σας. Τα torrent που εκτελούνται επανασυνδέονται αμέσως· για τα αρχεία ισχύει στις λήψεις που ξεκινούν μετά την αλλαγή.",
+  "not set up": "δεν έχει ρυθμιστεί",
+  "Worker URL for {region}": "URL του Worker για {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Δεν χρησιμοποιείται ακόμη: κάθε περιοχή χρειάζεται δικό της αντίγραφο του Worker σας, με το ίδιο κλειδί.",
+  "Clear it to go back to automatic.": "Διαγράψτε το για επιστροφή στο αυτόματο.",
+  "How to set it up": "Πώς να το ρυθμίσετε"
 }

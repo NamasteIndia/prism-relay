@@ -1471,5 +1471,14 @@
   "Create torrents": "Créer des torrents",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Crée un fichier .torrent et un lien magnet pour vos propres fichiers. Dans la barre latérale, sous Outils.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "D’autres peuvent télécharger depuis chez vous dès qu’un torrent est terminé. Le partage reprend après un redémarrage, tant que les fichiers restent en place.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Il est partagé jusqu’à ce que vous l’arrêtiez dans la barre d’état ou dans Paramètres › Torrents."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Il est partagé jusqu’à ce que vous l’arrêtiez dans la barre d’état ou dans Paramètres › Torrents.",
+  "Address torrent peers see": "Adresse vue par les pairs torrent",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Le Worker est réglé sur {region}, mais son adresse est rattachée à {country}. Les sites qui vérifient le pays peuvent voir celui-ci.",
+  "Relay region": "Région du relais",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "D'où votre relais se connecte, pour les fichiers et les torrents. Automatique : près de votre connexion Internet, ou du serveur de votre VPN. Les torrents en cours se reconnectent aussitôt ; pour les fichiers, cela s'applique aux téléchargements lancés après le changement.",
+  "not set up": "non configurée",
+  "Worker URL for {region}": "URL du Worker pour {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Pas encore utilisée : chaque région a besoin de sa propre copie de votre Worker, avec la même clé.",
+  "Clear it to go back to automatic.": "Videz ce champ pour revenir au mode automatique.",
+  "How to set it up": "Comment la configurer"
 }

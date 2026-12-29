@@ -1471,5 +1471,14 @@
   "Create torrents": "Crea torrent propri",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Crea un file .torrent e un link magnet per i tuoi file. Nella barra laterale, in Strumenti.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Gli altri possono scaricare da te quando un torrent è completo. Continua dopo un riavvio, finché i file restano al loro posto.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Viene condiviso finché non lo fermi nella barra di stato o in Impostazioni › Torrent."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Viene condiviso finché non lo fermi nella barra di stato o in Impostazioni › Torrent.",
+  "Address torrent peers see": "Indirizzo visto dai peer torrent",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Il Worker è impostato su {region}, ma il suo indirizzo risulta in {country}. I siti che controllano il paese potrebbero vedere quello.",
+  "Relay region": "Regione del relay",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Da dove si connette il tuo relay, per file e torrent. Automatico è vicino alla tua connessione Internet o al server della tua VPN. I torrent in corso si riconnettono subito; per i file vale per i download avviati dopo la modifica.",
+  "not set up": "non configurata",
+  "Worker URL for {region}": "URL del Worker per {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Non ancora in uso: ogni regione richiede una propria copia del tuo Worker, con la stessa chiave.",
+  "Clear it to go back to automatic.": "Svuota il campo per tornare ad automatico.",
+  "How to set it up": "Come configurarla"
 }

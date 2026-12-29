@@ -1,7 +1,16 @@
-# Prism Relay 1.5.1 — One beam. Many rays. Any route.
+# Prism Relay 1.6.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.6.0
+
+- **Choose your relay's region.** Settings › Proxy › Relay region sends files and torrents through a copy of your
+  Cloudflare Worker in Singapore, Tokyo, Hong Kong, Seoul, Mumbai, Sydney, Frankfurt, London or the US. Each region needs its
+  own copy of the Worker, set up once with two commands (see the relay guide); after that you switch in one click, and
+  running torrents reconnect through the new region at once.
+- **See which country you appear in.** Settings › Proxy shows the address and country that websites see, and the ones torrent peers
+  see, and warns when they aren't the region's. It is a region, not a promised country, and not a VPN.
 
 ## What's new in 1.5.1
 

@@ -822,7 +822,11 @@ pub(crate) fn probe_info(
         relay_colo: ctx
             .relay
             .as_ref()
-            .and_then(|_| header_string(h, header::HeaderName::from_static("x-relay-colo")))
+            .and_then(|_| {
+                super::relay::placement_colo(h).or_else(|| {
+                    header_string(h, header::HeaderName::from_static("x-relay-colo"))
+                })
+            })
             .filter(|c| !c.is_empty() && c.len() <= 8),
     }
 }

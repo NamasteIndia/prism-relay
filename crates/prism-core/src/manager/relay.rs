@@ -29,6 +29,10 @@ const TIMEOUT: Duration = Duration::from_secs(8);
 const HEARD_LATELY: Duration = Duration::from_secs(10);
 const PINGS_KEPT: usize = 30;
 
+/// Answers with the caller's address and nothing else, from outside Cloudflare: what a site
+/// elsewhere sees.
+const CHECK_IP: &str = "https://checkip.amazonaws.com/";
+/// The same from Cloudflare's own page, when the Worker may not fetch the other one.
 const TRACE: &str = "https://www.cloudflare.com/cdn-cgi/trace";
 const CLOUDFLARE_STATUS: &str = "https://www.cloudflarestatus.com/api/v2/status.json";
 
@@ -64,6 +68,11 @@ pub struct RelayStatus {
     pub ip: Option<String>,
     /// The address the sites see when the Worker fetches a file.
     pub exit_ip: Option<String>,
+    /// The country of that address.
+    pub exit_country: Option<String>,
+    /// The same for torrent peers, while torrents go through the Worker.
+    pub peer_ip: Option<String>,
+    pub peer_country: Option<String>,
     /// The Cloudflare data centre that answers: its airport code, city and country.
     pub colo: Option<String>,
     pub city: Option<String>,
@@ -107,9 +116,10 @@ impl Core {
         };
         // Compared only, never shown: it holds the key.
         let settings = format!(
-            "{}\n{}\n{:?}\n{:?}",
+            "{}\n{}\n{}\n{:?}\n{:?}",
             cfg.url,
             cfg.key,
+            s.proxy.relay_torrents,
             jobs::proxy_config(&s),
             s.proxy.bypass
         );
@@ -220,14 +230,25 @@ impl Core {
                 None
             }
         };
-        let (exit, cloudflare) = tokio::join!(trace, cloudflare_status(&client));
+        let peers = async {
+            match jobs::torrent_relay(&s) {
+                Some(relay) if ok => peers_see(&relay).await,
+                _ => None,
+            }
+        };
+        let (exit, peer, cloudflare) = tokio::join!(trace, peers, cloudflare_status(&client));
         let mut w = self.0.relay.lock();
         if w.settings == settings {
             if let Some((ip, country)) = exit {
                 w.status.exit_ip = Some(ip);
+                w.status.exit_country = country.clone();
                 if w.status.country.is_none() {
                     w.status.country = country;
                 }
+            }
+            if let Some((ip, country)) = peer {
+                w.status.peer_ip = Some(ip);
+                w.status.peer_country = country;
             }
             w.status.cloudflare = cloudflare;
         }
@@ -341,8 +362,12 @@ fn verdict(status: u16, headers: &HeaderMap, body: &str) -> (RelayState, Option<
     }
 }
 
-/// `cf-ray: 8f2c1a-BOM` ends in the data centre's airport code.
+/// Where the Worker ran: its region's data centre if it has one, else the one that was reached
+/// (`cf-ray: 8f2c1a-BOM` ends in its airport code).
 fn colo_of(headers: &HeaderMap) -> Option<String> {
+    if let Some(colo) = prism_engine::placement_colo(headers) {
+        return Some(colo);
+    }
     let ray = headers.get("cf-ray")?.to_str().ok()?;
     let code = ray.rsplit_once('-')?.1.trim();
     (code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())).then(|| code.to_string())
@@ -357,9 +382,19 @@ fn local(ip: std::net::IpAddr) -> bool {
     }
 }
 
-/// The address (and country) sites see the Worker come from: Cloudflare's own page about the
-/// visitor, fetched through it.
+/// The address (and country) sites see the Worker come from: a page that shows it, fetched
+/// through it.
 async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String, Option<String>)> {
+    tracing::info!(
+        "connection: asking checkip.amazonaws.com through the relay which address sites see"
+    );
+    if let Ok(r) = ask(client, cfg, Some(CHECK_IP)).send().await
+        && r.status().is_success()
+        && let Ok(text) = r.text().await
+        && let Ok(ip) = text.trim().parse()
+    {
+        return Some(with_country(ip));
+    }
     tracing::info!(
         "connection: asking www.cloudflare.com through the relay which address sites see"
     );
@@ -368,6 +403,24 @@ async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String,
         return None;
     }
     trace_answer(&r.text().await.ok()?)
+}
+
+/// The address (and country) torrent peers see: the same question over the torrents' tunnel.
+async fn peers_see(relay: &RelayConfig) -> Option<(String, Option<String>)> {
+    tracing::info!(
+        "connection: asking checkip.amazonaws.com through the relay's tunnel which address peers see"
+    );
+    match prism_engine::tunnel_exit_ip(relay).await {
+        Ok(ip) => Some(with_country(ip)),
+        Err(e) => {
+            tracing::info!("connection: the relay's tunnel gave no address: {e}");
+            None
+        }
+    }
+}
+
+fn with_country(ip: std::net::IpAddr) -> (String, Option<String>) {
+    (ip.to_string(), crate::geo::country(ip))
 }
 
 fn trace_answer(text: &str) -> Option<(String, Option<String>)> {
@@ -488,6 +541,9 @@ mod tests {
         assert_eq!(at("8f2c1a0b9d3e4f5a"), None);
         assert_eq!(at("abc-<b>"), None);
         assert_eq!(place_of("XXX"), None);
+        // A Worker with a region runs elsewhere than where it was reached.
+        let placed = headers(&[("cf-ray", "8f2c1a0b9d3e4f5a-BOM"), ("cf-placement", "remote-SIN")]);
+        assert_eq!(colo_of(&placed).as_deref(), Some("SIN"));
     }
 
     #[test]

@@ -149,6 +149,8 @@ pub(crate) struct Inner {
     pub torrent: tokio::sync::OnceCell<prism_torrent::TorrentEngine>,
     /// How the session reaches peers, set when it starts: `relay`, `proxy` or `direct`.
     pub torrent_route: std::sync::OnceLock<&'static str>,
+    /// Carries the peers' connections when that is `relay`.
+    pub torrent_tunnel: Mutex<Option<prism_engine::TcpTunnel>>,
     /// The torrent session was shut down because torrents were turned off; it can't start again
     /// before the app restarts.
     pub torrent_stopped: std::sync::atomic::AtomicBool,
@@ -288,6 +290,7 @@ impl Core {
             video,
             torrent: tokio::sync::OnceCell::new(),
             torrent_route: Default::default(),
+            torrent_tunnel: Default::default(),
             torrent_stopped: Default::default(),
             queue_limiters: Mutex::new(HashMap::new()),
             admission: Mutex::new(()),
@@ -508,6 +511,22 @@ impl Core {
         self.0.video.set_options(jobs::video_options(&s));
         if let Some(t) = self.0.torrent.get() {
             t.set_extra_trackers(self.trackers_to_add(&s.connection));
+        }
+        self.switch_torrent_relay(&s);
+    }
+
+    /// Another relay region (or key) counts for running torrents at once: their connections
+    /// through the Worker before are closed and opened again through the new one.
+    fn switch_torrent_relay(&self, s: &Settings) {
+        let Some(relay) = jobs::torrent_relay(s) else {
+            return;
+        };
+        if let Some(tunnel) = &*self.0.torrent_tunnel.lock() {
+            match tunnel.switch(&relay) {
+                Ok(true) => tracing::info!("connection: torrents moved to another relay Worker"),
+                Ok(false) => {}
+                Err(e) => tracing::warn!("torrents stay on the relay before: {e}"),
+            }
         }
     }
 
@@ -1456,6 +1475,7 @@ impl Core {
         let default_dir = settings.downloads.default_dir.clone();
         let keep = self.torrents_to_keep();
         let route_taken = &self.0.torrent_route;
+        let tunnel_kept = &self.0.torrent_tunnel;
         let engine = self
             .0
             .torrent
@@ -1464,9 +1484,11 @@ impl Core {
                 // lives as long as the session (the app).
                 let tunnel = match jobs::torrent_relay(&settings) {
                     Some(relay) => match prism_engine::start_tcp_tunnel(&relay).await {
-                        Ok(addr) => {
+                        Ok(tunnel) => {
                             tracing::info!("torrents go through the Cloudflare Worker relay");
-                            Some(format!("socks5://{addr}"))
+                            let proxy = format!("socks5://{}", tunnel.addr());
+                            *tunnel_kept.lock() = Some(tunnel);
+                            Some(proxy)
                         }
                         Err(e) => {
                             tracing::warn!("torrent relay tunnel didn't start: {e}");
@@ -1503,6 +1525,8 @@ impl Core {
             })
             .await?;
         self.push_speed_limit();
+        // The region may have changed while the session started.
+        self.switch_torrent_relay(&self.settings());
         engine.set_extra_trackers(self.trackers_to_add(&self.settings().connection));
         Ok(engine)
     }

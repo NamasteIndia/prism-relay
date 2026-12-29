@@ -185,7 +185,7 @@ const settings: Settings = {
   appearance: { theme: (demoParam("theme") as "dark" | "light" | null) ?? "system", accent: "prism", density: demoParam("density") === "compact" ? "compact" : "comfortable", motion: "system", reduceTransparency: false, windowMaterial: false, visibleColumns: ["name", "size", "status", "progress", "speed", "eta", "added"], compactView: demoParam("compact") === "1", showCategories: true, fileIcons: demoParam("icons") === "classic" ? "classic" : "glass" },
   downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, slowForApps: false, slowApps: ["vlc.exe", "mpv.exe", "obs64.exe"], slowAppsLimit: MB, leaveRoom: false, leaveRoomPercent: 80, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, secondaryAction: { type: "later" } },
   connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0, torrentTrackers: [], torrentsEnabled: true, torrentSeedRatio: 0, torrentSeedMinutes: 0, trackerListsEnabled: false, trackerLists: ["https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"] },
-  proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: true, relayUrl: "https://relay.example.workers.dev/", relayKey: "demo", relayTorrents: false, relayExclude: ["vexfile.com"] },
+  proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: true, relayUrl: "https://relay.example.workers.dev/", relayKey: "demo", relayTorrents: false, relayExclude: ["vexfile.com"], relayRegions: [], relayRegion: "" },
   capture: { enabled: true, allTypes: false, magnetLinks: true, extensions: ["zip", "rar", "7z", "exe", "msi", "iso", "mp4", "mkv", "mp3", "pdf"], mimeTypes: ["application/octet-stream"], excludedSites: ["*.update.microsoft.com"], minSizeKb: 0, bypassKey: "alt", videoButton: true, videoMinDurationSecs: 0 },
   sounds: { enabled: true, onComplete: true, onFailed: true, onQueueDone: true, volume: 0.6, completeSound: "classic", customComplete: "", customFailed: "", customQueue: "" },
   clipboard: { monitor: true, ask: true },
@@ -1080,7 +1080,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   relay_status: (): RelayStatus => {
     demoPings.push(44 + Math.round(Math.random() * 18));
     if (demoPings.length > 30) demoPings.shift();
-    return { state: "ok", host: "relay.example.workers.dev", pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
+    return { state: "ok", host: "relay.example.workers.dev", pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", exitCountry: "DE", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
   },
   speeds: (): Speeds => {
     const up = sharing.reduce((n, x) => n + x.uploadSpeed * (0.7 + Math.random() * 0.6), 0);
