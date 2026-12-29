@@ -194,6 +194,23 @@ pub async fn relay_status(core: State<'_, Core>) -> CmdResult<prism_core::manage
     Ok(core.relay_status())
 }
 
+/// Settings › V2Ray: whether the engine runs, and what it measured.
+#[tauri::command]
+pub async fn v2ray_status(core: State<'_, Core>) -> CmdResult<prism_core::manager::V2rayStatus> {
+    Ok(core.v2ray_status())
+}
+
+/// Adds the servers whose links are in `text`.
+#[tauri::command]
+pub async fn v2ray_add(core: State<'_, Core>, text: String) -> CmdResult<usize> {
+    core.v2ray_add(&text).map_err(err)
+}
+
+#[tauri::command]
+pub async fn v2ray_test(core: State<'_, Core>) -> CmdResult<prism_core::manager::V2rayStatus> {
+    Ok(core.v2ray_test().await)
+}
+
 /// The last minute's total speeds, for the sidebar's graph.
 #[tauri::command]
 pub async fn speeds(core: State<'_, Core>) -> CmdResult<prism_core::manager::Speeds> {

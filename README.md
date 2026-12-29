@@ -39,6 +39,7 @@ Prism Relay is everything Prism is, plus:
 |---|---|
 | ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow ([relay guide](relay/README.md)). |
 | 🧲 **Torrents through the relay (experimental)** | Peer connections and HTTP trackers can go through the same Worker. **For testing only: unstable, and likely against Cloudflare's terms** ([read this first](#disclaimer)). |
+| 🔀 **V2Ray built in** | Paste a `vless://`, `vmess://` or `trojan://` link in Settings › V2Ray and send files, torrents, the browser or the whole computer through that server, without another app. Cloudflare's terms don't allow such a server on a Worker ([read this](#disclaimer)). |
 | 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
 | 🔄 **Updates from this edition** | The app updates itself from this repository's signed releases. |
@@ -221,6 +222,8 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   [acceptable use policy](https://www.cloudflare.com/service-specific-terms-application-services/),
   and Cloudflare may suspend or close the account that runs the Worker. It is off unless you turn
   it on in both Prism Relay and the Worker. Don't rely on it, and don't use it on an account you need.
+- **A V2Ray server on a Cloudflare Worker** is against Cloudflare's terms, which don't allow VPN or proxy
+  services on Workers. Cloudflare may suspend or close that account. A server you rent elsewhere follows its host's terms.
 - **The download relay** runs in your own Cloudflare account, under Cloudflare's terms and your
   plan's limits. Heavy use may be throttled or stopped. Whether a site allows downloads through a
   relay is up to that site.

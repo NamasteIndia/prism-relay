@@ -112,7 +112,9 @@ impl Core {
     /// The relay as last seen. Starts another look when that is a while ago.
     pub fn relay_status(&self) -> RelayStatus {
         let s = self.settings();
-        let Some(cfg) = jobs::relay_config(&s) else {
+        // V2Ray may have taken over all that went through it.
+        let used = jobs::file_relay(&s).or_else(|| jobs::torrent_relay(&s));
+        let Some(cfg) = used else {
             *self.0.relay.lock() = Watch::default();
             return RelayStatus::default();
         };
@@ -122,7 +124,7 @@ impl Core {
             cfg.url,
             cfg.key,
             s.proxy.relay_torrents,
-            jobs::proxy_config(&s),
+            jobs::own_proxy(&s),
             s.proxy.bypass
         );
         let mut w = self.0.relay.lock();
@@ -281,7 +283,7 @@ fn failed(state: RelayState, error: String) -> Look {
     }
 }
 
-/// A client that goes the way downloads go: through the same proxy, if there is one.
+/// A client that goes the way relayed downloads go: through the same proxy, if there is one.
 fn client_for(cfg: &RelayConfig, s: &Settings) -> Result<reqwest::Client, String> {
     let url = Url::parse(cfg.url.trim()).map_err(|_| "not a web address".to_string())?;
     let b = reqwest::Client::builder()
@@ -289,10 +291,14 @@ fn client_for(cfg: &RelayConfig, s: &Settings) -> Result<reqwest::Client, String
         .pool_idle_timeout(KEPT_OPEN + FRESH)
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(format!("Prism/{}", crate::APP_VERSION));
-    let b = match jobs::proxy_for(s, &url) {
+    let own = Settings {
+        v2ray: Default::default(),
+        ..s.clone()
+    };
+    let b = match jobs::proxy_for(&own, &url) {
         ProxyConfig::None => b.no_proxy(),
         ProxyConfig::System => b,
-        _ => match jobs::proxy_url(s).and_then(|p| reqwest::Proxy::all(p).ok()) {
+        p => match jobs::url_of(p).and_then(|p| reqwest::Proxy::all(p).ok()) {
             Some(p) => b.proxy(p),
             None => return Err("the proxy's address can't be used".into()),
         },
@@ -424,7 +430,7 @@ async fn peers_see(relay: &RelayConfig) -> Option<(String, Option<String>)> {
 }
 
 /// `{"ip": "…", "country": "JP", …}`
-fn ipinfo_answer(text: &str) -> Option<(String, Option<String>)> {
+pub(super) fn ipinfo_answer(text: &str) -> Option<(String, Option<String>)> {
     let v: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
     let ip: std::net::IpAddr = v["ip"].as_str()?.parse().ok()?;
     let country = v["country"]

@@ -17,7 +17,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// A command preconfigured for a background tool: no console window, UTF-8
 /// Python I/O, null stdin, piped stdout/stderr, killed when dropped.
-pub(crate) fn command(program: &Path) -> Command {
+pub fn command(program: &Path) -> Command {
     let mut cmd = Command::new(program);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -38,7 +38,7 @@ pub(crate) fn command(program: &Path) -> Command {
 }
 
 /// A spawned child plus whatever is needed to kill its whole process tree.
-pub(crate) struct Spawned {
+pub struct Spawned {
     pub child: Child,
     #[cfg(windows)]
     job: Option<job::Job>,
