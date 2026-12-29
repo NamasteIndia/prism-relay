@@ -3,7 +3,7 @@
 //   node extension/e2e/installed-app.mjs <Prism-Relay_*_x64-setup.exe> <dir for screenshots> [extension folder]
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -36,7 +36,12 @@ const host = join(folder, 'prism-native-host.exe');
 let app;
 const startApp = async () => {
   app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env, stdio: 'ignore' });
-  assert.ok(await until('the app', 30_000, async () => existsSync(join(data, 'ipc.json'))), 'the app did not start');
+  if (await until('the app', 30_000, async () => existsSync(join(data, 'ipc.json')))) return;
+  // Why not: how it ended (3221225725 is a stack overflow), and what it wrote down.
+  console.log('exit code:', app.exitCode, 'files:', existsSync(data) && readdirSync(data));
+  const logs = join(data, 'logs');
+  for (const f of existsSync(logs) ? readdirSync(logs) : []) console.log(readFileSync(join(logs, f), 'utf8').slice(-6000));
+  assert.fail('the app did not start');
 };
 const stopApp = async () => {
   try {
