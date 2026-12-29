@@ -8,9 +8,6 @@
   "extensionOptions": {
     "message": "Prism Relay — Extension options"
   },
-  "downloadManager": {
-    "message": "Download manager"
-  },
   "connected": {
     "message": "Connected"
   },
@@ -60,9 +57,6 @@
   },
   "allOpenInPrism": {
     "message": "All downloads open in Prism Relay"
-  },
-  "pauseCapture": {
-    "message": "Pause capture"
   },
   "mediaOnPage": {
     "message": "Media on this page"
@@ -390,9 +384,6 @@
   "downloads": {
     "message": "Downloads"
   },
-  "noDownloads": {
-    "message": "No downloads yet"
-  },
   "pasteLink": {
     "message": "Paste a link to download"
   },
@@ -439,5 +430,172 @@
   },
   "badgeOneDownload": {
     "message": "Downloading 1 file"
+  },
+  "capture": {
+    "message": "Capture"
+  },
+  "upload": {
+    "message": "Upload"
+  },
+  "activity": {
+    "message": "Running"
+  },
+  "resources": {
+    "message": "On page"
+  },
+  "media": {
+    "message": "Media"
+  },
+  "all": {
+    "message": "All"
+  },
+  "images": {
+    "message": "Images"
+  },
+  "image": {
+    "message": "Image"
+  },
+  "noImages": {
+    "message": "No pictures on this page"
+  },
+  "tabActive": {
+    "message": "Active"
+  },
+  "noActive": {
+    "message": "Nothing is downloading"
+  },
+  "noFailed": {
+    "message": "No failed downloads"
+  },
+  "noCompleted": {
+    "message": "No finished downloads"
+  },
+  "statusDownloading": {
+    "message": "Downloading"
+  },
+  "openFolder": {
+    "message": "Show in folder"
+  },
+  "removeFromList": {
+    "message": "Remove from the list (the file stays)"
+  },
+  "removeSure": {
+    "message": "Remove?"
+  },
+  "sniffer": {
+    "message": "Sniffer"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "settingsTitle": {
+    "message": "Prism Relay extension settings"
+  },
+  "settingsSubtitle": {
+    "message": "The bridge between this browser and Prism Relay"
+  },
+  "website": {
+    "message": "Website"
+  },
+  "sourceCode": {
+    "message": "Source code"
+  },
+  "tabGeneral": {
+    "message": "General"
+  },
+  "tabAppearance": {
+    "message": "Appearance"
+  },
+  "tabIntegration": {
+    "message": "Integration"
+  },
+  "tabHelp": {
+    "message": "Help"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "themeHint": {
+    "message": "For the popup and this page. Applied right away."
+  },
+  "themeSystem": {
+    "message": "Like the system"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "videoButton": {
+    "message": "Button on videos"
+  },
+  "thisComputer": {
+    "message": "This computer"
+  },
+  "thisComputerHint": {
+    "message": "Downloads and the media found on pages go to the Prism Relay app here."
+  },
+  "connectionTitle": {
+    "message": "Connection"
+  },
+  "connectionReady": {
+    "message": "Everything works"
+  },
+  "versions": {
+    "message": "App $value1$ · extension $value2$",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      },
+      "value2": {
+        "content": "$2"
+      }
+    }
+  },
+  "versionsDiffer": {
+    "message": "The app and the extension are different versions. Click ↻ on Prism Relay in the browser’s extensions page."
+  },
+  "checkAgain": {
+    "message": "Check again"
+  },
+  "repairInApp": {
+    "message": "Repair in Prism Relay"
+  },
+  "settingsSource": {
+    "message": "Capture settings"
+  },
+  "helpCaptureTitle": {
+    "message": "Send a download to Prism Relay"
+  },
+  "helpCapture": {
+    "message": "Click it as usual: with capture on, matching files open in Prism Relay. For anything else, right-click a link, picture, video or magnet link and choose “Download with Prism Relay”."
+  },
+  "helpKeepTitle": {
+    "message": "Keep a download in the browser"
+  },
+  "helpKeep": {
+    "message": "Hold the bypass key (General) while you click, switch Capture off in the popup, or add the site under “Never capture on these sites”."
+  },
+  "helpMediaTitle": {
+    "message": "Find a video, a song or a picture"
+  },
+  "helpMedia": {
+    "message": "Start playing it, then open the popup’s Sniffer. Streams protected against copying can’t be downloaded."
+  },
+  "helpUpdateTitle": {
+    "message": "After Prism Relay updates"
+  },
+  "helpUpdate": {
+    "message": "In Chrome, Edge and other Chromium browsers, open the extensions page and click ↻ on Prism Relay once to load the new version."
+  },
+  "helpReport": {
+    "message": "Report a problem"
+  },
+  "helpGuide": {
+    "message": "Guide"
+  },
+  "credit": {
+    "message": "Prism Relay is based on Prism by Jan Sechovec (@FortoGraphy)."
   }
 }

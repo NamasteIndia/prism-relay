@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { downloadAction, sameRows, shortTime } from '../src/shared/downloads';
+import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed } from '../src/shared/downloads';
 
 describe('downloads in the popup', () => {
   it('pauses what runs or waits and continues what stopped', () => {
@@ -17,5 +17,24 @@ describe('downloads in the popup', () => {
     expect(sameRows([a], [{ ...a, downloaded: 2 }])).toBe(true);
     expect(sameRows([a], [{ ...a, status: 'paused' }])).toBe(false);
     expect(sameRows([a], [])).toBe(false);
+  });
+
+  it('keeps a tab to its own downloads when the app is an older one', () => {
+    const d = (downloadId: string, status: string) => ({ downloadId, status, name: 'a', downloaded: 0 });
+    const old = { ok: true as const, active: 1, total: 3, downloads: [d('1', 'paused'), d('2', 'failed'), d('3', 'completed')] };
+    expect(forTab(old, 'active').downloads.map((x) => x.downloadId)).toEqual(['1']);
+    expect(forTab(old, 'failed').downloads.map((x) => x.downloadId)).toEqual(['2']);
+    const now = { ...old, counts: { active: 1, failed: 1, completed: 1 } };
+    expect(forTab(now, 'failed')).toBe(now);
+  });
+
+  it('splits a speed for the tiles', () => {
+    expect([undefined, 0, 900, 11.7 * 2 ** 20].map(splitSpeed)).toEqual([['0', 'B/s'], ['0', 'B/s'], ['900', 'B/s'], ['11.7', 'MB/s']]);
+  });
+
+  it('knows a file by its extension', () => {
+    expect(['a.MKV', 'b.mp3', 'c.tar.gz', 'd.pdf', 'setup.exe', 'e.webp', 'none', 'v1.2'].map(fileKind)).toEqual([
+      'video', 'audio', 'archive', 'document', 'program', 'image', 'other', 'other',
+    ]);
   });
 });

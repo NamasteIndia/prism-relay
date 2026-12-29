@@ -215,13 +215,16 @@ Popup open / *Retry*: `{ "id": "…", "type": "status", "noLaunch": true }` →
 
 ### `downloads`, `control`
 The popup's list, asked for once a second while the popup is open:
-`{ "id": "…", "type": "downloads", "noLaunch": true }` →
-`{ "ok": true, "active": 1, "total": 12, "downloads": [{ "downloadId": "…", "name": "a.zip",
+`{ "id": "…", "type": "downloads", "tab": "active|failed|completed", "noLaunch": true }` →
+`{ "ok": true, "active": 1, "total": 12, "counts": { "active": 3, "failed": 1, "completed": 8 },
+"downloadSpeed": 789, "uploadSpeed": 0, "downloads": [{ "downloadId": "…", "name": "a.zip",
 "status": "downloading", "percent": 41.5, "downloaded": 123, "size": 456, "speed": 789, "etaSeconds": 12 }] }`.
-At most six: running, waiting, stopped, then finished ones; no addresses or folders.
+At most 50: running, waiting, stopped, then finished ones; no addresses or folders. Without `tab` (extensions
+up to 1.3.22) the first six of all; apps up to 1.3.22 ignore `tab` and leave out `counts` and the speeds.
 
-Its buttons: `{ "id": "…", "type": "control", "action": "pause|resume", "downloadId": "…" }` →
-`{ "ok": true }`, or `not_found`. Apps before 1.3.19 answer both with `bad_request`; the popup then
+Its buttons: `{ "id": "…", "type": "control", "action": "pause|resume|reveal|remove", "downloadId": "…" }` →
+`{ "ok": true }`, or `not_found`. `reveal` shows the file in its folder and `remove` takes the download off the
+list, leaving the file (both since 1.3.23). Apps before 1.3.19 answer both with `bad_request`; the popup then
 leaves the list out. A link pasted into the popup is an ordinary `download` with source `popup`.
 
 ### `activity`
@@ -266,7 +269,7 @@ extension and checks: stable ID; `hello` over the native port; .zip click → `d
 with url/referrer/pageUrl/cookies/size/mime and the browser download cancelled+erased (prints
 click → app latency); Alt+click bypass; video button → sniffed stream `video`; video button on a
 video site → `probeVideo` formats → `video` with `formatId`; links/images/selection `batch`;
-popup connected state, media list and "All videos"; app down → fail-open + `!` badge + popup fix hint.
+popup connected state, Sniffer list and "All videos"; app down → fail-open + `!` badge + popup fix hint.
 
 Env: `PRISM_E2E_HEADED=1`, `PRISM_HOST_EXE=…`, `PRISM_E2E_CHROME_PATH=…` (use a specific
 Chromium / Chrome-for-Testing binary; branded Chrome/Edge cannot side-load extensions any more),

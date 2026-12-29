@@ -204,6 +204,8 @@ pub enum CoreEvent {
     AutoLimit(Option<crate::autolimit::AutoLimit>),
     /// Ask the shell to bring the main window forward (second instance, tray, ...).
     ShowMain,
+    /// Show a download's file in its folder (asked for in the browser extension's popup).
+    RevealItem(String),
     /// The app should exit (post action "exit").
     ExitRequested,
 }

@@ -1212,6 +1212,34 @@ async fn the_popup_lists_and_controls_downloads() {
     assert!(!list.to_string().contains("http"), "no addresses: {list}");
     assert_eq!(core.handle(ask("pause", "nope")).await["ok"], false);
     assert_eq!(core.handle(ask("erase", &ids[1])).await["ok"], false);
+
+    // One tab of the popup, with the counts of all.
+    let tab = |name: &str| serde_json::json!({"id": "3", "type": "downloads", "tab": name});
+    let done = core.handle(tab("completed")).await;
+    assert_eq!(
+        done["counts"],
+        serde_json::json!({"active": 1, "failed": 0, "completed": 1})
+    );
+    assert_eq!(done["downloads"].as_array().unwrap().len(), 1, "{done}");
+    assert_eq!(done["downloads"][0]["downloadId"], ids[0].as_str());
+    assert_eq!(done["downloadSpeed"], 0);
+    assert_eq!(done["uploadSpeed"], 0);
+
+    // Its folder button is the shell's to answer; removing leaves the file.
+    let path = core.item(&ids[0]).unwrap().path();
+    assert_eq!(core.handle(ask("reveal", &ids[0])).await["ok"], true);
+    let shown = wait_event(&mut rx, 5, |ev| match ev {
+        CoreEvent::RevealItem(id) => Some(id.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(shown, ids[0]);
+    assert_eq!(core.handle(ask("remove", &ids[0])).await["ok"], true);
+    assert!(path.exists(), "the file stays");
+    assert_eq!(
+        core.handle(tab("completed")).await["counts"]["completed"],
+        0
+    );
     core.shutdown().await;
 }
 

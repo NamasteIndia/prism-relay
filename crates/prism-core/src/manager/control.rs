@@ -7,6 +7,7 @@
 //! list (into the Trash when it's on) and leaves their files where they are.
 
 use super::capture::{is_torrent_link, is_video_page, name_from_url, torrent_file_link};
+use super::jobs::torrent_hash;
 use super::{Core, NewItem, StartMode, VideoDecision};
 use crate::events::CoreEvent;
 use crate::model::{DownloadItem, Status};
@@ -20,8 +21,9 @@ const LIST_MAX: usize = 500;
 /// The most links one `add` takes.
 const ADD_MAX: usize = 200;
 
-/// The downloads the extension's popup lists.
-const POPUP_MAX: usize = 6;
+/// The downloads the extension's popup lists: in one of its tabs, and in extensions up to 1.3.22.
+const POPUP_MAX: usize = 50;
+const OLD_POPUP_MAX: usize = 6;
 
 /// How long the toolbar icon's question waits for a download to start (the host waits 60 s).
 const ACTIVITY_WAIT: Duration = Duration::from_secs(50);
@@ -432,26 +434,45 @@ impl Core {
     }
 
     /// The extension's popup: what runs, waits or stopped, then what finished last. Only what the
-    /// popup shows, so no addresses or folders.
-    pub(crate) fn popup_downloads(&self) -> Value {
+    /// popup shows, so no addresses or folders. `tab` keeps one of its tabs: `failed`, `completed`,
+    /// or `active` for the rest.
+    pub(crate) fn popup_downloads(&self, tab: Option<&str>) -> Value {
         let mut items: Vec<DownloadItem> = {
             let st = self.0.state.lock();
             st.items.values().filter(|i| !i.trashed).cloned().collect()
         };
+        let tab_of = |s: Status| match s {
+            Status::Failed => "failed",
+            Status::Completed => "completed",
+            _ => "active",
+        };
+        let count = |tab: &str| items.iter().filter(|i| tab_of(i.status) == tab).count();
+        let counts = json!({
+            "active": count("active"), "failed": count("failed"), "completed": count("completed"),
+        });
+        let total = items.len();
+        let running: Vec<&DownloadItem> = items.iter().filter(|i| i.status.is_active()).collect();
+        let active = running.len();
+        let speed: u64 = running
+            .iter()
+            .filter_map(|i| self.summary(i)["speed"].as_u64())
+            .sum();
+        let upload = self.upload_speed(&running);
+
         let rank = |s: Status| match s {
             s if s.is_active() => 0,
             Status::Queued => 1,
             Status::Paused | Status::Failed | Status::Idle => 2,
             _ => 3,
         };
+        items.retain(|i| tab.is_none_or(|t| tab_of(i.status) == t));
         items.sort_by_key(|i| {
             let at = i.finished_at.unwrap_or(0).max(i.added_at);
             (rank(i.status), std::cmp::Reverse(at))
         });
-        let active = items.iter().filter(|i| i.status.is_active()).count();
         let list: Vec<Value> = items
             .iter()
-            .take(POPUP_MAX)
+            .take(tab.map_or(OLD_POPUP_MAX, |_| POPUP_MAX))
             .map(|i| {
                 let s = self.summary(i);
                 json!({
@@ -466,7 +487,28 @@ impl Core {
                 })
             })
             .collect();
-        json!({"ok": true, "active": active, "total": items.len(), "downloads": list})
+        json!({
+            "ok": true, "active": active, "total": total, "counts": counts,
+            "downloadSpeed": speed, "uploadSpeed": upload, "downloads": list,
+        })
+    }
+
+    /// What `running` torrents and the shared ones upload, in bytes per second.
+    fn upload_speed(&self, running: &[&DownloadItem]) -> u64 {
+        let Some(engine) = self.0.torrent.get() else {
+            return 0;
+        };
+        let mut speeds: std::collections::HashMap<String, u64> = self
+            .shared_torrents()
+            .into_iter()
+            .map(|t| (t.info_hash, t.upload_speed))
+            .collect();
+        for hash in running.iter().filter_map(|i| torrent_hash(i)) {
+            if let Some(p) = engine.progress(&hash) {
+                speeds.insert(hash, p.upload_speed);
+            }
+        }
+        speeds.values().sum()
     }
 
     /// What downloads now, for the extension's toolbar icon. With `wait`, the answer comes once

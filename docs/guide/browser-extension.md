@@ -8,9 +8,10 @@ The extension is what makes Prism Relay feel like magic in the browser:
 * a **Download video** button appears over video players — choose **MP4 + quality** or
   **MP3**,
 * right-click menu: *Download with Prism Relay*, *Download all links / images / videos*,
-* the toolbar popup shows your downloads with **pause** and **resume**, and downloads a link you paste,
+* the toolbar popup shows your downloads as **Active**, **Failed** and **Finished**, with buttons to show one in its
+  folder, pause it or take it off the list; **+** downloads a link you paste,
 * the toolbar icon shows the **progress** of what downloads now; point at it for speed and time left,
-* the popup also lists every video and audio stream found on the page, one row per stream
+* its **Sniffer** lists the page's pictures and every video and audio stream found on it, one row per stream
   with its qualities to pick from; it follows the page as you move around a site, and **Clear**
   empties it.
 

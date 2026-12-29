@@ -12,14 +12,23 @@
       <header class="hero">
         <span id="mark"></span>
         <div>
-          <h1 data-i18n="browserIntegration">Prism Relay browser integration</h1>
-          <p class="muted" id="source-line" data-i18n="settingsFollowApp">Settings follow the Prism Relay app.</p>
+          <h1 data-i18n="settingsTitle">Prism Relay extension settings</h1>
+          <p class="muted" data-i18n="settingsSubtitle">The bridge between this browser and Prism Relay</p>
         </div>
         <span class="spacer"></span>
-        <button class="btn" id="sync" type="button" data-i18n="syncFromPrism">Sync from Prism Relay</button>
+        <a class="btn ghost icon" id="website" href="https://namasteindia.github.io/prism-relay/" target="_blank" rel="noreferrer"></a>
+        <a class="btn ghost icon" id="source" href="https://github.com/NamasteIndia/prism-relay" target="_blank" rel="noreferrer"></a>
       </header>
 
+      <div class="seg" id="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-general" aria-controls="panel-general" data-i18n="tabGeneral">General</button>
+        <button type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" data-i18n="tabAppearance">Appearance</button>
+        <button type="button" role="tab" id="tab-integration" aria-controls="panel-integration" data-i18n="tabIntegration">Integration</button>
+        <button type="button" role="tab" id="tab-help" aria-controls="panel-help" data-i18n="tabHelp">Help</button>
+      </div>
+
       <form id="form" class="glass card" autocomplete="off">
+        <div role="tabpanel" id="panel-general" aria-labelledby="tab-general">
         <section class="field toggle">
           <div><label for="captureEnabled" data-i18n="captureDownloads">Capture downloads</label><p class="muted small" data-i18n="captureHint">Hand matching browser downloads to Prism Relay.</p></div>
           <label class="switch"><input type="checkbox" id="captureEnabled" /><span></span></label>
@@ -31,14 +40,6 @@
         <section class="field toggle">
           <div><label for="captureMagnets" data-i18n="captureMagnets">Magnet links</label><p class="muted small" data-i18n="captureMagnetsHint">Clicking one opens it in Prism Relay instead of in another torrent app.</p></div>
           <label class="switch"><input type="checkbox" id="captureMagnets" /><span></span></label>
-        </section>
-        <section class="field toggle">
-          <div><label for="showVideoButton" data-i18n="showVideoButton">Show “Download” button on videos</label><p class="muted small" data-i18n="showVideoButtonHint">A floating button appears when you hover a video.</p></div>
-          <label class="switch"><input type="checkbox" id="showVideoButton" /><span></span></label>
-        </section>
-        <section class="field toggle">
-          <div><label for="compactVideoButton" data-i18n="smallButton">Small button</label><p class="muted small" data-i18n="smallButtonHint">Just a round Prism Relay icon, to cover less of the video.</p></div>
-          <label class="switch"><input type="checkbox" id="compactVideoButton" /><span></span></label>
         </section>
         <section class="field">
           <label for="bypassKey" data-i18n="bypassKey">Bypass key</label>
@@ -76,6 +77,26 @@
           <p class="muted small" data-i18n="videoSitesHint">On these sites the video button asks the app for available formats.</p>
           <textarea id="videoSites" rows="3" spellcheck="false"></textarea>
         </section>
+        </div>
+        <div role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance" hidden>
+        <section class="field">
+          <label id="theme-label" data-i18n="theme">Theme</label>
+          <p class="muted small" data-i18n="themeHint">For the popup and this page. Applied right away.</p>
+          <div class="seg" id="theme" role="group" aria-labelledby="theme-label">
+            <button type="button" data-theme-choice="system" data-i18n="themeSystem">Like the system</button>
+            <button type="button" data-theme-choice="light" data-i18n="themeLight">Light</button>
+            <button type="button" data-theme-choice="dark" data-i18n="themeDark">Dark</button>
+          </div>
+        </section>
+        <section class="field toggle">
+          <div><label for="showVideoButton" data-i18n="showVideoButton">Show “Download” button on videos</label><p class="muted small" data-i18n="showVideoButtonHint">A floating button appears when you hover a video.</p></div>
+          <label class="switch"><input type="checkbox" id="showVideoButton" /><span></span></label>
+        </section>
+        <section class="field toggle">
+          <div><label for="compactVideoButton" data-i18n="smallButton">Small button</label><p class="muted small" data-i18n="smallButtonHint">Just a round Prism Relay icon, to cover less of the video.</p></div>
+          <label class="switch"><input type="checkbox" id="compactVideoButton" /><span></span></label>
+        </section>
+        </div>
         <footer class="actions">
           <span id="status" class="muted small" role="status"></span>
           <span class="spacer"></span>
@@ -83,6 +104,61 @@
           <button class="btn primary" type="submit" data-i18n="save">Save</button>
         </footer>
       </form>
+
+      <div class="glass card" role="tabpanel" id="panel-integration" aria-labelledby="tab-integration" hidden>
+        <section class="field">
+          <h2 data-i18n="thisComputer">This computer</h2>
+          <p class="muted small" data-i18n="thisComputerHint">Downloads and the media found on pages go to the Prism Relay app here.</p>
+          <div class="backend">
+            <span id="computer"></span>
+            <div><b>Prism Relay</b><p class="muted small" id="versions"></p></div>
+            <span id="badge"></span>
+          </div>
+        </section>
+        <section class="field">
+          <h2 data-i18n="connectionTitle">Connection</h2>
+          <div class="backend" id="connection"><span id="connection-icon"></span><div><b id="connection-title"></b><p class="muted small" id="connection-hint"></p></div></div>
+          <div class="buttons">
+            <button class="btn" type="button" id="check" data-i18n="checkAgain">Check again</button>
+            <button class="btn" type="button" id="open-app" data-i18n="openPrism">Open Prism Relay</button>
+            <button class="btn" type="button" id="repair" data-i18n="repairInApp">Repair in Prism Relay</button>
+          </div>
+        </section>
+        <section class="field">
+          <h2 data-i18n="settingsSource">Capture settings</h2>
+          <p class="muted small" id="source-line" data-i18n="settingsFollowApp">Settings follow the Prism Relay app.</p>
+          <div class="buttons">
+            <button class="btn" id="sync" type="button" data-i18n="syncFromPrism">Sync from Prism Relay</button>
+            <span id="sync-status" class="muted small" role="status"></span>
+          </div>
+        </section>
+      </div>
+
+      <div class="glass card" role="tabpanel" id="panel-help" aria-labelledby="tab-help" hidden>
+        <section class="field">
+          <h2 data-i18n="helpCaptureTitle"></h2>
+          <p class="muted" data-i18n="helpCapture"></p>
+        </section>
+        <section class="field">
+          <h2 data-i18n="helpKeepTitle"></h2>
+          <p class="muted" data-i18n="helpKeep"></p>
+        </section>
+        <section class="field">
+          <h2 data-i18n="helpMediaTitle"></h2>
+          <p class="muted" data-i18n="helpMedia"></p>
+        </section>
+        <section class="field">
+          <h2 data-i18n="helpUpdateTitle"></h2>
+          <p class="muted" data-i18n="helpUpdate"></p>
+        </section>
+        <section class="field">
+          <div class="buttons">
+            <a class="btn" href="https://github.com/NamasteIndia/prism-relay#readme" target="_blank" rel="noreferrer" data-i18n="helpGuide">Guide</a>
+            <a class="btn" href="https://github.com/NamasteIndia/prism-relay/issues" target="_blank" rel="noreferrer" data-i18n="helpReport">Report a problem</a>
+          </div>
+          <p class="muted small" data-i18n="credit">Prism Relay is based on Prism by Jan Sechovec (@FortoGraphy).</p>
+        </section>
+      </div>
     </div>
     <script src="options.js"></script>
   </body>

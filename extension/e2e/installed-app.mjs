@@ -101,20 +101,38 @@ try {
   // 2. The popup.
   const id = new URL((await worker()).url()).host;
   const popup = await context.newPage();
-  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.setViewportSize({ width: 400, height: 600 });
   await popup.goto(`chrome-extension://${id}/popup.html`);
   const row = async () => {
     const at = await popup.locator('.dl .meta').first().textContent({ timeout: 500 });
     return /\/s/.test(at) && { at, bar: await popup.locator('.dl .bar > span').first().getAttribute('style'), height: (await popup.locator('.dl').first().boundingBox())?.height };
   };
   check('the popup shows the download', await until('popup', 15_000, row));
+  check('the tiles show it too', await until('tiles', 5000, async () => {
+    const [down, active] = [await popup.locator('#down').textContent(), await popup.locator('#active').textContent()];
+    return !/^0/.test(down) && active === '1' && { down, active };
+  }));
   await popup.screenshot({ path: join(out, 'popup.png') });
+  await popup.click('.tabs [data-id="sniffer"]');
+  await popup.screenshot({ path: join(out, 'popup-sniffer.png') });
+  await popup.click('.tabs [data-id="tasks"]');
+  const settings = await context.newPage();
+  await settings.goto(`chrome-extension://${id}/options.html#integration`);
+  check('the settings page knows the app', await until('settings', 5000, async () => (await settings.locator('#badge.ok').count()) === 1 && (await settings.locator('#versions').textContent())));
+  await settings.screenshot({ path: join(out, 'settings.png') });
+  await settings.close();
   const first = await badge();
   check('the percentage moves', await until('moves', 20_000, async () => (await badge()).text !== first.text && [first.text, (await badge()).text]));
 
   // 3. Paused: nothing downloads. Then a second one, with both running all along.
   cli('pause', '--all');
   check('the icon is empty again', await until('empty', 10_000, async () => (await badge()).text === '' && 'empty'));
+  // Removed in the popup: off the list, once the click is confirmed.
+  const remove = popup.locator('.dl [data-do="remove"]').first();
+  await remove.click();
+  const asked = await popup.locator('.dl').count();
+  await remove.click();
+  check('remove asks once, then takes it off the list', asked === 1 && await until('removed', 10_000, async () => (await popup.locator('.dl').count()) === 0 && 'removed'));
   await sleep(3000);
   add('second.bin');
   check('the icon shows a download when both were running', await until('badge', 12_000, progress));

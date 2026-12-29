@@ -5,6 +5,13 @@ and video downloads.
 
 ## What's new in 1.3.23
 
+- **A new popup in the browser.** Upload and download speed, the number of running downloads and of files
+  found on the page at the top; below, your downloads as **Active**, **Failed** and **Finished**, each with
+  buttons to show it in its folder, pause it or take it off the list. **+** takes a pasted link.
+- **Sniffer with pictures.** The page's pictures are listed with a preview next to its video and audio, each
+  with its own Download button.
+- **New extension settings.** General, Appearance (light, dark or like the system), Integration (whether the
+  browser reaches Prism Relay, and what to do if not) and Help.
 - **Download progress shows on the browser's toolbar icon right away.** When Prism Relay was opened after the
   browser, or closed and opened again, the icon could stay empty for up to a minute, so shorter downloads
   never showed. It now follows within seconds.

@@ -1,6 +1,6 @@
 /** Messages between content scripts / popup / options and the background (field `kind`). */
 import type { ElementSource, MediaItem } from './media';
-import type { BatchKind, VideoStream } from './protocol';
+import type { BatchKind, ControlRequest, DownloadsTab, VideoStream } from './protocol';
 import type { StoredState } from './settings';
 
 export type ConnectionState = 'unknown' | 'connected' | 'app_down' | 'host_missing' | 'error';
@@ -47,14 +47,24 @@ export type InternalMessage =
   | { kind: 'clearMedia'; tabId: number }
   | { kind: 'collect'; tabId: number; mode: BatchKind; frameId?: number }
   /** The popup's downloads, and its buttons. The reply to `downloads` is a `DownloadsReply`. */
-  | { kind: 'downloads' }
-  | { kind: 'controlDownload'; downloadId: string; action: 'pause' | 'resume' }
+  | { kind: 'downloads'; tab?: DownloadsTab }
+  | { kind: 'controlDownload'; downloadId: string; action: ControlRequest['action'] }
+  /** The pictures the page shows, read when the popup asks (the reply is a `PageImage[]`), and one of them to download. */
+  | { kind: 'pageImages'; tabId: number }
+  | { kind: 'downloadImage'; tabId: number; url: string }
   /** A link pasted into the popup. */
   | { kind: 'addLink'; url: string; tabId: number }
   | { kind: 'setPaused'; paused: boolean }
   | { kind: 'openApp'; page?: 'main' | 'browserIntegration' | 'settings' }
   | { kind: 'syncSettings' }
   | { kind: 'saveSettings'; settings: unknown };
+
+export interface PageImage {
+  url: string;
+  width: number;
+  height: number;
+  alt?: string;
+}
 
 export interface PopupState {
   connection: ConnectionInfo;

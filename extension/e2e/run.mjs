@@ -46,11 +46,9 @@ const step = async (name, fn) => {
   }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/** A popup screenshot at the size the browser opens it: its width, as tall as its content. */
+/** A popup screenshot at the size the browser opens it. */
 async function popupShot(popup, path) {
-  await popup.setViewportSize({ width: 368, height: 120 });
-  const h = await popup.evaluate(() => Math.min(600, document.documentElement.scrollHeight));
-  await popup.setViewportSize({ width: 368, height: h });
+  await popup.setViewportSize({ width: 400, height: 600 });
   await sleep(350); // buttons fade to a new colour scheme in .15s
   await popup.screenshot({ path });
 }
@@ -648,6 +646,7 @@ try {
     await popup.locator('#conn[data-state="connected"]').waitFor({ timeout: 4000 });
     const chipText = await popup.locator('#conn').textContent();
     assert.match(chipText, /Connected/);
+    await popup.click('.tabs [data-id="sniffer"]');
     await popup.locator('.media .name', { hasText: 'clip.mp4' }).waitFor({ timeout: 2000 });
     // popup "All videos" button → batch
     const since = Date.now();
@@ -670,7 +669,7 @@ try {
       const spaTab = await sw.evaluate(async (origin) => (await chrome.tabs.query({ url: `${origin}/spa*` }))[0]?.id, site.origin);
       const sniffed = () => sw.evaluate(async (id) => (await globalThis.__prism.getTabMedia(id)).map((m) => m.url), spaTab);
       await until(async () => (await sniffed()).length >= 3, 5000, 'three sniffed videos');
-      await popup.goto(`chrome-extension://${extId}/popup.html?tabId=${spaTab}`);
+      await popup.goto(`chrome-extension://${extId}/popup.html?view=sniffer&tabId=${spaTab}`);
       await popup.locator('.media').first().waitFor({ timeout: 4000 });
       assert.equal(await popup.locator('.media').count(), 2, 'the two qualities share a row');
       assert.equal(await popup.locator('#media-count').textContent(), '2');

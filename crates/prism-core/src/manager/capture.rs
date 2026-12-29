@@ -1664,8 +1664,8 @@ impl Core {
                 self.emit(CoreEvent::ShowMain);
                 serde_json::json!({"ok": true})
             }
-            // The popup's list, and its pause and resume buttons.
-            "downloads" => self.popup_downloads(),
+            // The popup's list, and the buttons on its rows.
+            "downloads" => self.popup_downloads(s("tab").as_deref()),
             // The toolbar icon's badge.
             "activity" => {
                 let wait = msg.get("wait").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -1681,6 +1681,13 @@ impl Core {
                 match s("action").as_deref() {
                     Some("pause") => self.pause_items(&[id]),
                     Some("resume") => self.start_items(&[id]),
+                    Some("reveal") => self.emit(CoreEvent::RevealItem(id)),
+                    // Off the list only (into the Trash when it's on): files stay where they are.
+                    Some("remove") => {
+                        if let Err(e) = self.delete_items(&[id], false, false).await {
+                            return fail("failed", format!("{e:#}"));
+                        }
+                    }
                     _ => return fail("bad_request", "unknown action".into()),
                 }
                 serde_json::json!({"ok": true})

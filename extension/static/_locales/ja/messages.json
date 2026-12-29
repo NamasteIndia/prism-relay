@@ -8,9 +8,6 @@
   "extensionOptions": {
     "message": "Prism Relay — 拡張機能の設定"
   },
-  "downloadManager": {
-    "message": "ダウンロードマネージャー"
-  },
   "connected": {
     "message": "接続済み"
   },
@@ -60,9 +57,6 @@
   },
   "allOpenInPrism": {
     "message": "すべてのダウンロードを Prism Relay で開きます"
-  },
-  "pauseCapture": {
-    "message": "取り込みを一時停止"
   },
   "mediaOnPage": {
     "message": "このページのメディア"
@@ -390,9 +384,6 @@
   "downloads": {
     "message": "ダウンロード一覧"
   },
-  "noDownloads": {
-    "message": "ダウンロードはまだありません"
-  },
   "pasteLink": {
     "message": "ダウンロードするリンクを貼り付け"
   },
@@ -439,5 +430,172 @@
   },
   "badgeOneDownload": {
     "message": "1 件をダウンロード中"
+  },
+  "capture": {
+    "message": "キャプチャ"
+  },
+  "upload": {
+    "message": "アップロード"
+  },
+  "activity": {
+    "message": "実行中"
+  },
+  "resources": {
+    "message": "ページ内"
+  },
+  "media": {
+    "message": "メディア"
+  },
+  "all": {
+    "message": "すべて"
+  },
+  "images": {
+    "message": "画像"
+  },
+  "image": {
+    "message": "画像"
+  },
+  "noImages": {
+    "message": "このページに画像はありません"
+  },
+  "tabActive": {
+    "message": "進行中"
+  },
+  "noActive": {
+    "message": "ダウンロード中のものはありません"
+  },
+  "noFailed": {
+    "message": "失敗したダウンロードはありません"
+  },
+  "noCompleted": {
+    "message": "完了したダウンロードはありません"
+  },
+  "statusDownloading": {
+    "message": "ダウンロード中"
+  },
+  "openFolder": {
+    "message": "フォルダーで表示"
+  },
+  "removeFromList": {
+    "message": "リストから削除（ファイルは残ります）"
+  },
+  "removeSure": {
+    "message": "削除？"
+  },
+  "sniffer": {
+    "message": "スニファー"
+  },
+  "settings": {
+    "message": "設定"
+  },
+  "settingsTitle": {
+    "message": "Prism Relay 拡張機能の設定"
+  },
+  "settingsSubtitle": {
+    "message": "このブラウザーと Prism Relay をつなぎます"
+  },
+  "website": {
+    "message": "ウェブサイト"
+  },
+  "sourceCode": {
+    "message": "ソースコード"
+  },
+  "tabGeneral": {
+    "message": "全般"
+  },
+  "tabAppearance": {
+    "message": "外観"
+  },
+  "tabIntegration": {
+    "message": "連携"
+  },
+  "tabHelp": {
+    "message": "ヘルプ"
+  },
+  "theme": {
+    "message": "テーマ"
+  },
+  "themeHint": {
+    "message": "ポップアップとこのページに使われます。すぐに反映されます。"
+  },
+  "themeSystem": {
+    "message": "システムに合わせる"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "videoButton": {
+    "message": "動画上のボタン"
+  },
+  "thisComputer": {
+    "message": "このコンピューター"
+  },
+  "thisComputerHint": {
+    "message": "ダウンロードと、ページで見つかったメディアは、ここの Prism Relay アプリに送られます。"
+  },
+  "connectionTitle": {
+    "message": "接続"
+  },
+  "connectionReady": {
+    "message": "正常に動作しています"
+  },
+  "versions": {
+    "message": "アプリ $value1$ · 拡張機能 $value2$",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      },
+      "value2": {
+        "content": "$2"
+      }
+    }
+  },
+  "versionsDiffer": {
+    "message": "アプリと拡張機能のバージョンが異なります。ブラウザーの拡張機能ページで Prism Relay の ↻ をクリックしてください。"
+  },
+  "checkAgain": {
+    "message": "もう一度確認"
+  },
+  "repairInApp": {
+    "message": "Prism Relay で修復"
+  },
+  "settingsSource": {
+    "message": "キャプチャの設定"
+  },
+  "helpCaptureTitle": {
+    "message": "ダウンロードを Prism Relay に送る"
+  },
+  "helpCapture": {
+    "message": "いつもどおりクリックするだけです。キャプチャがオンなら、対象のファイルは Prism Relay で開きます。それ以外は、リンク、画像、動画、マグネットリンクを右クリックして「Prism Relay でダウンロード」を選びます。"
+  },
+  "helpKeepTitle": {
+    "message": "ダウンロードをブラウザーに残す"
+  },
+  "helpKeep": {
+    "message": "「全般」のバイパスキーを押しながらクリックするか、ポップアップでキャプチャをオフにするか、「キャプチャしないサイト」にサイトを追加します。"
+  },
+  "helpMediaTitle": {
+    "message": "動画、音楽、画像を見つける"
+  },
+  "helpMedia": {
+    "message": "再生を始めてから、ポップアップの「スニファー」を開きます。コピー防止で保護されたストリームはダウンロードできません。"
+  },
+  "helpUpdateTitle": {
+    "message": "Prism Relay の更新後"
+  },
+  "helpUpdate": {
+    "message": "Chrome、Edge などの Chromium 系ブラウザーでは、拡張機能ページを開き、Prism Relay の ↻ を一度クリックすると新しいバージョンが読み込まれます。"
+  },
+  "helpReport": {
+    "message": "問題を報告"
+  },
+  "helpGuide": {
+    "message": "ガイド"
+  },
+  "credit": {
+    "message": "Prism Relay は Jan Sechovec（@FortoGraphy）の Prism をもとにしています。"
   }
 }
