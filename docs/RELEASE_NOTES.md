@@ -20,7 +20,7 @@ and video downloads.
   downloads from the browser" is off, and the button on videos disappears with it.
 - **A plain number on the toolbar icon.** 45 instead of 45%, so it is easier to read.
 - **New motion.** Springs that settle like real ones, lists that slide when you change the view, a light on the
-  cards that follows the pointer, and charts that grow in. Settings › Appearance › Reduce motion turns
+  cards that follows the pointer, and charts that grow in. Settings › Appearance › Motion turns
   it off.
 - **Show your Worker key.** Settings › Proxy has a button to show it.
 
