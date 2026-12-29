@@ -1,12 +1,14 @@
 import { IS_FIREFOX, api } from '../shared/api';
 import { buildCookieHeader, mergeCookieHeaders, pickCookieStoreId, storeCookiesToAdd } from '../shared/cookies';
 import type { BrowserName } from '../shared/protocol';
+import { BUILT_VERSION } from '../shared/refresh';
 import { isMagnetLink, locksAccount } from '../shared/rules';
 import { getConnection } from './state';
 
 export const userAgent = (): string => navigator.userAgent;
 
-export const EXTENSION_VERSION = api.runtime.getManifest().version;
+/** What runs, not what the manifest says: the app then sees a script left over from before an update. */
+export const EXTENSION_VERSION = BUILT_VERSION;
 
 export function detectBrowser(): BrowserName {
   if (IS_FIREFOX) return 'firefox';

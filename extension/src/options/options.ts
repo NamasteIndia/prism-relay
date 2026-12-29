@@ -4,6 +4,7 @@ import { icons, prismMark } from '../shared/icons';
 import type { ActionResult, ConnectionInfo } from '../shared/messages';
 import type { CaptureSettings } from '../shared/protocol';
 import { DEFAULT_SETTINGS, STATE_KEY, type StoredState, normalizeState } from '../shared/settings';
+import { reloadIfBehind } from '../shared/refresh';
 import { type Theme, applyTheme, getTheme, setTheme } from '../shared/theme';
 
 applyTheme();
@@ -176,3 +177,4 @@ for (const [id, page] of [['open-app', 'main'], ['repair', 'browserIntegration']
 
 void check();
 void load();
+void sendInternal<{ version?: string }>({ kind: 'version' }).then((r) => r && reloadIfBehind(r.version));

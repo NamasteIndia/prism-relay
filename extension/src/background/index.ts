@@ -9,6 +9,7 @@ import { t } from '../shared/i18n';
 import { isHandoffUrl, isMagnetLink } from '../shared/rules';
 import { streamRowCount, visibleMedia } from '../shared/media';
 import { PROTOCOL_VERSION } from '../shared/protocol';
+import { BUILT_VERSION, reloadIfUpdated } from '../shared/refresh';
 import { normalizeSettings } from '../shared/settings';
 import { followActivity } from './activity';
 import { reflectConnection, setTabCount } from './badge';
@@ -73,6 +74,15 @@ function helloQuietly(): void {
   hello().catch((e: NativeError) => console.debug('[prism] hello failed:', e.code, e.message));
 }
 
+/** An update of the app may have brought a new extension. Not while something is being handed over. */
+function helloOrReload(): void {
+  // One request may be the toolbar icon's, which waits for a download to start.
+  const look = native.pending > 1 ? Promise.resolve(false) : reloadIfUpdated().catch(() => false);
+  void look.then((reloading) => {
+    if (!reloading) helloQuietly();
+  });
+}
+
 api.runtime.onInstalled.addListener(() => {
   void createMenus();
   helloQuietly();
@@ -83,10 +93,10 @@ api.runtime.onStartup.addListener(() => {
 });
 api.alarms?.create('prism-watchdog', { periodInMinutes: 1 });
 api.alarms?.onAlarm.addListener((a) => {
-  if (a.name === 'prism-watchdog') helloQuietly();
+  if (a.name === 'prism-watchdog') helloOrReload();
 });
 // Worker (re)start: open the port right away so the first capture is warm.
-helloQuietly();
+helloOrReload();
 
 // ---- internal messages ------------------------------------------------------------
 
@@ -108,6 +118,8 @@ async function handle(msg: InternalMessage, sender: chrome.runtime.MessageSender
       setTabCount(msg.tabId, streamRowCount(media));
       return { connection: getConnection(), media: visible, state, ...(tab?.url ? { tabUrl: tab.url } : {}) } satisfies PopupState;
     }
+    case 'version':
+      return { version: BUILT_VERSION };
     case 'refreshStatus':
       try {
         const r = await native.request({ type: 'status' }, { noLaunch: true, timeoutMs: 2500 });
