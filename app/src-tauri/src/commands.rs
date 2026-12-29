@@ -188,6 +188,43 @@ pub async fn clear_statistics(core: State<'_, Core>) -> CmdResult<()> {
     core.clear_statistics().map_err(err)
 }
 
+/// The Cloudflare Worker relay: whether it answers, how fast, and from where.
+#[tauri::command]
+pub async fn relay_status(core: State<'_, Core>) -> CmdResult<prism_core::manager::RelayStatus> {
+    Ok(core.relay_status())
+}
+
+/// The last minute's total speeds, for the sidebar's graph.
+#[tauri::command]
+pub async fn speeds(core: State<'_, Core>) -> CmdResult<prism_core::manager::Speeds> {
+    Ok(core.speeds())
+}
+
+/// Settings › Resource usage: what the app takes now.
+#[tauri::command]
+pub async fn usage_now(core: State<'_, Core>) -> CmdResult<prism_core::usage::UsageNow> {
+    let core = core.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || core.usage_now())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Averages and peaks between two days (`2026-12-29`), by hour, day or month.
+#[tauri::command]
+pub async fn usage_history(
+    core: State<'_, Core>,
+    from: String,
+    to: String,
+    by: prism_core::usage::UsageBy,
+) -> CmdResult<prism_core::usage::UsageHistory> {
+    core.usage_history(&from, &to, by).map_err(err)
+}
+
+#[tauri::command]
+pub async fn clear_usage(core: State<'_, Core>) -> CmdResult<()> {
+    core.clear_usage().map_err(err)
+}
+
 #[tauri::command]
 pub async fn set_pinned(core: State<'_, Core>, ids: Vec<String>, pinned: bool) -> CmdResult<()> {
     core.set_pinned(&ids, pinned);

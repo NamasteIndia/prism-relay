@@ -8,6 +8,7 @@
 
 use crate::model::*;
 use crate::stats::{StatEntry, Statistics, TOP_HOSTS, Total};
+use crate::usage::{Hour, UsageBy, UsageHistory, UsagePoint};
 use parking_lot::Mutex;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::path::{Path, PathBuf};
@@ -139,6 +140,16 @@ impl Db {
                     PRIMARY KEY (day, host, category));",
             )?;
         }
+        // 5: what the app takes of this computer, a row an hour (Settings › Resource usage). The
+        // averages are sums over the seconds measured.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS usage (
+                hour TEXT PRIMARY KEY, secs REAL NOT NULL,
+                memory REAL NOT NULL, memory_peak INTEGER NOT NULL, memory_peak_at INTEGER NOT NULL,
+                cpu REAL NOT NULL, cpu_peak REAL NOT NULL, cpu_peak_at INTEGER NOT NULL,
+                download REAL NOT NULL, download_peak INTEGER NOT NULL,
+                upload REAL NOT NULL, upload_peak INTEGER NOT NULL);",
+        )?;
         conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],
@@ -205,6 +216,117 @@ impl Db {
     /// Settings › Statistics › Clear: they count again from now on.
     pub fn clear_stats(&self) -> DbResult<()> {
         self.conn.lock().execute("DELETE FROM stats", [])?;
+        Ok(())
+    }
+
+    // ----- resource usage -------------------------------------------------------------------
+
+    /// Adds measurements to the hours they belong to.
+    pub fn add_usage(&self, hours: &[Hour]) -> DbResult<()> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        {
+            // In an upsert the right-hand sides see the row as it was: the times go by the old peaks.
+            let mut add = tx.prepare(
+                "INSERT INTO usage VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                 ON CONFLICT(hour) DO UPDATE SET
+                    secs = secs + excluded.secs,
+                    memory = memory + excluded.memory,
+                    memory_peak_at = CASE WHEN excluded.memory_peak > memory_peak
+                        THEN excluded.memory_peak_at ELSE memory_peak_at END,
+                    memory_peak = MAX(memory_peak, excluded.memory_peak),
+                    cpu = cpu + excluded.cpu,
+                    cpu_peak_at = CASE WHEN excluded.cpu_peak > cpu_peak
+                        THEN excluded.cpu_peak_at ELSE cpu_peak_at END,
+                    cpu_peak = MAX(cpu_peak, excluded.cpu_peak),
+                    download = download + excluded.download,
+                    download_peak = MAX(download_peak, excluded.download_peak),
+                    upload = upload + excluded.upload,
+                    upload_peak = MAX(upload_peak, excluded.upload_peak)",
+            )?;
+            for h in hours {
+                add.execute(params![
+                    h.hour,
+                    h.secs,
+                    h.memory,
+                    h.memory_peak as i64,
+                    h.memory_peak_at,
+                    h.cpu,
+                    h.cpu_peak,
+                    h.cpu_peak_at,
+                    h.download,
+                    h.download_peak as i64,
+                    h.upload,
+                    h.upload_peak as i64,
+                ])?;
+            }
+        }
+        tx.commit()
+    }
+
+    /// The days `from` to `to`, both included, grouped by hour, day or month.
+    pub fn usage(&self, from: &str, to: &str, by: UsageBy) -> DbResult<UsageHistory> {
+        let conn = self.conn.lock();
+        let points = |key: &str| -> DbResult<Vec<UsagePoint>> {
+            let mut stmt = conn.prepare(&format!(
+                "SELECT {key} AS k, SUM(secs), SUM(memory), MAX(memory_peak), SUM(cpu),
+                    MAX(cpu_peak), SUM(download), MAX(download_peak), SUM(upload), MAX(upload_peak)
+                 FROM usage WHERE substr(hour, 1, 10) BETWEEN ?1 AND ?2 GROUP BY k ORDER BY k"
+            ))?;
+            stmt.query_map(params![from, to], |r| {
+                let secs: f64 = r.get(1)?;
+                let average = |sum: f64| if secs > 0.0 { sum / secs } else { 0.0 };
+                Ok(UsagePoint {
+                    key: r.get(0)?,
+                    secs,
+                    memory: average(r.get(2)?),
+                    memory_peak: r.get::<_, i64>(3)?.max(0) as u64,
+                    cpu: average(r.get(4)?),
+                    cpu_peak: r.get(5)?,
+                    download: average(r.get(6)?),
+                    download_peak: r.get::<_, i64>(7)?.max(0) as u64,
+                    upload: average(r.get(8)?),
+                    upload_peak: r.get::<_, i64>(9)?.max(0) as u64,
+                    ..Default::default()
+                })
+            })?
+            .collect()
+        };
+        let mut total = points("''")?.pop().unwrap_or_default();
+        let peak_at = |what: &str| -> DbResult<i64> {
+            Ok(conn
+                .query_row(
+                    &format!(
+                        "SELECT {what}_at FROM usage WHERE substr(hour, 1, 10) BETWEEN ?1 AND ?2
+                         ORDER BY {what} DESC, hour LIMIT 1"
+                    ),
+                    params![from, to],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .unwrap_or(0))
+        };
+        total.memory_peak_at = peak_at("memory_peak")?;
+        total.cpu_peak_at = peak_at("cpu_peak")?;
+        Ok(UsageHistory {
+            points: points(&format!("substr(hour, 1, {})", by.key_len()))?,
+            total,
+            since: conn.query_row("SELECT substr(MIN(hour), 1, 10) FROM usage", [], |r| {
+                r.get(0)
+            })?,
+        })
+    }
+
+    pub fn clear_usage(&self) -> DbResult<()> {
+        self.conn.lock().execute("DELETE FROM usage", [])?;
+        Ok(())
+    }
+
+    /// Forgets the hours before `day`.
+    pub fn forget_usage(&self, day: &str) -> DbResult<()> {
+        self.conn
+            .lock()
+            .execute("DELETE FROM usage WHERE hour < ?1", params![day])?;
         Ok(())
     }
 
@@ -630,6 +752,53 @@ mod tests {
         }
         let db = Db::open(&path).unwrap();
         assert_eq!(db.download("a").unwrap().unwrap().server, Some(server));
+    }
+
+    #[test]
+    fn usage_is_added_up_by_hour_day_and_month() {
+        let db = Db::open_in_memory().unwrap();
+        let hour = |hour: &str, secs: f64, memory: f64, peak: u64, at: i64| Hour {
+            hour: hour.into(),
+            secs,
+            memory: memory * secs,
+            memory_peak: peak,
+            memory_peak_at: at,
+            cpu: 2.0 * secs,
+            cpu_peak: 9.0,
+            cpu_peak_at: at,
+            ..Default::default()
+        };
+        db.add_usage(&[
+            hour("2026-11-30T23", 100.0, 100.0, 150, 1),
+            hour("2026-12-01T00", 100.0, 200.0, 400, 2),
+        ])
+        .unwrap();
+        // The same hour again: a lower peak keeps the time of the higher one.
+        db.add_usage(&[hour("2026-12-01T00", 300.0, 400.0, 390, 3)])
+            .unwrap();
+        let all = db
+            .usage("2026-11-01", "2026-12-31", UsageBy::Month)
+            .unwrap();
+        assert_eq!(all.since.as_deref(), Some("2026-11-30"));
+        let keys: Vec<&str> = all.points.iter().map(|p| p.key.as_str()).collect();
+        assert_eq!(keys, ["2026-11", "2026-12"]);
+        assert_eq!((all.points[1].secs, all.points[1].memory), (400.0, 350.0));
+        assert_eq!((all.total.memory_peak, all.total.memory_peak_at), (400, 2));
+        assert_eq!((all.total.memory, all.total.cpu), (300.0, 2.0));
+        let day = db.usage("2026-12-01", "2026-12-01", UsageBy::Hour).unwrap();
+        assert_eq!(day.points.len(), 1);
+        assert_eq!(day.points[0].key, "2026-12-01T00");
+        db.forget_usage("2026-12-01").unwrap();
+        assert_eq!(
+            db.usage("2026-01-01", "2026-12-31", UsageBy::Day)
+                .unwrap()
+                .points
+                .len(),
+            1
+        );
+        db.clear_usage().unwrap();
+        let none = db.usage("2026-01-01", "2026-12-31", UsageBy::Day).unwrap();
+        assert_eq!(none, UsageHistory::default());
     }
 
     #[test]

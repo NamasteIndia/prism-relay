@@ -1,7 +1,29 @@
-# Prism Relay 1.3.24 — One beam. Many rays. Any route.
+# Prism Relay 1.4.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.4.0
+
+- **See your relay.** The status bar and the extension's popup show whether your Cloudflare Worker answers,
+  its ping and its address. Settings › Proxy adds the latest pings as a graph, the data centre that answers,
+  the address websites see, and Cloudflare's own status worldwide. It is looked up only while you are
+  looking, at most every ten seconds.
+- **Settings › Resource usage.** The memory and processor time Prism Relay takes now, with every program it
+  starts, and a history with averages and peaks of memory, processor, download and upload speed: today, the last
+  7 or 30 days, 12 months or your own dates, by hour, day or month. It is measured from this version on and
+  stays on your computer.
+- **Graphs that follow the speed.** The graph in the sidebar and those in the extension's popup draw the
+  real download and upload speed of the last minute, second by second.
+- **Capture off means off.** A switch in the extension's settings now counts at once; before, it needed Save, and
+  downloads went on being captured without it. The app also turns down captured downloads while "Take over
+  downloads from the browser" is off, and the button on videos disappears with it.
+- **The toolbar icon counts.** It shows how many downloads are running in green, and how many torrents are
+  uploading in red; with both, they take turns. The percentage, speed and time left are in its tooltip.
+- **New motion.** Springs that settle like real ones, lists that slide when you change the view, a light on the
+  cards that follows the pointer, and charts that grow in. Settings › Appearance › Motion turns
+  it off.
+- **Show your Worker key.** Settings › Proxy has a button to show it.
 
 ## What's new in 1.3.24
 

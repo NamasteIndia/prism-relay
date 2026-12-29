@@ -4,8 +4,8 @@ import { icons, prismMark } from '../shared/icons';
 import { filenameFromUrl } from '../shared/rules';
 import { type MediaItem, type StreamFamily, groupStreams, humanSize, variantLabel } from '../shared/media';
 import type { ActionResult, ConnectionInfo, PageImage, PopupState } from '../shared/messages';
-import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed } from '../shared/downloads';
-import type { BatchKind, ControlRequest, DownloadsReply, DownloadsTab, PopupDownload } from '../shared/protocol';
+import { downloadAction, fileKind, forTab, graph, pingLevel, sameRows, shortTime, splitSpeed } from '../shared/downloads';
+import type { BatchKind, ControlRequest, DownloadsReply, DownloadsTab, PopupDownload, RelayStatus } from '../shared/protocol';
 import { reloadIfBehind } from '../shared/refresh';
 import { applyTheme } from '../shared/theme';
 
@@ -223,6 +223,72 @@ function tasksSection(): string {
     </div>`;
 }
 
+const POINTS = 60;
+const GRAPH = { w: 118, h: 30 };
+/** Speeds seen while the popup is open: an app before 1.4.0 doesn't send its own. */
+const seen = { upload: [] as number[], download: [] as number[] };
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** The curve behind a speed: a minute of it, moving on by a second with every answer. */
+function drawGraph(id: 'up' | 'down', values: number[]): void {
+  const svg = document.querySelector<SVGSVGElement>(`.tile[data-tile="${id}"] .graph`);
+  if (!svg) return;
+  const filled = [...Array<number>(Math.max(0, POINTS - values.length)).fill(0), ...values.slice(-POINTS)];
+  const { line, area } = graph(filled, GRAPH.w, GRAPH.h);
+  svg.querySelector('.area')!.setAttribute('d', area);
+  svg.querySelector('.line')!.setAttribute('d', line);
+  svg.classList.toggle('flat', !filled.some((v) => v > 0));
+  if (!still.matches) svg.firstElementChild!.animate([{ transform: `translateX(${GRAPH.w / (POINTS - 1)}px)` }, { transform: 'none' }], { duration: 1000, easing: 'linear' });
+}
+
+function drawSpeeds(): void {
+  const now = { upload: downloads?.uploadSpeed ?? 0, download: downloads?.downloadSpeed ?? 0 };
+  for (const k of ['upload', 'download'] as const) {
+    seen[k].push(now[k]);
+    if (seen[k].length > POINTS) seen[k].shift();
+  }
+  drawGraph('up', downloads?.speeds?.upload ?? seen.upload);
+  drawGraph('down', downloads?.speeds?.download ?? seen.download);
+}
+
+const RELAY_TEXT: Record<Exclude<RelayStatus['state'], 'off'>, () => string> = {
+  checking: () => t('checking'),
+  ok: () => t('connected'),
+  key: () => t('relayKey'),
+  error: () => t('relayError'),
+  unreachable: () => t('relayUnreachable'),
+};
+
+/** The Cloudflare relay under the header: there while it is switched on in the app. */
+function drawRelay(): void {
+  const el = document.getElementById('relay');
+  if (!el) return;
+  const r = downloads?.relay;
+  // A tab being changed has no answer for a moment: what is shown stays.
+  if (!downloads && state?.connection.state === 'connected') return;
+  el.hidden = !r || r.state === 'off';
+  if (!r || r.state === 'off') return;
+  const ping = r.state === 'ok' && r.pingMs ? r.pingMs : null;
+  el.dataset.state = r.state;
+  el.dataset.level = ping ? pingLevel(ping) : '';
+  const place = [r.city ?? r.colo, r.country].filter(Boolean).join(', ');
+  const pings = (r.pings ?? []).slice(-16);
+  const top = Math.max(150, ...pings);
+  const trouble = r.cloudflare && r.cloudflare !== 'none' ? t('cloudflareTrouble') : '';
+  el.title = [
+    `${t('relay')}: ${RELAY_TEXT[r.state]()}${r.error ? ` (${r.error})` : ''}`,
+    r.host,
+    place,
+    r.ip ? `${t('relayIp')}: ${r.ip}` : '',
+    r.exitIp ? `${t('relayExitIp')}: ${r.exitIp}` : '',
+    r.cloudflare === 'none' ? t('cloudflareFine') : trouble,
+  ].filter(Boolean).join('\n');
+  el.querySelector('.what')!.textContent = r.state === 'ok' ? t('relay') : `${t('relay')}: ${RELAY_TEXT[r.state]()}`;
+  el.querySelector('.ping')!.textContent = ping ? `${ping} ms` : '';
+  el.querySelector('.where')!.textContent = trouble || [place, r.ip].filter(Boolean).join(' · ');
+  el.querySelector('.pings')!.innerHTML = pings.map((ms) => `<i data-level="${pingLevel(ms)}" style="height:${Math.max(18, Math.min(100, (ms / top) * 100)).toFixed(0)}%"></i>`).join('');
+}
+
 /** The four numbers at the top. */
 function fillTiles(): void {
   const set = (id: string, [n, unit]: [string, string]) => {
@@ -264,6 +330,8 @@ async function askDownloads(): Promise<boolean> {
   const next = r?.ok && 'downloads' in r ? forTab(r, tab) : null;
   const same = !!next && !!downloads && sameRows(downloads.downloads, next.downloads);
   downloads = next;
+  drawSpeeds();
+  drawRelay();
   const list = document.getElementById('downloads');
   if (list && !same) list.innerHTML = downloadList();
   fillDownloads();
@@ -276,6 +344,13 @@ async function followDownloads(): Promise<void> {
   setTimeout(() => void followDownloads(), 1000);
 }
 
+/** Changes what is shown with the browser's own transition, where it has one. */
+function change(draw: () => void): void {
+  const doc = document as Document & { startViewTransition?: (draw: () => void) => { finished: Promise<void> } };
+  if (still.matches || !doc.startViewTransition) draw();
+  else doc.startViewTransition(draw).finished.catch(() => {});
+}
+
 function showView(): void {
   const el = document.getElementById('view');
   if (!el) return;
@@ -284,6 +359,8 @@ function showView(): void {
   for (const b of document.querySelectorAll<HTMLElement>('.tabs [data-act="view"]')) b.setAttribute('aria-pressed', String(b.dataset.id === view));
   fillDownloads();
 }
+
+const speedGraph = `<svg class="graph flat" viewBox="0 0 ${GRAPH.w} ${GRAPH.h}" preserveAspectRatio="none" aria-hidden="true"><g><path class="area"/><path class="line"/></g></svg>`;
 
 function render(): void {
   if (!state) return;
@@ -303,9 +380,10 @@ function render(): void {
       <button class="btn icon" data-act="options" title="${esc(t('options'))}" aria-label="${esc(t('options'))}">${icons.gear(16)}</button>
     </header>
     ${alertCard(connection)}
+    <button class="relay glass" id="relay" data-act="open" hidden><span class="pulse"><i></i></span><b class="what"></b><b class="ping"></b><span class="pings" aria-hidden="true"></span><span class="where"></span></button>
     <section class="tiles">
-      <div class="tile glass" data-tile="up"><span>${t('upload')}</span><b id="up"></b></div>
-      <div class="tile glass" data-tile="down"><span>${t('download')}</span><b id="down"></b></div>
+      <div class="tile glass" data-tile="up"><span>${t('upload')}</span><b id="up"></b>${speedGraph}</div>
+      <div class="tile glass" data-tile="down"><span>${t('download')}</span><b id="down"></b>${speedGraph}</div>
       <button class="tile glass" data-act="view" data-id="tasks"><span>${t('activity')}</span>${icons.activity(16)}<b id="active"></b></button>
       <button class="tile glass" data-act="view" data-id="sniffer"><span>${t('resources')}</span>${icons.sniffer(16)}<b id="resources"></b></button>
     </section>
@@ -316,6 +394,7 @@ function render(): void {
       <button data-act="options">${icons.gear(15)}${t('settings')}</button>
     </div></nav>`;
   showView();
+  drawRelay();
   if (typing) document.getElementById('link')?.focus();
 }
 
@@ -373,13 +452,14 @@ async function act(el: HTMLElement): Promise<void> {
     return;
   }
   if (a === 'view') {
+    if (view === el.dataset.id) return;
     view = el.dataset.id as View;
-    showView();
+    change(showView);
     return;
   }
   if (a === 'sniffed') {
     sniffed = el.dataset.id as Sniffed;
-    showView();
+    change(showView);
     return;
   }
   if (a === 'tab') {
@@ -387,7 +467,9 @@ async function act(el: HTMLElement): Promise<void> {
     // Until the answer comes: the tab's downloads aren't these.
     const list = document.getElementById('downloads');
     if (list) list.textContent = '';
-    for (const b of document.querySelectorAll<HTMLElement>('.head [data-act="tab"]')) b.setAttribute('aria-pressed', String(b.dataset.id === tab));
+    change(() => {
+      for (const b of document.querySelectorAll<HTMLElement>('.head [data-act="tab"]')) b.setAttribute('aria-pressed', String(b.dataset.id === tab));
+    });
     downloads = null;
     await askDownloads();
     return;

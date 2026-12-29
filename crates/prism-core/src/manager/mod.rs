@@ -13,8 +13,10 @@ mod jobs;
 mod limits;
 mod peek;
 mod queues;
+mod relay;
 mod sharing;
 mod trackers;
+mod usage;
 
 pub(crate) use capture::wildcard;
 pub use capture::{
@@ -24,8 +26,10 @@ pub use capture::{
 pub use jobs::ItemDetails;
 pub(crate) use jobs::{engine_config, http_preference, proxy_for};
 pub use peek::{PeekProblem, ZipFile};
+pub use relay::{RelayState, RelayStatus};
 pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
 pub use trackers::TrackerListStatus;
+pub use usage::Speeds;
 
 use crate::categories;
 use crate::db::Db;
@@ -178,6 +182,11 @@ pub(crate) struct Inner {
     pub trackers_updating: tokio::sync::Mutex<()>,
     /// The automatic slowdown's limit in force.
     pub auto_limit: Mutex<Option<crate::autolimit::AutoLimit>>,
+    /// The last minute's total speeds, for the graphs.
+    pub speeds: Mutex<usage::Speeds>,
+    pub usage: Mutex<crate::usage::Meter>,
+    /// What the last look at the Cloudflare Worker relay found.
+    pub relay: Mutex<relay::Watch>,
 }
 
 /// Cheap, cloneable handle to the application core.
@@ -298,6 +307,9 @@ impl Core {
             trackers: Mutex::new(trackers::TrackerCache::load(&opts.data_dir)),
             trackers_updating: Default::default(),
             auto_limit: Default::default(),
+            speeds: Default::default(),
+            usage: Default::default(),
+            relay: Default::default(),
         }));
         core.apply_runtime_settings();
         core.spawn_background(outcome_rx);
@@ -1165,6 +1177,7 @@ impl Core {
             }
         });
         self.spawn_auto_limit();
+        self.spawn_usage();
         self.spawn_tracker_updates();
     }
 
@@ -1591,6 +1604,7 @@ impl Core {
             t.shutdown().await;
         }
         self.0.ipc.lock().take();
+        self.store_usage();
         platform::set_keep_awake(false);
         // Fold the write-ahead log back into prism.db so the file on disk is complete.
         self.0.db.checkpoint();

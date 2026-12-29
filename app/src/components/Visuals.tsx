@@ -91,9 +91,10 @@ function niceMax(v: number): number {
   return steps.find((s) => s >= v * 1.05) ?? v * 1.2;
 }
 
-export function Sparkline({ samples, width = 196, height = 38 }: { samples: number[]; width?: number; height?: number }) {
+/** `second` is drawn as a plain line on the same scale. */
+export function Sparkline({ samples, second, width = 196, height = 38 }: { samples: number[]; second?: number[]; width?: number; height?: number }) {
   const id = useId().replace(/:/g, "");
-  const { line, area } = smoothPath(samples.length > 1 ? samples : [0, 0], width, height, undefined, 2);
+  const { line, area } = smoothPath(samples.length > 1 ? samples : [0, 0], width, height, Math.max(1, ...samples, ...(second ?? [])), 2);
   return (
     <svg className="spark" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
@@ -104,6 +105,9 @@ export function Sparkline({ samples, width = 196, height = 38 }: { samples: numb
       </defs>
       <path d={area} fill={`url(#${id}s)`} />
       <path d={line} stroke="var(--accent)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
+      {second && second.length > 1 && second.some((v) => v > 0) && (
+        <path className="spark__second" d={smoothPath(second, width, height, Math.max(1, ...samples, ...second), 2).line} strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
+      )}
     </svg>
   );
 }

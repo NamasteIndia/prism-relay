@@ -29,9 +29,13 @@ button.tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, transpar
 .tile > span { display: block; font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile b { display: block; margin-top: 3px; font-size: 19px; line-height: 1.25; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile small { margin-left: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
-.tile svg { position: absolute; top: 8px; right: 8px; color: var(--accent); }
-.tile[data-id="tasks"] svg { color: var(--ok); }
-.tile[data-tile]::after { content: ""; position: absolute; inset: auto 0 0; height: 9px; border-top: 1.5px solid var(--line); background: color-mix(in srgb, var(--line) 16%, transparent); }
+.tile > svg:not(.graph) { position: absolute; top: 8px; right: 8px; color: var(--accent); }
+.tile[data-id="tasks"] > svg { color: var(--ok); }
+.tile[data-tile] > :not(svg) { position: relative; z-index: 1; }
+.tile .graph { position: absolute; inset: auto 0 0; width: 100%; height: 21px; color: var(--line); transition: opacity .4s; }
+.tile .graph.flat { opacity: .55; }
+.graph .area { fill: currentColor; opacity: .18; }
+.graph .line { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--line) 60%, transparent)); }
 .tile[data-tile="up"] { --line: var(--accent-2); }
 .tile[data-tile="down"] { --line: #14b8c4; }
 
@@ -116,3 +120,70 @@ button.tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, transpar
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.bad { color: var(--bad); }
+
+/* ---- the Cloudflare relay --------------------------------------------------------- */
+.relay {
+  --tone: var(--ok); display: flex; align-items: center; gap: 8px; flex: none; width: 100%; height: 32px; padding: 0 12px;
+  font-size: 12px; text-align: left; cursor: pointer; border-radius: 11px; overflow: hidden;
+}
+.relay[data-level="fair"], .relay[data-state="checking"] { --tone: var(--warn); }
+.relay[data-level="slow"], .relay[data-state="key"], .relay[data-state="error"], .relay[data-state="unreachable"] { --tone: var(--bad); }
+.relay .what { white-space: nowrap; }
+.relay .ping { color: var(--tone); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.relay .where { flex: 1; min-width: 0; text-align: right; font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.relay .pings { display: flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+.pings i { width: 2.5px; border-radius: 2px; background: var(--ok); opacity: .8; }
+.pings i:last-child { opacity: 1; animation: bar-in .5s var(--spring) both; transform-origin: bottom; }
+.pings i[data-level="fair"] { background: var(--warn); }
+.pings i[data-level="slow"] { background: var(--bad); }
+/* A signal going out from the dot. */
+.pulse { position: relative; width: 8px; height: 8px; flex: none; }
+.pulse i, .pulse::before, .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--tone); }
+.pulse::before, .pulse::after { animation: signal 2.2s cubic-bezier(.2, .6, .3, 1) infinite; }
+.pulse::after { animation-delay: 1.1s; }
+@keyframes signal { from { transform: scale(1); opacity: .55; } to { transform: scale(3.4); opacity: 0; } }
+@keyframes bar-in { from { transform: scaleY(0); } }
+
+/* ---- motion ------------------------------------------------------------------------ */
+/* A spring as the physics has it, settling after a small overshoot. */
+:root { --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
+/* The colours behind the glass drift for as long as the popup is open. */
+body::before {
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(34% 30% at 25% 25%, var(--bg-grad-a), transparent 70%),
+    radial-gradient(30% 26% at 78% 30%, var(--bg-grad-b), transparent 70%),
+    radial-gradient(34% 28% at 60% 80%, var(--bg-grad-c), transparent 70%);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translate(-4%, -3%) rotate(0deg); } to { transform: translate(5%, 4%) rotate(14deg) scale(1.08); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.tile, .relay { animation: rise .55s var(--spring) backwards; }
+.tile:nth-child(2) { animation-delay: 45ms; }
+.tile:nth-child(3) { animation-delay: 90ms; }
+.tile:nth-child(4) { animation-delay: 135ms; }
+.dl, .media { animation: rise .45s var(--spring) backwards; }
+:is(.dl, .media):nth-child(2) { animation-delay: 35ms; }
+:is(.dl, .media):nth-child(3) { animation-delay: 70ms; }
+:is(.dl, .media):nth-child(4) { animation-delay: 105ms; }
+:is(.dl, .media):nth-child(n + 5) { animation-delay: 140ms; }
+button.tile { transition: transform .35s var(--spring), border-color .2s; }
+button.tile:hover { transform: translateY(-2px); }
+button.tile:active, .relay:active { transform: scale(.97); }
+.btn { transition: background .15s, border-color .15s, transform .35s var(--spring); }
+.btn:active { transform: scale(.94); }
+.switch span::after { transition: transform .45s var(--spring); }
+.dl .bar > span { position: relative; transition: width 1s linear; }
+.dl[data-status="downloading"] .bar > span::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); background-size: 60px 100%; background-repeat: no-repeat;
+  animation: glint 1.8s linear infinite;
+}
+@keyframes glint { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
+/* The pressed choice glides to its new place, and the list changes places with the next one. */
+.tabs .seg [aria-pressed="true"] { view-transition-name: nav-choice; }
+.head .seg [aria-pressed="true"] { view-transition-name: list-choice; }
+#view > .box { view-transition-name: list-box; }
+::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .9, .25, 1.08); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .22s; }
+@media (prefers-reduced-motion: reduce) { body::before, .pulse::before, .pulse::after { display: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

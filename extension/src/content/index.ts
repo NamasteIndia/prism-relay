@@ -24,7 +24,9 @@ if (!window.__prismContentLoaded) {
     setMagnetCapture(decideMagnet([location.href], st.settings, st.paused));
     button.setVideoSites(st.settings.videoSites);
     button.setStyle(st.settings.videoButtonStyle);
-    const enable = () => button.setEnabled(st.settings.showVideoButton && !isExcluded([location.href], st.settings.excludedSites));
+    // Capture switched off, here or in the popup: nothing on the page offers itself either.
+    const capturing = st.settings.captureEnabled && !st.paused;
+    const enable = () => button.setEnabled(capturing && st.settings.showVideoButton && !isExcluded([location.href], st.settings.excludedSites));
     if (document.documentElement) enable();
     else document.addEventListener('DOMContentLoaded', enable, { once: true });
   };

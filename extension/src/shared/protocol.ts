@@ -293,6 +293,24 @@ export interface PopupDownload {
   etaSeconds?: number | null;
 }
 
+/** The Cloudflare Worker relay as the app last saw it. */
+export interface RelayStatus {
+  state: 'off' | 'checking' | 'ok' | 'key' | 'error' | 'unreachable';
+  host?: string | null;
+  pingMs?: number | null;
+  pings?: number[];
+  /** The Worker's address, and the one sites see when it fetches a file. */
+  ip?: string | null;
+  exitIp?: string | null;
+  /** The data centre: airport code, city, country code. */
+  colo?: string | null;
+  city?: string | null;
+  country?: string | null;
+  /** Cloudflare's own status worldwide. */
+  cloudflare?: 'none' | 'minor' | 'major' | 'critical' | null;
+  error?: string | null;
+}
+
 export interface DownloadsReply extends OkReply {
   /** Downloads running now, and all in the list. */
   active: number;
@@ -301,6 +319,9 @@ export interface DownloadsReply extends OkReply {
   counts?: Record<DownloadsTab, number>;
   downloadSpeed?: number;
   uploadSpeed?: number;
+  /** The last minute, one value a second, oldest first. Since 1.4.0, as `relay`. */
+  speeds?: { download: number[]; upload: number[] };
+  relay?: RelayStatus;
   /** Running, waiting, stopped, then finished ones. */
   downloads: PopupDownload[];
 }
@@ -313,6 +334,9 @@ export interface ActivityRequest {
 
 export interface ActivityReply extends OkReply {
   active: number;
+  /** Torrents that upload right now, and how fast (since 1.4.0). */
+  uploads?: number;
+  uploadSpeed?: number;
   /** All running downloads together, as far as their sizes are known. */
   percent?: number | null;
   speed: number;

@@ -70,13 +70,21 @@ async function load(): Promise<void> {
   fill(st.settings, st);
 }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function save(): Promise<void> {
   const r = await sendInternal<{ ok: boolean; state?: StoredState; error?: string }>({ kind: 'saveSettings', settings: read() });
   if (r?.ok && r.state) {
     fill(r.state.settings, r.state);
     setStatus(t('saved'), 'ok');
   } else setStatus(r?.error ?? t('couldNotSave'), 'bad');
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  void save();
+});
+// A switch does what it says at once: one left unsaved went on capturing.
+form.addEventListener('change', (e) => {
+  if (e.target instanceof HTMLInputElement && e.target.type === 'checkbox') void save();
 });
 
 $('reset').addEventListener('click', () => {

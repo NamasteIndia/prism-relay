@@ -4,6 +4,7 @@ import type { ActivityReply } from '../src/shared/protocol';
 
 const h = vi.hoisted(() => ({
   global: { text: '', title: '' },
+  colors: new Map<number | undefined, string>(),
   tabs: new Map<number, string | null>(),
   request: vi.fn(),
 }));
@@ -15,7 +16,7 @@ vi.mock('../src/shared/api', () => ({
         if (tabId === undefined) h.global.text = text ?? '';
         else h.tabs.set(tabId, text);
       },
-      setBadgeBackgroundColor: async () => {},
+      setBadgeBackgroundColor: async ({ tabId, color }: { tabId?: number; color: string }) => void h.colors.set(tabId, color),
       setBadgeTextColor: async () => {},
       setTitle: async ({ title }: { title: string }) => void (h.global.title = title),
     },
@@ -28,7 +29,7 @@ vi.mock('../src/background/sniffer', () => ({
 }));
 
 const { followActivity } = await import('../src/background/activity');
-const { activityText, activityTitle, setTabCount, showUnreachable } = await import('../src/background/badge');
+const { activityBadge, activityTitle, setTabCount, showUnreachable } = await import('../src/background/badge');
 
 const reply = (active: number, percent: number | null = null): ActivityReply => ({ ok: true, active, percent, speed: active ? 2_097_152 : 0, etaSeconds: active ? 200 : null });
 
@@ -40,10 +41,32 @@ describe('downloads on the toolbar icon', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('writes the progress and the details', () => {
-    expect(activityText(reply(1, 41.9))).toBe('41%');
-    expect(activityText(reply(1, 100))).toBe('99%');
-    expect(activityText(reply(1))).toBe('↓');
+  it('counts downloads in green and uploads in red', () => {
+    const [green, red] = ['#0f8a5f', '#e5484d'];
+    expect(activityBadge(reply(3, 41.9), true)).toEqual({ text: '3', color: green });
+    expect(activityBadge(reply(120), false).text).toBe('99+');
+    expect(activityBadge({ ...reply(0), uploads: 2 }, false)).toEqual({ text: '2', color: red });
+    const both = { ...reply(3), uploads: 2 };
+    expect([activityBadge(both, false), activityBadge(both, true)]).toEqual([{ text: '3', color: green }, { text: '2', color: red }]);
+    expect(activityTitle({ ...reply(0), uploads: 2, uploadSpeed: 1_048_576 })).toBe('Prism Relay — Uploading 2 torrents · 1.0 MB/s');
+    expect(activityTitle({ ...reply(1, 100), uploads: 1 })).toBe('Prism Relay — Downloading 1 file · 99% · 2.0 MB/s · 3m 20s\nUploading 1 torrent');
+  });
+
+  it('shows both in turns, on every tab, while there are both', async () => {
+    const both = { ...reply(3), uploads: 2 };
+    h.request.mockResolvedValueOnce(both).mockResolvedValueOnce(both).mockResolvedValueOnce(both).mockResolvedValueOnce({ ...reply(0), uploads: 1 }).mockRejectedValueOnce(new NativeError('bad_request', ''));
+    const running = followActivity();
+    const seen: unknown[] = [];
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(i ? 2000 : 0);
+      seen.push([h.global.text, h.colors.get(undefined) === h.colors.get(1) && h.colors.get(1)]);
+    }
+    expect(seen).toEqual([['3', '#0f8a5f'], ['2', '#e5484d'], ['3', '#0f8a5f'], ['1', '#e5484d']]);
+    await vi.advanceTimersByTimeAsync(2000);
+    await running;
+  });
+
+  it('writes the details', () => {
     expect(activityTitle(reply(2, 41.9))).toBe('Prism Relay — Downloading 2 files · 41% · 2.0 MB/s · 3m 20s');
     expect(activityTitle(reply(1))).toContain('Downloading 1 file · 2.0 MB/s');
   });
@@ -54,7 +77,7 @@ describe('downloads on the toolbar icon', () => {
     h.request
       .mockResolvedValueOnce(reply(0))
       .mockReturnValueOnce(new Promise((r) => (start = r)))
-      .mockResolvedValueOnce(reply(1, 60))
+      .mockResolvedValueOnce(reply(2, 60))
       .mockResolvedValueOnce(reply(0))
       .mockReturnValueOnce(new Promise((_, r) => (stop = r)));
     setTabCount(1, 1);
@@ -66,13 +89,13 @@ describe('downloads on the toolbar icon', () => {
 
     start(reply(1, 10));
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.global.text).toBe('10%');
+    expect(h.global.text).toBe('1');
     expect(h.tabs.get(1)).toBeNull();
     setTabCount(1, 1); // a video found meanwhile doesn't cover the progress
     expect(h.tabs.get(1)).toBeNull();
 
     await vi.advanceTimersByTimeAsync(2000);
-    expect(h.global.text).toBe('60%');
+    expect(h.global.text).toBe('2');
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.global).toEqual({ text: '', title: 'Prism Relay' });
     expect(h.tabs.get(1)).toBe('1');
@@ -95,7 +118,7 @@ describe('downloads on the toolbar icon', () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.global.text).toBe('');
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(h.global.text).toBe('30%');
+    expect(h.global.text).toBe('1');
     await vi.advanceTimersByTimeAsync(2000);
     await running;
     expect(h.request).toHaveBeenCalledTimes(5);

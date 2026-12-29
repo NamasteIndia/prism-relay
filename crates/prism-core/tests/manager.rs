@@ -545,6 +545,22 @@ async fn browser_messages_follow_protocol() {
             .all(|r| r.user_agent.as_deref() == Some("TestBrowser/1.0"))
     );
 
+    // Taking over downloads is switched off in the app: a captured one stays with the browser,
+    // whatever the extension's own settings say; one sent on purpose still comes.
+    core.update_settings(&serde_json::json!({"capture": {"enabled": false}}))
+        .unwrap();
+    let mut msg = serde_json::json!({
+        "id": "5", "type": "download", "url": server.url("/file/off.zip?size=1000&seed=6"),
+        "filename": "off.zip", "method": "GET", "source": "capture",
+    });
+    let off = core.handle(msg.clone()).await;
+    assert_eq!(
+        (&off["ok"], &off["accepted"]),
+        (&true.into(), &false.into())
+    );
+    msg["source"] = "contextMenu".into();
+    assert_eq!(core.handle(msg).await["accepted"], true);
+
     let batch = core
         .handle(serde_json::json!({"id": "3", "type": "batch", "pageUrl": "https://example.com", "title": "t",
             "kind": "links", "items": [{"url": "https://example.com/a.zip"}, {"url": "https://example.com/b.pdf"}]}))
@@ -1252,7 +1268,7 @@ async fn the_browser_hears_when_a_download_starts() {
     let ask = |wait: bool| serde_json::json!({"id": "1", "type": "activity", "wait": wait});
     let idle = core.handle(ask(false)).await;
     assert_eq!(idle["ok"], true, "{idle}");
-    assert_eq!(idle["active"], 0);
+    assert_eq!((&idle["active"], &idle["uploads"]), (&0.into(), &0.into()));
     assert!(idle["percent"].is_null() && idle["etaSeconds"].is_null());
     let waiting = tokio::spawn({
         let (core, ask) = (core.clone(), ask(true));

@@ -64,3 +64,22 @@ export function fileKind(name: string): FileKind {
   const ext = /\.([a-z0-9]{1,5})$/i.exec(name)?.[1]?.toLowerCase() ?? '';
   return KINDS.find(([, re]) => re.test(ext))?.[0] ?? 'other';
 }
+
+/** A smooth curve through `values` (oldest first) in a `w` × `h` box, and the area under it. */
+export function graph(values: number[], w: number, h: number): { line: string; area: string } {
+  const top = Math.max(1, ...values) * 1.08;
+  const step = w / Math.max(1, values.length - 1);
+  const at = values.map((v, i) => [i * step, h - 1 - (Math.max(0, v) / top) * (h - 3)] as const);
+  const n = (x: number) => x.toFixed(1);
+  let line = at.length ? `M${n(at[0]![0])} ${n(at[0]![1])}` : '';
+  for (let i = 1; i < at.length; i++) {
+    const [x0, y0] = at[i - 1]!;
+    const [x1, y1] = at[i]!;
+    const mid = n((x0 + x1) / 2);
+    line += `C${mid} ${n(y0)} ${mid} ${n(y1)} ${n(x1)} ${n(y1)}`;
+  }
+  return { line, area: line && `${line}L${n(w)} ${h}L0 ${h}Z` };
+}
+
+/** How good a ping is, for its colour. */
+export const pingLevel = (ms: number): 'good' | 'fair' | 'slow' => (ms < 120 ? 'good' : ms < 300 ? 'fair' : 'slow');

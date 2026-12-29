@@ -489,14 +489,20 @@ impl Core {
             .collect();
         json!({
             "ok": true, "active": active, "total": total, "counts": counts,
-            "downloadSpeed": speed, "uploadSpeed": upload, "downloads": list,
+            "downloadSpeed": speed, "uploadSpeed": upload, "speeds": self.speeds(),
+            "relay": self.relay_status(), "downloads": list,
         })
     }
 
     /// What `running` torrents and the shared ones upload, in bytes per second.
-    fn upload_speed(&self, running: &[&DownloadItem]) -> u64 {
+    pub(super) fn upload_speed(&self, running: &[&DownloadItem]) -> u64 {
+        self.upload_speeds(running).iter().sum()
+    }
+
+    /// Of each torrent, shared or still downloading.
+    fn upload_speeds(&self, running: &[&DownloadItem]) -> Vec<u64> {
         let Some(engine) = self.0.torrent.get() else {
-            return 0;
+            return Vec::new();
         };
         let mut speeds: std::collections::HashMap<String, u64> = self
             .shared_torrents()
@@ -508,20 +514,20 @@ impl Core {
                 speeds.insert(hash, p.upload_speed);
             }
         }
-        speeds.values().sum()
+        speeds.into_values().collect()
     }
 
-    /// What downloads now, for the extension's toolbar icon. With `wait`, the answer comes once
-    /// something downloads (or after [`ACTIVITY_WAIT`]), so an idle browser needn't keep asking.
+    /// What downloads and uploads now, for the extension's toolbar icon. With `wait`, the answer comes once
+    /// something does (or after [`ACTIVITY_WAIT`]), so an idle browser needn't keep asking.
     pub(crate) async fn browser_activity(&self, wait: bool) -> Value {
         // Before the first look: a download starting in between isn't missed.
         let mut events = self.subscribe();
-        if wait && self.active_items() == 0 {
+        if wait && !self.moves() {
             let started = async {
                 loop {
                     match events.recv().await {
                         Err(RecvError::Closed) => break,
-                        _ if self.active_items() > 0 => break,
+                        _ if self.moves() => break,
                         _ => {}
                     }
                 }
@@ -533,6 +539,7 @@ impl Core {
             let active = st.items.values().filter(|i| i.status.is_active());
             active.cloned().collect()
         };
+        let uploads = self.upload_speeds(&running.iter().collect::<Vec<_>>());
         let summaries: Vec<Value> = running.iter().map(|i| self.summary(i)).collect();
         let speed: u64 = summaries.iter().filter_map(|s| s["speed"].as_u64()).sum();
         // Downloads whose size isn't known can't count towards the percentage.
@@ -546,15 +553,22 @@ impl Core {
         json!({
             "ok": true,
             "active": running.len(),
+            // Torrents that send something at the moment.
+            "uploads": uploads.iter().filter(|s| **s > 0).count(),
+            "uploadSpeed": uploads.iter().sum::<u64>(),
             "percent": (size > 0).then_some(done as f64 * 100.0 / size as f64),
             "speed": speed,
             "etaSeconds": (size > done && speed > 0).then(|| (size - done).div_ceil(speed)),
         })
     }
 
-    fn active_items(&self) -> usize {
-        let st = self.0.state.lock();
-        st.items.values().filter(|i| i.status.is_active()).count()
+    /// Whether anything downloads, or a shared torrent uploads.
+    fn moves(&self) -> bool {
+        let downloads = {
+            let st = self.0.state.lock();
+            st.items.values().any(|i| i.status.is_active())
+        };
+        downloads || self.upload_speeds(&[]).iter().any(|s| *s > 0)
     }
 
     fn control_get(&self, msg: &Value) -> Reply {

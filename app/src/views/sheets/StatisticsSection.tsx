@@ -148,7 +148,7 @@ export function StatisticsSection() {
   );
 }
 
-function Group({ title, children }: { title?: string; children: ReactNode }) {
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="group">
       {title && <div className="group__t">{title}</div>}

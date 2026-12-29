@@ -6,6 +6,7 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField } from "../../components/Controls";
 import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
+import { RelayCard } from "../../components/Relay";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
 import { api, type HfContext, type IntegrationStatus, type ToolStatus, type TrackerListStatus } from "../../lib/api";
@@ -22,6 +23,7 @@ import { attempt, toast, useUi } from "../../lib/ui";
 import { copyText, pickFile, pickFolder, pickSavePath } from "../../lib/win";
 import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
+import { UsageSection } from "./UsageSection";
 import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
 import { demoHost } from "../../lib/demoHost";
 import { versionNewer } from "../../lib/version";
@@ -48,6 +50,7 @@ export const SECTIONS: Section[] = (
     { id: "advanced", label: tk("Advanced"), icon: "options" },
     { id: "shortcuts", label: tk("Keyboard shortcuts"), icon: "list" },
     { id: "statistics", label: tk("Statistics"), icon: "stats" },
+    { id: "usage", label: tk("Resource usage"), icon: "activity" },
     { id: "about", label: tk("About Prism Relay"), icon: "info" },
   ] as Section[]
 ).filter((x) => !(x.id === "browser" && demoHost())); // the website's live demo has no browser to connect
@@ -228,6 +231,19 @@ const Toggle = ({ title, hint, value, onChange }: { title: string; hint?: string
     <Switch checked={value} label={title} onChange={onChange} />
   </Row>
 );
+
+/** A password-like field whose text can be shown, to read or copy it. */
+function SecretField({ value, onCommit, label }: { value: string; onCommit: (v: string) => void; label: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="withbtn">
+      <TextField value={value} onCommit={onCommit} label={label} type={shown ? "text" : "password"} mono={shown} />
+      <button type="button" className="btn" aria-pressed={shown} onClick={() => setShown(!shown)}>
+        {shown ? t("Hide") : t("Show")}
+      </button>
+    </div>
+  );
+}
 
 function SectionBody({ id, s }: { id: string; s: Settings }) {
   switch (id) {
@@ -484,11 +500,12 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
           <Toggle title={t("Download through a Cloudflare Worker")} hint={t("Every HTTP(S) download goes through your Worker. Videos, torrents and FTP don't.")} value={!!s.proxy.relayEnabled} onChange={(v) => save({ proxy: { relayEnabled: v } })} />
           {s.proxy.relayEnabled && (
             <>
+              <RelayCard />
               <Row title={t("Worker URL")}>
                 <TextField value={s.proxy.relayUrl ?? ""} onCommit={(v) => save({ proxy: { relayUrl: v } })} label={t("Worker URL")} mono placeholder="https://name.account.workers.dev/" />
               </Row>
               <Row title={t("Worker key")}>
-                <TextField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} type="password" />
+                <SecretField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} />
               </Row>
               <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.")} align="start">
                 <ListField value={s.proxy.relayExclude ?? []} onCommit={(v) => save({ proxy: { relayExclude: v } })} label={t("Excluded sites")} placeholder="devuploads.com" rows={3} />
@@ -664,6 +681,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       return <Shortcuts />;
     case "statistics":
       return <StatisticsSection />;
+    case "usage":
+      return <UsageSection />;
     case "about":
       return <About />;
     default:

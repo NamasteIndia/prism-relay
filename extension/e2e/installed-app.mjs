@@ -3,7 +3,7 @@
 //   node extension/e2e/installed-app.mjs <Prism-Relay_*_x64-setup.exe> <dir for screenshots> [extension folder]
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -34,9 +34,16 @@ execFileSync(resolve(setup), ['/S']);
 const folder = join(process.env.LOCALAPPDATA, 'Prism');
 const host = join(folder, 'prism-native-host.exe');
 let app;
-const startApp = async () => {
-  app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env, stdio: 'ignore' });
-  assert.ok(await until('the app', 30_000, async () => existsSync(join(data, 'ipc.json'))), 'the app did not start');
+// The first start of a new program can take a while on a busy machine; one that hangs never ends.
+const startApp = async (dir = data) => {
+  app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env: { ...env, PRISM_DATA_DIR: dir }, stdio: 'ignore' });
+  const r = await until('the app', 120_000, async () => existsSync(join(dir, 'ipc.json')));
+  if (r) return r.took;
+  // Why not: how it ended (3221225725 is a stack overflow), and what it wrote down.
+  console.log('exit code:', app.exitCode, 'files:', existsSync(dir) && readdirSync(dir));
+  const logs = join(dir, 'logs');
+  for (const f of existsSync(logs) ? readdirSync(logs) : []) console.log(readFileSync(join(logs, f), 'utf8').slice(-6000));
+  assert.fail('the app did not start');
 };
 const stopApp = async () => {
   try {
@@ -50,9 +57,15 @@ const cli = (...args) => execFileSync(host, args, { env, encoding: 'utf8' });
 const add = (name) => cli('add', `http://127.0.0.1:8099/${name}?size=400000000`, '--folder', join(data, 'files'));
 
 // The first start creates the database.
-await startApp();
+console.log('first start:', await startApp(), 'ms');
 await sleep(5000);
 await stopApp();
+const starts = [];
+for (let i = 0; i < 12; i++) {
+  starts.push(await startApp(join(tmp, `start-${i}`)));
+  await stopApp();
+}
+console.log('starts with an empty folder (ms):', starts.join(', '));
 const db = new DatabaseSync(join(data, 'prism.db'));
 db.prepare('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)').run(
   'settings',
@@ -87,7 +100,7 @@ try {
   const badge = async () => (await worker()).evaluate(async () => ({ text: await chrome.action.getBadgeText({}), title: await chrome.action.getTitle({}) }));
   const progress = async () => {
     const b = await badge();
-    return /%|↓/.test(b.text) && b;
+    return /Downloading/.test(b.title) && b.text === '1' && b;
   };
   // Without developer mode the browser turns an unpacked extension off when it reloads. Set on the
   // extensions page: Windows discards a value written into the profile's preferences by anyone else.
@@ -129,7 +142,7 @@ try {
   await settings.screenshot({ path: join(out, 'settings.png') });
   await settings.close();
   const first = await badge();
-  check('the percentage moves', await until('moves', 20_000, async () => (await badge()).text !== first.text && [first.text, (await badge()).text]));
+  check('its tooltip follows the download', await until('moves', 20_000, async () => (await badge()).title !== first.title && [first.title, (await badge()).title]));
 
   // 3. Paused: nothing downloads. Then a second one, with both running all along.
   cli('pause', '--all');

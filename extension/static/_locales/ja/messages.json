@@ -428,6 +428,17 @@
       }
     }
   },
+  "badgeUploads": {
+    "message": "$value1$ 件のトレントをアップロード中",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeOneUpload": {
+    "message": "1 件のトレントをアップロード中"
+  },
   "badgeOneDownload": {
     "message": "1 件をダウンロード中"
   },
@@ -597,5 +608,29 @@
   },
   "credit": {
     "message": "Prism Relay は Jan Sechovec（@FortoGraphy）の Prism をもとにしています。"
+  },
+  "relay": {
+    "message": "リレー"
+  },
+  "relayIp": {
+    "message": "リレーのアドレス"
+  },
+  "relayExitIp": {
+    "message": "サイトから見えるアドレス"
+  },
+  "relayKey": {
+    "message": "キーが違います"
+  },
+  "relayError": {
+    "message": "動作していません"
+  },
+  "relayUnreachable": {
+    "message": "応答なし"
+  },
+  "cloudflareFine": {
+    "message": "Cloudflare 全体: 問題なし"
+  },
+  "cloudflareTrouble": {
+    "message": "Cloudflare で障害が報告されています"
   }
 }

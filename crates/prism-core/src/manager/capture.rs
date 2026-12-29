@@ -1701,6 +1701,11 @@ impl Core {
                         .and_then(|u| u.host_str().map(str::to_string))
                         .unwrap_or_default()
                 );
+                // Switched off here, but the extension follows settings of its own or doesn't know yet.
+                if s("source").as_deref() == Some("capture") && !self.settings().capture.enabled {
+                    tracing::info!("left to the browser: taking over downloads is off");
+                    return serde_json::json!({"ok": true, "accepted": false, "reason": "captureOff"});
+                }
                 let Some(url) = s("url").or_else(|| s("finalUrl")) else {
                     return fail("bad_request", "missing url".into());
                 };
