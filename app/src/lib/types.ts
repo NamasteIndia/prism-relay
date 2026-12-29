@@ -345,6 +345,9 @@ export interface Settings {
     relayStrict?: boolean;
     /** Sites that never go through the relay: a host or a domain with its subdomains. */
     relayExclude?: string[];
+    /** The Worker's copies in other regions, and the one in use ("" = `relayUrl`, near the user). */
+    relayRegions?: { id: string; url: string }[];
+    relayRegion?: string;
   };
   capture: {
     enabled: boolean;
@@ -531,6 +534,10 @@ export interface RelayStatus {
   /** The Worker's address, and the one sites see when it fetches a file. */
   ip: string | null;
   exitIp: string | null;
+  exitCountry?: string | null;
+  /** The one torrent peers see, while torrents go through the Worker. */
+  peerIp?: string | null;
+  peerCountry?: string | null;
   colo: string | null;
   city: string | null;
   country: string | null;

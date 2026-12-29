@@ -1543,5 +1543,14 @@
   "Create torrents": "إنشاء ملفات تورنت",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "ينشئ ملف .torrent ورابط magnet لملفاتك. في الشريط الجانبي ضمن الأدوات.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "يمكن للآخرين التنزيل منك بعد اكتمال التورنت. تستمر المشاركة بعد إعادة التشغيل ما دامت الملفات في مكانها.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تستمر مشاركته حتى توقفها في شريط الحالة أو في الإعدادات › التورنت."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تستمر مشاركته حتى توقفها في شريط الحالة أو في الإعدادات › التورنت.",
+  "Address torrent peers see": "العنوان الذي يراه أقران التورنت",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "تم ضبط الـ Worker على {region}، لكن عنوانه يُحتسب ضمن {country}. قد ترى المواقع التي تتحقق من البلد هذا الأخير.",
+  "Relay region": "منطقة المُرحِّل",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "المكان الذي يتصل منه المُرحِّل، للملفات والتورنت. الوضع التلقائي قريب من اتصالك بالإنترنت أو من خادم VPN لديك. تعيد ملفات التورنت الجارية الاتصال فورًا؛ أما الملفات فينطبق على التنزيلات التي تبدأ بعد التغيير.",
+  "not set up": "غير مُعدّة",
+  "Worker URL for {region}": "عنوان URL للـ Worker في {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "غير مستخدمة بعد: تحتاج كل منطقة إلى نسخة خاصة بها من الـ Worker لديك، بالمفتاح نفسه.",
+  "Clear it to go back to automatic.": "امسحه للعودة إلى الوضع التلقائي.",
+  "How to set it up": "كيفية الإعداد"
 }

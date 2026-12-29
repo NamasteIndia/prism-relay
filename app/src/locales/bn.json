@@ -1447,5 +1447,14 @@
   "Create torrents": "নিজের টরেন্ট তৈরি",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "আপনার নিজের ফাইলের জন্য .torrent ফাইল ও ম্যাগনেট লিংক তৈরি করে। সাইডবারে টুল-এর নিচে।",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "টরেন্ট সম্পূর্ণ হলে অন্যরা আপনার কাছ থেকে ডাউনলোড করতে পারে। ফাইলগুলো জায়গামতো থাকলে রিস্টার্টের পরেও চলতে থাকে।",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "স্ট্যাটাস বারে বা সেটিংস › টরেন্ট-এ থামানো পর্যন্ত এটি শেয়ার হতে থাকে।"
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "স্ট্যাটাস বারে বা সেটিংস › টরেন্ট-এ থামানো পর্যন্ত এটি শেয়ার হতে থাকে।",
+  "Address torrent peers see": "টরেন্ট পিয়াররা যে ঠিকানা দেখে",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker {region}-এ সেট করা, কিন্তু এর ঠিকানা {country} হিসেবে গণ্য হয়। যেসব সাইট দেশ যাচাই করে তারা সেটি দেখতে পারে।",
+  "Relay region": "রিলের অঞ্চল",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "ফাইল ও টরেন্টের জন্য আপনার রিলে কোথা থেকে সংযোগ করে। স্বয়ংক্রিয় মানে আপনার ইন্টারনেট সংযোগের কাছে, অথবা আপনার VPN সার্ভারের কাছে। চলমান টরেন্ট সঙ্গে সঙ্গে আবার সংযুক্ত হয়; ফাইলের ক্ষেত্রে এটি পরিবর্তনের পরে শুরু হওয়া ডাউনলোডে প্রযোজ্য।",
+  "not set up": "সেট আপ করা হয়নি",
+  "Worker URL for {region}": "{region}-এর জন্য Worker URL",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "এখনও ব্যবহৃত হচ্ছে না: প্রতিটি অঞ্চলের জন্য একই কী সহ আপনার Worker-এর আলাদা কপি দরকার।",
+  "Clear it to go back to automatic.": "স্বয়ংক্রিয়তে ফিরতে এটি মুছে দিন।",
+  "How to set it up": "কীভাবে সেট আপ করবেন"
 }

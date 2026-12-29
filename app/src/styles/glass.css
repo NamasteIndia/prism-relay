@@ -240,6 +240,9 @@
 .rcard__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 14px 0 0; }
 .rcard__facts dt { font-size: 12px; color: var(--text-tertiary); }
 .rcard__facts dd { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.rcard__addr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.srow__t2 .linklike { text-decoration: underline; text-underline-offset: 2px; }
+.rcard__note { margin: 12px 0 0; font-size: 12px; color: var(--warning); }
 .rcard__facts .ok { color: var(--success); }
 .rcard__facts .warn { color: var(--warning); }
 

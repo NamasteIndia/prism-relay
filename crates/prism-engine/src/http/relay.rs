@@ -28,6 +28,15 @@ pub(crate) const FINAL_URL_HEADER: &str = "x-relay-final-url";
 /// Header the relay sets on errors of its own (wrong key, host not allowed, its exception).
 pub(crate) const ERROR_HEADER: &str = "x-relay-error";
 
+/// The data centre a Worker with a region ran in, from Cloudflare's `cf-placement` header
+/// (`remote-SIN`, or `local-SIN` when it is the one that was reached anyway). `None` for a Worker
+/// without a region.
+pub fn placement_colo(headers: &reqwest::header::HeaderMap) -> Option<String> {
+    let v = headers.get("cf-placement")?.to_str().ok()?;
+    let code = v.trim().rsplit_once('-')?.1;
+    (code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())).then(|| code.to_string())
+}
+
 /// A configured relay.
 #[derive(Debug, Clone)]
 pub(crate) struct Relay {
@@ -227,6 +236,16 @@ mod tests {
 
     fn u(s: &str) -> Url {
         Url::parse(s).unwrap()
+    }
+
+    #[test]
+    fn the_region_comes_from_the_placement_header() {
+        let mut h = reqwest::header::HeaderMap::new();
+        assert_eq!(placement_colo(&h), None);
+        for (v, colo) in [("remote-SIN", Some("SIN")), ("local-BOM", Some("BOM")), ("none", None)] {
+            h.insert("cf-placement", v.parse().unwrap());
+            assert_eq!(placement_colo(&h).as_deref(), colo, "{v}");
+        }
     }
 
     #[test]

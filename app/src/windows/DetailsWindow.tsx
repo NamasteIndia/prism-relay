@@ -11,7 +11,7 @@ import { api, inTauri } from "../lib/api";
 import { formatBytes, formatDuration, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
 import { canPause, formatPct, progressOf, statusView, toggledSpeedLimit } from "../lib/present";
-import { siteMatches } from "../lib/relay";
+import { relayAddress, siteMatches } from "../lib/relay";
 import { useApp } from "../lib/store";
 import { attempt } from "../lib/ui";
 import { formatRange, ltr } from "../lib/videoPart";
@@ -65,7 +65,7 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
 
   // "Skip relay": where the Cloudflare relay would carry this download, or strict mode holds it back.
   const relayKind = item.kind === "http" || (!!settings?.proxy.relayStrict && item.kind !== "torrent");
-  const relayOn = !!settings?.proxy.relayEnabled && !!settings.proxy.relayUrl?.trim() && relayKind;
+  const relayOn = !!settings?.proxy.relayEnabled && !!relayAddress(settings.proxy) && relayKind;
   const host = hostnameOf(item.url);
   const site = host.replace(/^www\./, "");
   const excludedSite = relayOn ? (settings?.proxy.relayExclude ?? []).find((e) => siteMatches(host, e)) : undefined;

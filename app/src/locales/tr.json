@@ -1447,5 +1447,14 @@
   "Create torrents": "Torrent oluşturma",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Kendi dosyalarınız için bir .torrent dosyası ve magnet bağlantısı oluşturur. Kenar çubuğunda Araçlar altında.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Bir torrent tamamlanınca başkaları sizden indirebilir. Dosyalar yerinde kaldıkça yeniden başlattıktan sonra da sürer.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Durum çubuğunda veya Ayarlar › Torrentler bölümünde durdurana kadar paylaşılır."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Durum çubuğunda veya Ayarlar › Torrentler bölümünde durdurana kadar paylaşılır.",
+  "Address torrent peers see": "Torrent eşlerinin gördüğü adres",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker {region} olarak ayarlı, ancak adresi {country} olarak görünüyor. Ülkeyi denetleyen siteler bunu görebilir.",
+  "Relay region": "Aktarıcı bölgesi",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Aktarıcınızın dosyalar ve torrentler için nereden bağlandığı. Otomatik, internet bağlantınıza veya VPN sunucunuza yakın olandır. Çalışan torrentler hemen yeniden bağlanır; dosyalarda değişiklikten sonra başlayan indirmeler için geçerlidir.",
+  "not set up": "ayarlanmadı",
+  "Worker URL for {region}": "{region} için Worker URL'si",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Henüz kullanılmıyor: her bölge, Worker'ınızın aynı anahtara sahip kendi kopyasına ihtiyaç duyar.",
+  "Clear it to go back to automatic.": "Otomatiğe dönmek için temizleyin.",
+  "How to set it up": "Nasıl ayarlanır"
 }

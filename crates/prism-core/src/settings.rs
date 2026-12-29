@@ -454,6 +454,15 @@ pub enum ProxyMode {
     Socks5,
 }
 
+/// A copy of the Worker that runs in one region (`relay/wrangler.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct RelayRegion {
+    /// The region's name in the picker and in `relay/wrangler.toml`, e.g. `singapore`.
+    pub id: String,
+    pub url: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Proxy {
@@ -482,6 +491,23 @@ pub struct Proxy {
     /// Sites that never go through the relay (Settings › Proxy › Excluded sites, or "Always
     /// for this site" in the progress window): a host or a domain with its subdomains.
     pub relay_exclude: Vec<String>,
+    /// The Worker's copies in other regions, with the same key.
+    pub relay_regions: Vec<RelayRegion>,
+    /// The region in use (one of `relay_regions`); empty = `relay_url`, which runs near the user
+    /// (or their VPN's server).
+    pub relay_region: String,
+}
+
+impl Proxy {
+    /// The address of the Worker in use: the chosen region's, else the main one.
+    pub fn relay_address(&self) -> &str {
+        self.relay_regions
+            .iter()
+            .find(|r| !self.relay_region.is_empty() && r.id == self.relay_region)
+            .map(|r| r.url.trim())
+            .filter(|u| !u.is_empty())
+            .unwrap_or_else(|| self.relay_url.trim())
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

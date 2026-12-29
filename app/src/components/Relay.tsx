@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Icon } from "../design/icons";
 import { t } from "../lib/i18n";
-import { openUrl } from "../lib/links";
-import { cloudflareText, pingLevel, relayBusy, relayPlace, relayState, relayTone, relayUse, useRelay } from "../lib/relay";
+import { openUrl, REPO_URL } from "../lib/links";
+import { activeRegion, cloudflareText, pingLevel, REGIONS, regionName, regionUrl, regionUrlExample, relayBusy, relayPlace, relayState, relayTone, relayUse, useRelay, withRegionUrl } from "../lib/relay";
+import { patchSettings } from "../lib/actions";
 import { useApp } from "../lib/store";
-import type { DownloadItem, RelayStatus } from "../lib/types";
+import type { DownloadItem, RelayStatus, Settings } from "../lib/types";
 import { useUi } from "../lib/ui";
-import { Flag } from "./ServerFlag";
+import { Row, Select, TextField } from "./Controls";
+import { countryName, Flag } from "./ServerFlag";
 
 /** The dot of the relay's state; each new look sends a ring out from it. */
 function Pulse({ s }: { s: RelayStatus }) {
@@ -45,12 +48,15 @@ export function RelayChip() {
 /** Settings › Proxy: everything known about the relay. */
 export function RelayCard() {
   const s = useRelay();
+  const region = useApp((x) => x.settings && activeRegion(x.settings.proxy));
   if (!s || s.state === "off") return null;
   const place = relayPlace(s);
   const facts: [string, React.ReactNode][] = [];
   if (place) facts.push([t("Location"), <>{s.country && <Flag code={s.country} />} {place}</>]);
   if (s.ip) facts.push([t("Relay address"), <span className="mono selectable">{s.ip}</span>]);
-  if (s.exitIp) facts.push([t("Address sites see"), <span className="mono selectable">{s.exitIp}</span>]);
+  if (s.exitIp) facts.push([t("Address sites see"), <Address ip={s.exitIp} country={s.exitCountry} />]);
+  if (s.peerIp) facts.push([t("Address torrent peers see"), <Address ip={s.peerIp} country={s.peerCountry} />]);
+  const elsewhere = region && [s.exitCountry, s.peerCountry].find((c) => c && c !== region.country);
   if (s.cloudflare)
     facts.push([
       t("Cloudflare worldwide"),
@@ -84,7 +90,71 @@ export function RelayCard() {
           ))}
         </dl>
       )}
+      {elsewhere && (
+        <p className="rcard__note">
+          <Icon name="warning" size={13} /> {t("The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.", { region: regionName(region), country: countryName(elsewhere) })}
+        </p>
+      )}
     </div>
+  );
+}
+
+function Address({ ip, country }: { ip: string; country?: string | null }) {
+  return (
+    <span className="rcard__addr" data-tip={country ? "ipinfo.io" : undefined}>
+      {country && (
+        <>
+          <Flag code={country} /> {countryName(country)}
+        </>
+      )}
+      <span className="mono selectable">{ip}</span>
+    </span>
+  );
+}
+
+/** Settings › Proxy: which region's Worker carries files and torrents. A region counts once its address is known. */
+export function RelayRegionRows({ proxy }: { proxy: Settings["proxy"] }) {
+  const active = activeRegion(proxy)?.id ?? "";
+  // A region without an address: chosen here, but not in use yet.
+  const [wanted, setWanted] = useState("");
+  const shown = wanted || active;
+  const region = REGIONS.find((r) => r.id === shown);
+  const pick = (id: string) => {
+    const ready = !id || !!regionUrl(proxy, id);
+    setWanted(ready ? "" : id);
+    if (ready) void patchSettings({ proxy: { relayRegion: id } });
+  };
+  const setUrl = (url: string) => {
+    void patchSettings({ proxy: withRegionUrl(proxy, shown, url) });
+    setWanted("");
+  };
+  return (
+    <>
+      <Row title={t("Relay region")} hint={t("Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.")}>
+        <Select
+          label={t("Relay region")}
+          value={shown}
+          onChange={pick}
+          options={[{ value: "", label: t("Automatic") }, ...REGIONS.map((r) => ({ value: r.id, label: regionName(r), hint: regionUrl(proxy, r.id) ? undefined : t("not set up") }))]}
+          width={220}
+        />
+      </Row>
+      {region && (
+        <Row
+          title={t("Worker URL for {region}", { region: regionName(region) })}
+          hint={
+            <>
+              {wanted ? t("Not in use yet: each region needs its own copy of your Worker, with the same key.") : t("Clear it to go back to automatic.")}{" "}
+              <button type="button" className="linklike" onClick={() => openUrl(`${REPO_URL}/blob/main/relay/README.md#regions`)}>
+                {t("How to set it up")}
+              </button>
+            </>
+          }
+        >
+          <TextField key={region.id} value={regionUrl(proxy, region.id)} onCommit={setUrl} label={t("Worker URL for {region}", { region: regionName(region) })} mono placeholder={regionUrlExample(proxy, region.id)} />
+        </Row>
+      )}
+    </>
   );
 }
 

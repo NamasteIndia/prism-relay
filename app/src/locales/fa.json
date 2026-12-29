@@ -1447,5 +1447,14 @@
   "Create torrents": "ساخت تورنت‌ها",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "برای پرونده‌های خودتان یک پروندهٔ .torrent و پیوند magnet می‌سازد. در نوار کناری، زیر ابزارها.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "پس از کامل شدن تورنت، دیگران می‌توانند از شما بارگیری کنند. تا وقتی پرونده‌ها سر جایشان باشند، پس از راه‌اندازی دوباره هم ادامه می‌یابد.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تا وقتی در نوار وضعیت یا در تنظیمات › تورنت‌ها متوقفش نکنید، به اشتراک گذاشته می‌شود."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تا وقتی در نوار وضعیت یا در تنظیمات › تورنت‌ها متوقفش نکنید، به اشتراک گذاشته می‌شود.",
+  "Address torrent peers see": "نشانی‌ای که همتاهای تورنت می‌بینند",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker روی {region} تنظیم شده، اما نشانی آن متعلق به {country} به شمار می‌آید. سایت‌هایی که کشور را بررسی می‌کنند ممکن است آن را ببینند.",
+  "Relay region": "منطقهٔ رله",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "رلهٔ شما برای فایل‌ها و تورنت‌ها از کجا وصل می‌شود. حالت خودکار نزدیک اتصال اینترنت شما یا سرور VPN شماست. تورنت‌های در حال اجرا بی‌درنگ دوباره وصل می‌شوند؛ برای فایل‌ها، روی دانلودهایی اعمال می‌شود که پس از تغییر شروع شوند.",
+  "not set up": "تنظیم نشده",
+  "Worker URL for {region}": "نشانی Worker برای {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "هنوز استفاده نمی‌شود: هر منطقه به نسخهٔ جداگانه‌ای از Worker شما با همان کلید نیاز دارد.",
+  "Clear it to go back to automatic.": "برای بازگشت به حالت خودکار، آن را پاک کنید.",
+  "How to set it up": "روش راه‌اندازی"
 }

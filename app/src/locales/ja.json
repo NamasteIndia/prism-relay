@@ -1423,5 +1423,14 @@
   "Create torrents": "トレントの作成",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "自分のファイルから .torrent ファイルとマグネットリンクを作ります。サイドバーの「ツール」にあります。",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "トレントが完了すると、ほかの人があなたからダウンロードできます。ファイルが元の場所にある限り、再起動後も続きます。",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "ステータスバーまたは「設定 › トレント」で停止するまで共有されます。"
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "ステータスバーまたは「設定 › トレント」で停止するまで共有されます。",
+  "Address torrent peers see": "トレントのピアから見えるアドレス",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker は {region} に設定されていますが、そのアドレスは {country} とみなされます。国を確認するサイトにはこちらが見える場合があります。",
+  "Relay region": "リレーの地域",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "ファイルとトレントで、リレーがどこから接続するか。自動では、お使いのインターネット接続または VPN サーバーの近くになります。実行中のトレントはすぐに再接続し、ファイルは変更後に開始したダウンロードから適用されます。",
+  "not set up": "未設定",
+  "Worker URL for {region}": "{region} の Worker の URL",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "まだ使用されていません。地域ごとに、同じキーを持つ Worker のコピーが必要です。",
+  "Clear it to go back to automatic.": "空にすると自動に戻ります。",
+  "How to set it up": "設定方法"
 }

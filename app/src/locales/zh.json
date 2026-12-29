@@ -1423,5 +1423,14 @@
   "Create torrents": "制作种子",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "为你自己的文件生成 .torrent 文件和磁力链接。位于侧边栏的“工具”下。",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "种子下载完成后，其他人可以从你这里下载。只要文件留在原处，重启后会继续。",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "它会一直分享，直到你在状态栏或“设置 › 种子”中停止。"
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "它会一直分享，直到你在状态栏或“设置 › 种子”中停止。",
+  "Address torrent peers see": "种子节点看到的地址",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Worker 设置在 {region}，但其地址被归为 {country}。检查国家/地区的网站可能会看到后者。",
+  "Relay region": "中继区域",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "中继从哪里连接，适用于文件和种子。“自动”会选择靠近您的网络连接或 VPN 服务器的位置。正在运行的种子会立即重新连接；对于文件，适用于更改后开始的下载。",
+  "not set up": "未设置",
+  "Worker URL for {region}": "{region} 的 Worker URL",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "尚未使用：每个区域都需要您的 Worker 的一个独立副本，并使用相同的密钥。",
+  "Clear it to go back to automatic.": "清空即可恢复自动。",
+  "How to set it up": "如何设置"
 }

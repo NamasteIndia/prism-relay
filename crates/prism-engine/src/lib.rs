@@ -58,6 +58,7 @@ pub use engine::Engine;
 pub use error::EngineError;
 pub use heard::relay_heard;
 pub use hostlimits::HostLimit;
+pub use http::relay::placement_colo;
 pub use http::remote::{RemoteFile, RemoteStream};
 pub use job::DownloadHandle;
 pub use limiter::{MAX_ACQUIRE, RateLimiter};
@@ -73,5 +74,5 @@ pub use request::{
 };
 pub use resume::{MediaResumeState, RESUME_STATE_VERSION, ResumeKind, ResumeState, SegmentState};
 pub use small::{SmallFile, SmallResponse, fetch_small, fetch_small_file};
-pub use tunnel::start_tcp_tunnel;
+pub use tunnel::{TcpTunnel, start_tcp_tunnel, tunnel_get};
 pub use url::Url;

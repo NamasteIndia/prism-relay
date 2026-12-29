@@ -1447,5 +1447,14 @@
   "Create torrents": "Torrents erstellen",
   "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Erstellt eine .torrent-Datei und einen Magnet-Link für eigene Dateien. In der Seitenleiste unter Tools.",
   "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Andere können von dir herunterladen, sobald ein Torrent vollständig ist. Das geht nach einem Neustart weiter, solange die Dateien an ihrem Platz bleiben.",
-  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Er wird geteilt, bis du es in der Statusleiste oder unter Einstellungen › Torrents beendest."
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Er wird geteilt, bis du es in der Statusleiste oder unter Einstellungen › Torrents beendest.",
+  "Address torrent peers see": "Adresse, die Torrent-Peers sehen",
+  "The Worker is set to {region}, but its address counts as {country}. Sites that check the country may see that one.": "Der Worker ist auf {region} eingestellt, seine Adresse zählt aber zu {country}. Websites, die das Land prüfen, sehen möglicherweise dieses.",
+  "Relay region": "Relay-Region",
+  "Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.": "Von wo aus dein Relay sich verbindet, für Dateien und Torrents. Automatisch ist nahe deiner Internetverbindung oder nahe dem Server deines VPN. Laufende Torrents verbinden sich sofort neu; bei Dateien gilt es für Downloads, die nach der Änderung starten.",
+  "not set up": "nicht eingerichtet",
+  "Worker URL for {region}": "Worker-URL für {region}",
+  "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Noch nicht in Gebrauch: Jede Region braucht eine eigene Kopie deines Workers mit demselben Schlüssel.",
+  "Clear it to go back to automatic.": "Leeren, um zu „Automatisch“ zurückzukehren.",
+  "How to set it up": "So richtest du es ein"
 }
