@@ -22,7 +22,7 @@ import type {
   VideoCapture,
   ZipFile,
   SharedTorrent,
-  RelayStatus,
+  RelayStatus, V2rayStatus,
   Speeds,
   UsageNow,
   UsagePoint,
@@ -182,12 +182,15 @@ function demoParam(name: string): string | null {
   return typeof location === "undefined" ? null : new URLSearchParams(location.search).get(name);
 }
 
+const demoV2ray = (): V2rayStatus => ({ state: "on", error: null, progress: null, pingMs: 62, exitIp: "203.0.113.80", exitCountry: "DE", version: "26.12.22", restartForTorrents: false, tunnel: demoParam("tunnel") === "1", tunnelDeclined: demoParam("tunnel") === "declined" });
+
 const settings: Settings = {
   general: { launchAtStartup: true, startMinimized: false, closeToTray: true, hideTrayIcon: false, showCaptureDialog: true, skipDialogForCategorized: false, showProgressWindow: false, progressWindowInBackgroundOnly: false, showCompletionDialog: true, completionWindowInBackgroundOnly: false, notifications: true, notifyOnAdd: false, notifyOnStart: false, confirmDelete: true, useTrash: true, checkUpdates: true, language: "", removeDeletedFiles: false, hideDockIcon: false },
   appearance: { theme: (demoParam("theme") as "dark" | "light" | null) ?? "system", accent: "prism", density: demoParam("density") === "compact" ? "compact" : "comfortable", motion: "system", reduceTransparency: false, windowMaterial: false, visibleColumns: ["name", "size", "status", "progress", "speed", "eta", "added"], compactView: demoParam("compact") === "1", showCategories: true, fileIcons: demoParam("icons") === "classic" ? "classic" : "glass" },
   downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, slowForApps: false, slowApps: ["vlc.exe", "mpv.exe", "obs64.exe"], slowAppsLimit: MB, leaveRoom: false, leaveRoomPercent: 80, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, secondaryAction: { type: "later" } },
   connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0, torrentTrackers: [], torrentsEnabled: true, torrentSeedRatio: 0, torrentSeedMinutes: 0, trackerListsEnabled: false, trackerLists: ["https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"] },
   proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false, relayEnabled: true, relayUrl: "https://relay.example.workers.dev/", relayKey: "demo", relayTorrents: false, relayExclude: ["vexfile.com"], relayRegions: [], relayRegion: "" },
+  v2ray: { enabled: demoParam("v2ray") === "1", servers: [{ id: "demo", name: "My server", kind: "vless", address: "edge.example.com:443", link: "vless://demo@edge.example.com:443" }, { id: "demo2", name: "Frankfurt", kind: "trojan", address: "fra.example.com:443", link: "trojan://demo@fra.example.com:443" }], server: "demo", files: true, torrents: false, browser: false, tunnel: demoParam("tunnel") === "1", direct: [], port: 10818 },
   capture: { enabled: true, allTypes: false, magnetLinks: true, extensions: ["zip", "rar", "7z", "exe", "msi", "iso", "mp4", "mkv", "mp3", "pdf"], mimeTypes: ["application/octet-stream"], excludedSites: ["*.update.microsoft.com"], minSizeKb: 0, bypassKey: "alt", videoButton: true, videoMinDurationSecs: 0 },
   sounds: { enabled: true, onComplete: true, onFailed: true, onQueueDone: true, volume: 0.6, completeSound: "classic", customComplete: "", customFailed: "", customQueue: "" },
   clipboard: { monitor: true, ask: true },
@@ -1079,6 +1082,9 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   // Settings › Statistics: thirty days of made-up history, the same on every visit.
   statistics: () => demoStatistics(),
   seeded_bytes: () => 42.7 * GB,
+  v2ray_status: () => demoV2ray(),
+  v2ray_test: () => demoV2ray(),
+  v2ray_add: () => 0,
   relay_status: (): RelayStatus => {
     demoPings.push(44 + Math.round(Math.random() * 18));
     if (demoPings.length > 30) demoPings.shift();

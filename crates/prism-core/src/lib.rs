@@ -8,6 +8,7 @@
 pub mod accent;
 pub mod antivirus;
 pub mod autolimit;
+pub mod browser_proxy;
 pub mod categories;
 pub mod clipboard;
 pub mod db;
@@ -27,6 +28,7 @@ pub mod settings;
 pub mod stats;
 pub mod unzip;
 pub mod usage;
+pub mod v2ray;
 mod zipdir;
 
 /// User agent used when neither the browser nor the user supplied one.

@@ -89,6 +89,17 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   answer), at most every 10 s. Without an answer in time it is `busy`, not unreachable, while downloads or the torrent
   tunnel get bytes from it (`relay_heard` in the engine's `heard.rs`). `relayUse` (`app/src/lib/relay.ts`) says per download whether the relay carries it, for
   torrents from `request.torrentRoute`, which each run sets from how the session was started. Shown by `app/src/components/Relay.tsx` and the popup's `#relay`.
+- V2Ray (`v2ray.rs` links and Xray configuration, `manager/v2ray.rs` runs it, `browser_proxy.rs`, Settings › V2Ray, since
+  1.7.0): Xray is downloaded into `tools/xray-<version>` when first turned on, never bundled. `ENGINE_VERSION` is pinned because
+  Xray drops settings in ordinary releases (`vnext` in 26.x): after changing it, run `real_engine` (ignored by default; `ci.yml`
+  runs it). It listens on `v2ray.port`; `jobs::proxy_config` is V2Ray while it carries files, `own_proxy` the proxy from
+  Settings. Never fall back to a direct connection when it fails. The browser gets a PAC script the app serves, not a fixed
+  proxy, so that a crash can't leave it without internet. Server links hold passwords: keep them out of logs and diagnostics.
+- V2Ray for the whole device (`v2ray.tunnel`, `manager/tunnel.rs`): Xray's own `tun` inbound with Wintun, run by a second copy of
+  the app as administrator (`--v2ray-tunnel <pipe>`, one UAC prompt per start of the app or switch). The helper checks the
+  engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself
+  what would show the prompt again, and give the helper nothing it would run or write unchecked. Prism Relay's own connections stay
+  outside (the `process` rule), so its switches keep their meaning. `real_tunnel` in `ci.yml` tries it on the runner.
 - Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.
