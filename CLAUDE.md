@@ -150,6 +150,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   file's own icon.
 - Notifications on add/start: `general.notifyOnAdd` / `notifyOnStart` (off by default), sent from
   `side_effects` in `app/src-tauri/src/main.rs` (`Bursts.started` remembers announced runs).
+- Screenshots in `docs/screenshots/` (README, guides, website) come from `node scripts/screenshots.mjs`, which draws the
+  interface's demo (`app/src/lib/mock.ts`) and the built extension's popup with made-up data; run it again when what they show
+  changes, and never use pictures of a real computer.
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
   https://namasteindia.github.io/prism-relay/). `site/` is upstream's site, not deployed.
 - Torrents through the relay are experimental and likely against Cloudflare's terms: keep the
