@@ -1368,10 +1368,8 @@
   "Drop a file or folder here": "Αποθέστε εδώ ένα αρχείο ή έναν φάκελο",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Για προγράμματα αναπαραγωγής, κλήσεις και ροές. Ένα βίντεο στο πρόγραμμα περιήγησης δεν εντοπίζεται.",
   "In minutes; 0 = no time limit": "Σε λεπτά· 0 = χωρίς χρονικό όριο",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Διαμοιράζεται μέχρι να το σταματήσετε στη γραμμή κατάστασης ή να κλείσετε το Prism Relay.",
   "Leave part of the connection free": "Να μένει ελεύθερο μέρος της σύνδεσης",
   "Not read yet": "Δεν έχουν διαβαστεί ακόμη",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Άλλοι μπορούν να κατεβάζουν από εσάς μέχρι να σταλεί τόσες φορές το μέγεθός του. Ο διαμοιρασμός τελειώνει και όταν κλείσει το Prism Relay.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Το Prism Relay μετρά τη σύνδεση κατεβάζοντας πού και πού με πλήρη ταχύτητα για λίγα δευτερόλεπτα.",
   "Private: only its own trackers may find people for it": "Ιδιωτικό: μόνο οι δικοί του tracker μπορούν να βρίσκουν χρήστες",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Διαβάζει αυτές τις δημόσιες λίστες μία φορά την ημέρα και προσθέτει σε κάθε torrent τους tracker που λειτουργούν.",
@@ -1429,5 +1427,16 @@
   "Time range": "Χρονικό διάστημα",
   "Upload speed": "Ταχύτητα αποστολής",
   "Usage history": "Ιστορικό χρήσης",
-  "Wrong key": "Λάθος κλειδί"
+  "Wrong key": "Λάθος κλειδί",
+  "Seeding": "Διαμοιρασμός (seeding)",
+  "Stop at ratio": "Διακοπή στην αναλογία",
+  "How many times its own size a torrent uploads": "Πόσες φορές το μέγεθός του ανεβάζει ένα torrent",
+  "Upload limit": "Όριο αποστολής",
+  "For all torrents together": "Για όλα τα torrent μαζί",
+  "Uploaded in total": "Συνολική αποστολή",
+  "Nothing is shared at the moment.": "Δεν μοιράζεται τίποτα αυτή τη στιγμή.",
+  "Create torrents": "Δημιουργία των δικών σας torrent",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Δημιουργεί ένα αρχείο .torrent και έναν σύνδεσμο magnet για τα δικά σας αρχεία. Στην πλαϊνή γραμμή, στα Εργαλεία.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Άλλοι μπορούν να κατεβάζουν από εσάς μόλις ολοκληρωθεί ένα torrent. Συνεχίζεται μετά από επανεκκίνηση, όσο τα αρχεία μένουν στη θέση τους.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Μοιράζεται μέχρι να το σταματήσετε στη γραμμή κατάστασης ή στις Ρυθμίσεις › Torrent."
 }

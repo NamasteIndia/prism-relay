@@ -372,15 +372,21 @@ pub struct Connection {
     /// Trackers added to every torrent next to its own (#175), as the user typed them; see
     /// [`Connection::extra_trackers`].
     pub torrent_trackers: Vec<String>,
-    /// Settings › Connection › Torrents › "Torrents": off, the torrent session never starts, so
+    /// Settings › Torrents › "Torrents": off, the torrent session never starts, so
     /// Prism makes no BitTorrent connections at all (no DHT, peers, trackers or UPnP), even with
     /// torrents in the list. `.torrent` files are then downloaded as ordinary files.
     pub torrents_enabled: bool,
-    /// Keep sharing a finished torrent until this many times its size was sent (0 = stop as soon
-    /// as it is complete). Sharing also ends when Prism closes.
+    /// Go on uploading finished torrents, also after a restart. Not there in settings from before
+    /// 1.5.0, where a ratio of 0 meant off: see [`Connection::seeding`].
+    pub torrent_seeding: Option<bool>,
+    /// Until this many times a torrent's size was sent (0 = no limit) ...
     pub torrent_seed_ratio: f64,
     /// ... or for this many minutes, whichever comes first (0 = no time limit).
     pub torrent_seed_minutes: u32,
+    /// The most all torrents together upload, in bytes/s (0 = only the general limit).
+    pub torrent_upload_limit: u64,
+    /// "Create torrent" is offered.
+    pub torrent_create: bool,
     /// Fetch [`Self::tracker_lists`] once a day and add the trackers that answer to every torrent
     /// (see `manager::trackers`).
     pub tracker_lists_enabled: bool,
@@ -393,6 +399,14 @@ pub const DEFAULT_TRACKER_LIST: &str =
     "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt";
 
 impl Connection {
+    /// Whether finished torrents are seeded.
+    pub fn seeding(&self) -> bool {
+        self.torrents_enabled
+            && self
+                .torrent_seeding
+                .unwrap_or(self.torrent_seed_ratio > 0.0)
+    }
+
     /// The torrent trackers that are tracker addresses (udp, http(s) or ws(s) URLs), each once.
     pub fn extra_trackers(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
@@ -419,8 +433,11 @@ impl Default for Connection {
             max_connections_per_host: 0,
             torrent_trackers: Vec::new(),
             torrents_enabled: true,
+            torrent_seeding: None,
             torrent_seed_ratio: 0.0,
             torrent_seed_minutes: 0,
+            torrent_upload_limit: 0,
+            torrent_create: true,
             tracker_lists_enabled: false,
             tracker_lists: vec![DEFAULT_TRACKER_LIST.into()],
         }

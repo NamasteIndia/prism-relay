@@ -1416,10 +1416,8 @@
   "Drop a file or folder here": "Přetáhněte sem soubor nebo složku",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Pro přehrávače, hovory a streamování. Video v prohlížeči se nepozná.",
   "In minutes; 0 = no time limit": "V minutách; 0 = bez časového limitu",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Sdílí se, dokud to nezastavíte ve stavovém řádku nebo nezavřete Prism Relay.",
   "Leave part of the connection free": "Nechat část připojení volnou",
   "Not read yet": "Zatím nenačteno",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Ostatní mohou stahovat od vás, dokud se neodešle tolikanásobek velikosti. Sdílení skončí i zavřením Prism Relay.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay měří připojení tak, že občas pár sekund stahuje plnou rychlostí.",
   "Private: only its own trackers may find people for it": "Soukromý: lidi pro něj smějí hledat jen jeho vlastní trackery",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Jednou denně načte tyto veřejné seznamy a přidá fungující trackery ke každému torrentu.",
@@ -1477,5 +1475,16 @@
   "Time range": "Období",
   "Upload speed": "Rychlost odesílání",
   "Usage history": "Historie využití",
-  "Wrong key": "Nesprávný klíč"
+  "Wrong key": "Nesprávný klíč",
+  "Seeding": "Seedování",
+  "Stop at ratio": "Zastavit při poměru",
+  "How many times its own size a torrent uploads": "Kolikrát torrent odešle svou vlastní velikost",
+  "Upload limit": "Limit odesílání",
+  "For all torrents together": "Pro všechny torrenty dohromady",
+  "Uploaded in total": "Odesláno celkem",
+  "Nothing is shared at the moment.": "Právě se nic nesdílí.",
+  "Create torrents": "Vytvářet torrenty",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Vytvoří soubor .torrent a odkaz magnet pro vaše soubory. V postranním panelu v části Nástroje.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Ostatní od vás mohou stahovat, jakmile je torrent úplný. Po restartu pokračuje, dokud soubory zůstanou na místě.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Sdílí se, dokud to nezastavíte ve stavovém řádku nebo v Nastavení › Torrenty."
 }

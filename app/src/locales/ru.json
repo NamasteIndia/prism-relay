@@ -1416,10 +1416,8 @@
   "Drop a file or folder here": "Перетащите сюда файл или папку",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Для плееров, звонков и трансляций. Видео в браузере не распознаётся.",
   "In minutes; 0 = no time limit": "В минутах; 0 = без ограничения времени",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Он раздаётся, пока вы не остановите раздачу в строке состояния или не закроете Prism Relay.",
   "Leave part of the connection free": "Оставлять часть канала свободной",
   "Not read yet": "Ещё не прочитаны",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Другие могут скачивать у вас, пока не отправлено столько размеров торрента. Раздача заканчивается и при закрытии Prism Relay.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay измеряет канал, время от времени загружая несколько секунд на полной скорости.",
   "Private: only its own trackers may find people for it": "Приватный: искать участников могут только его собственные трекеры",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Раз в день читает эти открытые списки и добавляет работающие трекеры к каждому торренту.",
@@ -1477,5 +1475,16 @@
   "Time range": "Период",
   "Upload speed": "Скорость отдачи",
   "Usage history": "История использования",
-  "Wrong key": "Неверный ключ"
+  "Wrong key": "Неверный ключ",
+  "Seeding": "Раздача",
+  "Stop at ratio": "Остановить при рейтинге",
+  "How many times its own size a torrent uploads": "Во сколько раз больше своего размера отдаёт торрент",
+  "Upload limit": "Лимит отдачи",
+  "For all torrents together": "Для всех торрентов вместе",
+  "Uploaded in total": "Всего отдано",
+  "Nothing is shared at the moment.": "Сейчас ничего не раздаётся.",
+  "Create torrents": "Создание торрентов",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Создаёт файл .torrent и magnet-ссылку для ваших файлов. На боковой панели в разделе «Инструменты».",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Другие могут скачивать у вас, когда торрент загружен полностью. Раздача продолжается после перезапуска, пока файлы остаются на месте.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Раздаётся, пока вы не остановите это в строке состояния или в разделе «Настройки › Торренты»."
 }

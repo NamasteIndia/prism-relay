@@ -154,7 +154,7 @@ export interface CreatedTorrent {
   shareError: string | null;
 }
 
-/** The self-updating tracker lists (Settings › Connection › Torrents). */
+/** The self-updating tracker lists (Settings › Torrents). */
 export interface TrackerListStatus {
   updatedAt: number | null;
   working: number;
@@ -255,6 +255,8 @@ export const api = {
   createTorrent: (args: { path: string; saveTo: string; trackers: string[]; comment: string; private: boolean; share: boolean }) =>
     invoke<CreatedTorrent>("create_torrent", { args }),
   cancelCreateTorrent: () => invoke<void>("cancel_create_torrent"),
+  /** Everything uploaded to other people so far. */
+  seededBytes: () => invoke<number>("seeded_bytes"),
   stopSharing: (infoHash: string) => invoke<void>("stop_sharing", { infoHash }),
   trackerListStatus: () => invoke<TrackerListStatus>("tracker_list_status"),
   updateTrackerLists: () => invoke<TrackerListStatus>("update_tracker_lists"),

@@ -1344,10 +1344,8 @@
   "Drop a file or folder here": "Thả tệp hoặc thư mục vào đây",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Dành cho trình phát, cuộc gọi và phát trực tiếp. Không nhận ra video trong trình duyệt.",
   "In minutes; 0 = no time limit": "Tính bằng phút; 0 = không giới hạn thời gian",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Torrent được chia sẻ cho đến khi bạn dừng ở thanh trạng thái hoặc đóng Prism Relay.",
   "Leave part of the connection free": "Chừa một phần kết nối",
   "Not read yet": "Chưa đọc",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Người khác có thể tải từ bạn cho đến khi đã gửi gấp ngần này lần kích thước. Đóng Prism Relay cũng kết thúc chia sẻ.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay đo kết nối bằng cách thỉnh thoảng tải ở tốc độ tối đa trong vài giây.",
   "Private: only its own trackers may find people for it": "Riêng tư: chỉ tracker của chính nó được tìm người tham gia",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Đọc các danh sách công khai này mỗi ngày một lần và thêm những tracker còn hoạt động vào mọi torrent.",
@@ -1405,5 +1403,16 @@
   "Time range": "Khoảng thời gian",
   "Upload speed": "Tốc độ tải lên",
   "Usage history": "Lịch sử sử dụng",
-  "Wrong key": "Sai khóa"
+  "Wrong key": "Sai khóa",
+  "Seeding": "Chia sẻ (seeding)",
+  "Stop at ratio": "Dừng ở tỷ lệ",
+  "How many times its own size a torrent uploads": "Torrent tải lên gấp bao nhiêu lần kích thước của nó",
+  "Upload limit": "Giới hạn tải lên",
+  "For all torrents together": "Cho tất cả torrent cộng lại",
+  "Uploaded in total": "Tổng đã tải lên",
+  "Nothing is shared at the moment.": "Hiện không chia sẻ gì.",
+  "Create torrents": "Tạo các torrent",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Tạo tệp .torrent và liên kết magnet cho tệp của bạn. Trong thanh bên, ở mục Công cụ.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Người khác có thể tải từ bạn khi torrent đã hoàn tất. Việc chia sẻ tiếp tục sau khi khởi động lại, miễn là các tệp vẫn ở nguyên chỗ.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Torrent được chia sẻ cho đến khi bạn dừng trong thanh trạng thái hoặc trong Cài đặt › Torrent."
 }

@@ -65,9 +65,12 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   every 5 s; never let one failed answer end the loop. `extension/e2e/installed-app.mjs` checks icon and popup
   with the installed app in `fork-build.yml`.
 - Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
-  `torrentSeedMinutes` (off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
-  `maketorrent`) until stopped. Shares live in memory only; whatever moves or deletes their files must
-  stop the share first.
+  `torrentSeedMinutes` (`torrentSeeding`, off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
+  `maketorrent`) until stopped. Since 1.5.0 they go on after a restart (table `shares`, `load_shares` before the
+  session starts): only while their files are still there, or librqbit would create them again (#82). Whatever moves
+  or deletes the files must stop the share first. `torrentSeeding` missing means "ratio above 0" (before 1.5.0);
+  with it on, ratio 0 is no limit. `seededBytes` in the settings table is the total uploaded. Settings › Torrents
+  (`TorrentsSection.tsx`) holds all of it.
 - Tracker lists (`manager/trackers.rs`, `connection.trackerListsEnabled`, off by default): read daily,
   each tracker probed, kept in `trackers.json`; never added to private torrents or used while torrents are off.
 - Automatic slowdown (`autolimit.rs`, `manager/limits.rs`): every change of the global limit goes

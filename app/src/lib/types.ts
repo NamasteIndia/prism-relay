@@ -316,6 +316,10 @@ export interface Settings {
     /** Off: the torrent session never starts (no BitTorrent connections at all). */
     torrentsEnabled?: boolean;
     /** Share a finished torrent until this many times its size was sent (0 = don't share). */
+    /** Missing in settings from before 1.5.0. */
+    torrentSeeding?: boolean | null;
+    torrentUploadLimit?: number;
+    torrentCreate?: boolean;
     torrentSeedRatio?: number;
     /** ... or for this many minutes (0 = no time limit). */
     torrentSeedMinutes?: number;
@@ -596,6 +600,8 @@ export interface SharedTorrent {
   uploaded: number;
   uploadSpeed: number;
   peers: number;
+  /** How long it has been shared. */
+  secs: number;
 }
 
 /** The automatic slowdown in force: for a running program, or to leave part of the connection free. */

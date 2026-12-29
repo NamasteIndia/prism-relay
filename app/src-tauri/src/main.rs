@@ -278,6 +278,7 @@ fn main() {
             commands::create_torrent,
             commands::cancel_create_torrent,
             commands::stop_sharing,
+            commands::seeded_bytes,
             commands::tracker_list_status,
             commands::update_tracker_lists,
             commands::open_file,

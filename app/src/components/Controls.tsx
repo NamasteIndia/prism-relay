@@ -347,3 +347,10 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 export function TextArea({ value, onChange, label, placeholder, rows = 2 }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; rows?: number }) {
   return <textarea className="textarea" aria-label={label} rows={rows} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />;
 }
+
+/** A settings row with a switch. */
+export const Toggle = ({ title, hint, value, onChange }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
+  <Row title={title} hint={hint}>
+    <Switch checked={value} label={title} onChange={onChange} />
+  </Row>
+);

@@ -492,6 +492,12 @@ pub async fn cancel_create_torrent(core: State<'_, Core>) -> CmdResult<()> {
     Ok(())
 }
 
+/// Everything uploaded to other people so far, in bytes.
+#[tauri::command]
+pub async fn seeded_bytes(core: State<'_, Core>) -> CmdResult<u64> {
+    Ok(core.seeded_bytes())
+}
+
 #[tauri::command]
 pub async fn stop_sharing(core: State<'_, Core>, info_hash: String) -> CmdResult<()> {
     core.stop_sharing(&info_hash).await;

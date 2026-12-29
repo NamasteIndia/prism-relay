@@ -1,4 +1,4 @@
-//! Tracker lists that update themselves (Settings › Connection › Torrents): public lists are
+//! Tracker lists that update themselves (Settings › Torrents): public lists are
 //! fetched once a day, the trackers on them are asked whether they work, and those that answer
 //! are added to every torrent next to its own and the user's.
 
@@ -218,7 +218,7 @@ impl Core {
         let _one = self.0.trackers_updating.lock().await;
         ensure!(
             self.settings().connection.torrents_enabled,
-            "Torrents are turned off (Settings › Connection › Torrents)."
+            "Torrents are turned off (Settings › Torrents)."
         );
         let result = self.read_tracker_lists().await;
         let cache = {
