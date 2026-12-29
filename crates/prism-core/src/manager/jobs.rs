@@ -264,7 +264,30 @@ pub(crate) fn stored_segments(item: &DownloadItem) -> Vec<SegmentInfo> {
 
 // ----- configuration mapping ----------------------------------------------------------------
 
+/// What downloads connect through: V2Ray while it is on, else the proxy from Settings › Proxy.
+/// While the V2Ray engine isn't running they fail and try again; they never go around it.
 pub(crate) fn proxy_config(s: &Settings) -> ProxyConfig {
+    if s.v2ray.carries_files() {
+        return ProxyConfig::Socks5 {
+            url: format!("socks5h://127.0.0.1:{}", s.v2ray.port),
+            username: None,
+            password: None,
+        };
+    }
+    own_proxy(s)
+}
+
+/// The hosts that don't go through [`proxy_config`]'s proxy.
+fn bypass(s: &Settings) -> Vec<String> {
+    if s.v2ray.carries_files() {
+        s.v2ray.bypass()
+    } else {
+        s.proxy.bypass.clone()
+    }
+}
+
+/// The proxy from Settings › Proxy.
+pub(super) fn own_proxy(s: &Settings) -> ProxyConfig {
     let p = &s.proxy;
     let creds = |v: &str| (!v.is_empty()).then(|| v.to_string());
     let with_scheme = |addr: &str, scheme: &str| {
@@ -298,7 +321,7 @@ pub(crate) fn proxy_for(s: &Settings, url: &Url) -> ProxyConfig {
         ProxyConfig::Http { .. } | ProxyConfig::Socks5 { .. }
             if url
                 .host_str()
-                .is_some_and(|h| prism_video::proxy_bypassed(h, &s.proxy.bypass)) =>
+                .is_some_and(|h| prism_video::proxy_bypassed(h, &bypass(s))) =>
         {
             ProxyConfig::None
         }
@@ -307,12 +330,16 @@ pub(crate) fn proxy_for(s: &Settings, url: &Url) -> ProxyConfig {
 }
 
 /// The proxy for the torrent session's connections to peers (#363): a SOCKS5 proxy when
-/// Settings › Proxy says so, as the `socks5://` URL librqbit takes.
+/// Settings › Proxy says so, or V2Ray when it carries torrents, as the `socks5://` URL librqbit takes.
 pub(crate) fn torrent_proxy_url(s: &Settings) -> Option<String> {
-    if !s.proxy.torrents || !matches!(proxy_config(s), ProxyConfig::Socks5 { .. }) {
+    if s.v2ray.carries_torrents() {
+        return Some(format!("socks5://127.0.0.1:{}", s.v2ray.port));
+    }
+    let proxy = own_proxy(s);
+    if !s.proxy.torrents || !matches!(proxy, ProxyConfig::Socks5 { .. }) {
         return None;
     }
-    let mut url = Url::parse(&proxy_url(s)?).ok()?;
+    let mut url = Url::parse(&url_of(proxy)?).ok()?;
     if url.scheme() == "socks5h" {
         url.set_scheme("socks5").ok()?;
     }
@@ -322,8 +349,8 @@ pub(crate) fn torrent_proxy_url(s: &Settings) -> Option<String> {
 
 /// The proxy as one URL, for yt-dlp and the tool downloads: its user name and password go
 /// inside, percent-encoded (#262: SOCKS5 with a password failed for videos without them).
-pub(super) fn proxy_url(s: &Settings) -> Option<String> {
-    let (url, username, password) = match proxy_config(s) {
+pub(super) fn url_of(proxy: ProxyConfig) -> Option<String> {
+    let (url, username, password) = match proxy {
         ProxyConfig::Http {
             url,
             username,
@@ -381,6 +408,10 @@ fn strict_refusal(item: &DownloadItem, s: &Settings) -> Option<&'static str> {
     if Url::parse(&item.url).is_ok_and(|u| sites.allows_direct(&u)) {
         return None;
     }
+    // V2Ray carries all but FTP instead.
+    if s.v2ray.carries_files() && item.kind != ItemKind::Ftp {
+        return None;
+    }
     if p.relay_address().is_empty() {
         return Some("Strict relay mode is on, but no Worker address is set (Settings › Proxy).");
     }
@@ -392,7 +423,12 @@ fn strict_refusal(item: &DownloadItem, s: &Settings) -> Option<&'static str> {
 /// Beta: the relay the torrents' peer connections go through, when the relay is on and
 /// "Torrents too" is ticked.
 pub(crate) fn torrent_relay(s: &Settings) -> Option<RelayConfig> {
-    relay_config(s).filter(|_| s.proxy.relay_torrents)
+    relay_config(s).filter(|_| s.proxy.relay_torrents && !s.v2ray.carries_torrents())
+}
+
+/// The relay for files: V2Ray takes its place while it carries them.
+pub(crate) fn file_relay(s: &Settings) -> Option<RelayConfig> {
+    relay_config(s).filter(|_| !s.v2ray.carries_files())
 }
 
 pub(crate) fn engine_config(s: &Settings) -> EngineConfig {
@@ -409,7 +445,7 @@ pub(crate) fn engine_config(s: &Settings) -> EngineConfig {
         read_timeout: Duration::from_secs(s.connection.read_timeout_secs.max(5)),
         max_retries: s.downloads.max_retries.max(1),
         default_proxy: proxy_config(s),
-        relay: relay_config(s),
+        relay: file_relay(s),
         max_connections_per_host: (s.connection.max_connections_per_host > 0)
             .then(|| s.connection.max_connections_per_host.min(u16::MAX as u32) as u16),
         ffmpeg_path: (!s.video.ffmpeg_path.trim().is_empty())
@@ -425,8 +461,8 @@ pub(crate) fn video_options(s: &Settings) -> VideoOptions {
         ffmpeg_path: path(&s.video.ffmpeg_path),
         cookies_from_browser: (!s.video.cookies_from_browser.is_empty())
             .then(|| s.video.cookies_from_browser.clone()),
-        proxy: proxy_url(s),
-        proxy_bypass: s.proxy.bypass.clone(),
+        proxy: url_of(proxy_config(s)),
+        proxy_bypass: bypass(s),
         preferred_codec: (!s.video.preferred_codec.is_empty())
             .then(|| s.video.preferred_codec.clone()),
         ..VideoOptions::default()
@@ -2566,6 +2602,54 @@ mod tests {
     }
 
     /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.
+    #[test]
+    fn v2ray_takes_the_place_of_the_proxy_and_the_relay() {
+        let mut s = Settings::default();
+        s.apply_patch(&serde_json::json!({
+            "proxy": {
+                "mode": "http", "address": "proxy.example:3128", "bypass": ["old.example"],
+                "relayEnabled": true, "relayUrl": "https://dl.me.workers.dev/", "relayTorrents": true,
+                "relayStrict": true,
+            },
+            "v2ray": {"enabled": true, "direct": ["bank.example"]},
+        }))
+        .unwrap();
+        // Without a server it changes nothing.
+        assert!(matches!(proxy_config(&s), ProxyConfig::Http { .. }));
+        assert!(file_relay(&s).is_some());
+        s.apply_patch(&serde_json::json!({"v2ray": {"servers": [{"id": "a", "link": "trojan://p@h:1"}]}}))
+            .unwrap();
+        let v2ray = |c: ProxyConfig| matches!(c, ProxyConfig::Socks5 { url, .. } if url == "socks5h://127.0.0.1:10818");
+        assert!(v2ray(proxy_config(&s)));
+        assert!(v2ray(proxy_for(&s, &url("https://old.example/a.zip"))));
+        for local in [
+            "http://192.168.1.4/a",
+            "http://172.20.0.2/a",
+            "http://localhost:80/a",
+            "https://www.bank.example/a",
+        ] {
+            assert_eq!(proxy_for(&s, &url(local)), ProxyConfig::None, "{local}");
+        }
+        assert_eq!(video_options(&s).proxy.as_deref(), Some("socks5h://127.0.0.1:10818"));
+        assert!(engine_config(&s).relay.is_none());
+        let item = |kind| DownloadItem {
+            kind,
+            url: "https://tv.example/a".into(),
+            ..Default::default()
+        };
+        assert!(strict_refusal(&item(ItemKind::Video), &s).is_none());
+        assert!(strict_refusal(&item(ItemKind::Ftp), &s).is_some());
+        // Torrents have their own switch, and keep the relay without it.
+        assert!(torrent_relay(&s).is_some());
+        assert_eq!(torrent_proxy_url(&s), None);
+        s.v2ray.torrents = true;
+        assert!(torrent_relay(&s).is_none());
+        assert_eq!(torrent_proxy_url(&s).as_deref(), Some("socks5://127.0.0.1:10818"));
+        s.v2ray.files = false;
+        assert!(matches!(proxy_config(&s), ProxyConfig::Http { .. }));
+        assert!(file_relay(&s).is_some());
+    }
+
     #[test]
     fn torrent_proxy_only_socks5_and_only_when_asked() {
         let mut s = Settings::default();

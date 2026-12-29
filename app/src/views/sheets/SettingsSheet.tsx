@@ -25,6 +25,7 @@ import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
 import { TorrentsSection } from "./TorrentsSection";
 import { UsageSection } from "./UsageSection";
+import { V2raySection } from "./V2raySection";
 import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
 import { demoHost } from "../../lib/demoHost";
 import { versionNewer } from "../../lib/version";
@@ -39,6 +40,7 @@ export const SECTIONS: Section[] = (
     { id: "connection", label: tk("Connection"), icon: "globe" },
     { id: "torrents", label: tk("Torrents"), icon: "torrent" },
     { id: "proxy", label: tk("Proxy"), icon: "proxy" },
+    { id: "v2ray", label: tk("V2Ray"), icon: "bolt" },
     { id: "speed", label: tk("Speed & queues"), icon: "speed-limiter" },
     { id: "capture", label: tk("File types & capture"), icon: "filter", group: true },
     { id: "categories", label: tk("Categories"), icon: "all" },
@@ -501,6 +503,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
         </Group>
         </>
       );
+    case "v2ray":
+      return <V2raySection s={s} />;
     case "speed":
       return <SpeedQueues s={s} />;
     case "capture":

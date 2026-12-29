@@ -15,6 +15,7 @@ import type {
   ItemDetails,
   Queue,
   RelayStatus,
+  V2rayStatus,
   Settings,
   Speeds,
   Statistics,
@@ -309,6 +310,11 @@ export const api = {
   missingFiles: () => invoke<string[]>("missing_files"),
   statistics: () => invoke<Statistics>("statistics"),
   relayStatus: () => invoke<RelayStatus>("relay_status"),
+  v2rayStatus: () => invoke<V2rayStatus>("v2ray_status"),
+  /** Adds the servers whose links are in the text; how many were new. */
+  v2rayAdd: (text: string) => invoke<number>("v2ray_add", { text }),
+  /** Measures again, or starts the engine again if it failed. */
+  v2rayTest: () => invoke<V2rayStatus>("v2ray_test"),
   /** The last minute's total speeds, a value a second. */
   speeds: () => invoke<Speeds>("speeds"),
   usageNow: () => invoke<UsageNow>("usage_now"),

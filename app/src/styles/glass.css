@@ -246,6 +246,18 @@
 .rcard__facts .ok { color: var(--success); }
 .rcard__facts .warn { color: var(--warning); }
 
+/* ---- Settings › V2Ray (views/sheets/V2raySection.tsx) ------------------------------------ */
+.v2state { flex: 1; max-width: none; }
+.v2state span { overflow-wrap: anywhere; }
+.v2srv + .v2srv { border-top: 1px solid var(--divider); }
+[role="radiogroup"] + .srow { border-top: 1px solid var(--divider); }
+.v2srv__pick { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; color: inherit; font: inherit; text-align: start; }
+.v2srv__pick .srow__t1, .v2srv__pick .srow__t2 { display: block; }
+.v2srv__dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-tertiary); transition: border var(--dur-fast); }
+[aria-checked="true"] > .v2srv__dot { border: 5px solid var(--accent-solid); }
+.v2add { display: grid; justify-items: end; gap: 8px; width: 340px; flex: none; }
+.v2note { margin: 0; font-size: 12px; color: var(--text-tertiary); }
+
 /* ---- speeds and Settings › Resource usage ------------------------------------------------ */
 .spark__second { stroke: #14a3b8; }
 .speedcard__up { display: inline-flex; align-items: center; gap: 3px; font-size: var(--text-xs); color: var(--text-secondary); }

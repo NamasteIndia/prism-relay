@@ -135,7 +135,7 @@ export function relayUse(item: DownloadItem, s: Settings | null | undefined): { 
   if (!s?.proxy.relayEnabled || !relayAddress(s.proxy)) return null;
   const not = (text: string, tip?: string) => ({ used: false, text, tip });
   if (kind === "torrent") {
-    if (request?.torrentRoute === "proxy") return not(t("Not used: a proxy carries this download"));
+    if (request?.torrentRoute === "proxy" || request?.torrentRoute === "v2ray") return not(t("Not used: a proxy carries this download"));
     return request?.torrentRoute === "direct" ? not(t("Not used: torrents connect directly to peers"), t("Settings › Proxy › Torrents too (beta) sends them through your Worker, after a restart.")) : null;
   }
   if (request?.relayBypassed) return not(t("Not used: it didn't work for this file"), t("The relay didn't work for this file, so it connected directly: the server sees your own address."));

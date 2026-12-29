@@ -17,6 +17,7 @@ mod relay;
 mod sharing;
 mod trackers;
 mod usage;
+mod v2ray;
 
 pub(crate) use capture::wildcard;
 pub use capture::{
@@ -31,6 +32,7 @@ pub(crate) use sharing::StoredShare;
 pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
 pub use trackers::TrackerListStatus;
 pub use usage::Speeds;
+pub use v2ray::{V2rayState, V2rayStatus};
 
 use crate::categories;
 use crate::db::Db;
@@ -147,7 +149,7 @@ pub(crate) struct Inner {
     pub engine: prism_engine::Engine,
     pub video: prism_video::VideoService,
     pub torrent: tokio::sync::OnceCell<prism_torrent::TorrentEngine>,
-    /// How the session reaches peers, set when it starts: `relay`, `proxy` or `direct`.
+    /// How the session reaches peers, set when it starts: `relay`, `v2ray`, `proxy` or `direct`.
     pub torrent_route: std::sync::OnceLock<&'static str>,
     /// Carries the peers' connections when that is `relay`.
     pub torrent_tunnel: Mutex<Option<prism_engine::TcpTunnel>>,
@@ -194,6 +196,7 @@ pub(crate) struct Inner {
     pub usage: Mutex<crate::usage::Meter>,
     /// What the last look at the Cloudflare Worker relay found.
     pub relay: Mutex<relay::Watch>,
+    pub v2ray: v2ray::Runner,
 }
 
 /// Cheap, cloneable handle to the application core.
@@ -320,9 +323,11 @@ impl Core {
             speeds: Default::default(),
             usage: Default::default(),
             relay: Default::default(),
+            v2ray: v2ray::Runner::new(&opts.data_dir),
         }));
         core.apply_runtime_settings();
         core.spawn_background(outcome_rx);
+        core.spawn_v2ray();
 
         if opts.ipc {
             let handler: Arc<dyn crate::ipc::IpcHandler> = Arc::new(core.clone());
@@ -513,6 +518,7 @@ impl Core {
             t.set_extra_trackers(self.trackers_to_add(&s.connection));
         }
         self.switch_torrent_relay(&s);
+        self.0.v2ray.settings_changed();
     }
 
     /// Another relay region (or key) counts for running torrents at once: their connections
@@ -1501,6 +1507,8 @@ impl Core {
                 let proxy = tunnel.or_else(|| jobs::torrent_proxy_url(&settings));
                 let (taken, route) = if relayed {
                     ("relay", "peers through the Cloudflare Worker relay")
+                } else if settings.v2ray.carries_torrents() {
+                    ("v2ray", "peers through V2Ray")
                 } else if proxy.is_some() {
                     ("proxy", "peers through the SOCKS5 proxy")
                 } else {
@@ -1654,6 +1662,7 @@ impl Core {
         if let Some(t) = self.0.torrent.get() {
             t.shutdown().await;
         }
+        self.stop_v2ray().await;
         self.0.ipc.lock().take();
         self.store_usage();
         platform::set_keep_awake(false);
@@ -1745,6 +1754,8 @@ impl Core {
         s.video.ffmpeg_path = current.video.ffmpeg_path;
         // Nor whether agents and scripts may control Prism (#232).
         s.automation = current.automation;
+        // Nor whether V2Ray, another program, runs.
+        s.v2ray.enabled = current.v2ray.enabled;
         self.replace_settings(s)
     }
 
@@ -1759,6 +1770,9 @@ impl Core {
         settings.proxy.password = String::new();
         if !settings.proxy.relay_key.is_empty() {
             settings.proxy.relay_key = "(set)".into();
+        }
+        for server in &mut settings.v2ray.servers {
+            server.link = "(set)".into();
         }
         if !settings.hugging_face.token.is_empty() {
             settings.hugging_face.token = "(set)".into();
