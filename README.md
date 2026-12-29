@@ -120,12 +120,17 @@ fixes. Firefox, troubleshooting and privacy details:
 
 All of them show made-up sample downloads and addresses.
 
-### Relay
+### Relay and V2Ray
 
 | | |
 |---|---|
 | ![Settings › Proxy: relay status, region and address](docs/screenshots/settings-relay.webp) | ![A download through the relay](docs/screenshots/details-relay.webp) |
 | **Your relay** — ping, region and the country sites see | **Through the relay** — 32 connections carried by your Worker |
+
+<p align="center">
+  <img src="docs/screenshots/settings-v2ray.webp" width="760" alt="Settings › V2Ray: connected, with its ping and the country sites see, the list of servers and the field to add one">
+</p>
+<p align="center"><b>V2Ray</b> — paste a link, pick a server and see that it works</p>
 
 ### Downloading
 

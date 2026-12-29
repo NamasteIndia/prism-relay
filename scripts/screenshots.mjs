@@ -38,6 +38,7 @@ const APP = {
   'onboarding-light': [[1280, 800], '/?theme=light&onboarding=1#/'],
   scheduler: [MAIN, '/?theme=dark&sheet=scheduler:night#/'],
   'settings-relay': [MAIN, '/?theme=dark&sheet=settings:proxy#/', { patch: REGION }],
+  'settings-v2ray': [MAIN, '/?theme=dark&v2ray=1&tunnel=1&sheet=settings:v2ray#/'],
   'settings-torrents': [MAIN, '/?theme=dark&sharing=1&sheet=settings:torrents#/', { patch: SEEDING }],
   'settings-usage': [MAIN, '/?theme=dark&sheet=settings:usage#/', { scroll: 330 }],
   'settings-appearance': [MAIN, '/?theme=light&sheet=settings:appearance#/'],
