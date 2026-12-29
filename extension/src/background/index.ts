@@ -59,12 +59,13 @@ function installType(): Promise<string | undefined> {
 }
 
 async function hello(noLaunch = true, forceSettings = false): Promise<void> {
+  // Also while the app is closed: this is what notices, within seconds, that it was opened.
+  void followActivity();
   const kind = await installType();
   const reply = await native.request(
     { type: 'hello', protocol: PROTOCOL_VERSION, version: EXTENSION_VERSION, browser: detectBrowser(), userAgent: userAgent(), ...(kind ? { installType: kind } : {}) },
     { noLaunch, timeoutMs: noLaunch ? 4000 : 12000 },
   );
-  void followActivity();
   await applyAppSettings(reply.settings, reply.app?.version, forceSettings);
 }
 
