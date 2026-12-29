@@ -1,6 +1,7 @@
 // In-memory demo backend used when the UI runs outside Tauri (browser dev server,
 // design review, marketing screenshots). It simulates downloads with live progress.
 
+import { version } from "../../package.json";
 import type { MediaFile, MediaJob, MediaRequest, MediaTarget, ShrinkPlan } from "./media";
 import type {
   BatchInfo,
@@ -98,7 +99,7 @@ const seeds: Seed[] = [
   ["photos-2026-summer.zip", "https://drive.example.com/s/7f2a/photos.zip", 2.1 * GB, "queued", 0, "compressed", { queueId: "main" }],
   ["VSCodeUserSetup-x64-1.112.0.exe", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", 112 * MB, "queued", 0, "programs", { queueId: "main" }],
   ["lecture-08-distributed-systems.mp4", "https://ocw.example.edu/lectures/08.m3u8", 1.3 * GB, "failed", 0.27, "video", { kind: "hls", error: "Server returned 403 Forbidden — the link has expired. Use Refresh address." }],
-  ["The Art of Computer Programming Vol 1.epub", "https://books.example.com/taocp1.epub", 14.2 * MB, "completed", 1, "documents"],
+  ["The Rust Programming Language.epub", "https://books.example.com/rust-book.epub", 14.2 * MB, "completed", 1, "documents"],
   ["wallpapers-4k-pack.7z", "https://cdn.example.net/wallpapers/4k-pack.7z", 940 * MB, "idle", 0, "images", { queueId: "night" }],
   ["llama-weights-q4.gguf", "https://huggingface.co/x/model/resolve/main/q4.gguf", 4.9 * GB, "idle", 0, "other", { queueId: "night" }],
   ["podcast-episode-212.mp3", "https://media.example.fm/ep212.mp3", 86 * MB, "completed", 1, "music"],
@@ -150,6 +151,7 @@ const SERVERS: Record<string, DownloadItem["server"]> = {
   demo1: { ip: "82.94.213.5", country: "NL", host: "download.blender.org" },
   demo4: { ip: "104.20.22.46", country: "US", host: "nodejs.org" },
   demo5: { ip: "104.16.12.34", viaProxy: true, relayColo: "BOM", host: "cdn.example.com" },
+  demo21: { ip: "104.16.12.34", viaProxy: true, relayColo: "FRA", host: "videos.example.com" },
   demo6: { ip: "49.44.79.12", country: "IN", host: "data.example.org" },
 }
 for (const [id, server] of Object.entries(SERVERS)) if (items[id]) items[id].server = server;
@@ -195,7 +197,7 @@ const settings: Settings = {
   huggingFace: { endpoint: "", token: "", folder: "" },
   shortcuts: {},
   // The demo bootstrap version: "What's new" opens with ?sheet=whatsnew, or by itself with ?lastseen=1.0.9 (an update).
-  lastSeenVersion: (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("lastseen")) ?? "1.2.11",
+  lastSeenVersion: (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("lastseen")) ?? version,
   onboardingDone: typeof location === "undefined" || !new URLSearchParams(location.search).has("onboarding"),
 };
 
@@ -760,7 +762,7 @@ let sharing: SharedTorrent[] = demoParam("sharing") ? [{ infoHash: "aa11", name:
 
 const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   bootstrap: (): Bootstrap => ({
-    version: "1.2.11",
+    version,
     items: Object.values(items),
     categories,
     queues,
@@ -1080,7 +1082,9 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   relay_status: (): RelayStatus => {
     demoPings.push(44 + Math.round(Math.random() * 18));
     if (demoPings.length > 30) demoPings.shift();
-    return { state: "ok", host: "relay.example.workers.dev", pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", exitCountry: "DE", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
+    const { relayUrl, relayRegion, relayRegions } = settings.proxy;
+    const host = new URL(relayRegions?.find((r) => r.id === relayRegion)?.url || relayUrl || "https://relay.example.workers.dev").hostname;
+    return { state: "ok", host, pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", exitCountry: "DE", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
   },
   speeds: (): Speeds => {
     const up = sharing.reduce((n, x) => n + x.uploadSpeed * (0.7 + Math.random() * 0.6), 0);
@@ -1196,7 +1200,12 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   cancel_post_action: () => undefined,
   item_details: ({ id }) => details(id as string),
   grabber_projects: () => grabberProjects,
-  next_schedule_runs: () => [["night", "2026-10-15 02:00"]],
+  next_schedule_runs: () => {
+    const d = new Date();
+    do d.setDate(d.getDate() + 1);
+    while (!schedule.days.includes(d.getDay()));
+    return [["night", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${schedule.startTime}`]];
+  },
   probe_video: async ({ url }) => {
     await sleep(900);
     if (String(url).includes("list=")) {
@@ -1266,11 +1275,11 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   integration_status: () => ({
     hostPath: "C:\\Program Files\\Prism\\prism-native-host.exe",
     extensionConnected: mockExtSeen > 0,
-    extensionVersion: mockExtSeen > 0 ? (demoParam("oldext") ? "1.0.0" : "1.2.11") : null,
+    extensionVersion: mockExtSeen > 0 ? (demoParam("oldext") ? "1.0.0" : version) : null,
     extensionInstallType: mockExtSeen > 0 ? (demoParam("exttype") ?? (mockExtFromStore ? "normal" : "development")) : null,
     extensionBrowser: mockExtSeen > 0 ? "chrome" : null,
     extensionOutdated: mockExtSeen > 0 && !!demoParam("oldext") && !["normal", "admin"].includes(demoParam("exttype") ?? ""),
-    appVersion: "1.2.11",
+    appVersion: version,
     lastSeen: mockExtSeen || null,
     browsers: (
       [

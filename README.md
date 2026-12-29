@@ -31,16 +31,27 @@
   <img src="docs/media/teaser.gif" width="860" alt="Prism Relay in motion: one beam splits into many connections">
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/main-window-light.webp">
+    <img src="docs/screenshots/main-window.webp" width="1000" alt="Prism Relay's main window: the list of downloads with speeds and progress, and the live connections of the selected one">
+  </picture>
+</p>
+
 ## 🌈 What Prism Relay adds
 
 Prism Relay is everything Prism is, plus:
 
 | | |
 |---|---|
-| ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow ([relay guide](relay/README.md)). |
+| ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow, and a strict mode never falls back to a direct connection ([relay guide](relay/README.md)). |
 | 🧲 **Torrents through the relay (experimental)** | Peer connections and HTTP trackers can go through the same Worker. **For testing only: unstable, and likely against Cloudflare's terms** ([read this first](#disclaimer)). |
 | 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
+| 🌏 **Choose the relay's region** | Send files and torrents through a copy of your Worker in Singapore, Tokyo, Hong Kong, Seoul, Mumbai, Sydney, Frankfurt, London or the US, and see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
+| 📶 **The relay at a glance** | Its ping, address and data centre are in the status bar, in Settings and in the browser popup, and each download says whether the relay carries it. |
+| 🌱 **Seeding you control** | Share finished torrents up to a ratio or a time, with an upload limit and the total you have shared. It goes on after a restart. |
+| 📈 **Resource usage** | The memory, processor time and speeds of Prism Relay, now and over the last two years. Measured and kept on your computer only. |
 | 🔄 **Updates from this edition** | The app updates itself from this repository's signed releases. |
 | ✨ **More glass, more motion** | A deeper liquid-glass layer and gentle animations, which step back when you turn off transparency or motion. |
 
@@ -65,11 +76,11 @@ Free, open source, no ads, no accounts, no telemetry.
 | 🦾 **For AI agents** | An MCP server and a command line: Claude, Cursor, VS Code and other agents (or your scripts) can download files, videos and magnet links with Prism Relay, follow them and wait until they finish. Off until you turn it on ([guide](docs/guide/agents-and-command-line.md)). |
 | 🤖 **AI models** | Download models from [Hugging Face](https://huggingface.co) by name, link or search. Prism Relay picks the files you need (one GGUF version, the weights in one format), downloads them over many connections and checks each against its SHA-256. Gated models, mirrors like hf-mirror.com and LM Studio's folder work too. |
 | 🗂 **Organised** | Categories, queues with schedules and speed limits, automatic slowdown while programs you name run, "shut down when done", site grabber, batch downloads, clipboard monitor. |
-| 🌍 **Your language** | English, Bengali (বাংলা), Czech, German, Greek, Spanish, French, Italian, Indonesian, Japanese, Brazilian Portuguese, Turkish, Vietnamese, Simplified Chinese, Arabic and Persian. Prism Relay follows your system's language, or pick one in Settings. |
+| 🌍 **Your language** | English, Bengali (বাংলা), Czech, German, Greek, Spanish, French, Italian, Indonesian, Japanese, Brazilian Portuguese, Russian, Turkish, Vietnamese, Simplified Chinese, Arabic and Persian. Prism Relay follows your system's language, or pick one in Settings. |
 | 🎨 **Gorgeous** | Liquid-glass design, dark & light themes, six accent colours, a mini window — and fast with thousands of downloads. |
 
 <p align="center">
-  <img src="docs/screenshots/details-window.png" width="820" alt="Prism Relay download details: 16 live connections, file map and speed graph">
+  <img src="docs/screenshots/details-window.webp" width="760" alt="Prism Relay download details: 16 live connections, file map, speed graph and the flag of the server's country">
 </p>
 
 ## ⬇ Download
@@ -99,16 +110,42 @@ The extension in the Chrome Web Store belongs to the original Prism and doesn't 
 fixes. Firefox, troubleshooting and privacy details:
 **[Browser extension guide](docs/guide/browser-extension.md)**.
 
+<p align="center">
+  <img src="docs/screenshots/extension-popup.webp" width="300" alt="The extension's popup: relay status, speeds and the running downloads">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/extension-sniffer.webp" width="300" alt="The popup's Sniffer: the video, audio and pictures found on the page">
+</p>
+
 ## 📸 Screenshots
+
+All of them show made-up sample downloads and addresses.
+
+### Relay
 
 | | |
 |---|---|
-| ![Download File dialog](docs/screenshots/download-file-dialog.png) | ![Video: MP4 or MP3](docs/screenshots/video-dialog.png) |
-| **Click a link** — Prism Relay asks where to save it | **Grab a video** — MP4 + quality, or MP3 only |
-| ![Scheduler](docs/screenshots/scheduler.png) | ![Browser integration](docs/screenshots/settings-browser-integration.png) |
-| **Queues & scheduler** — download at night, then sleep | **Browser integration** — status and one-click repair |
-| ![Download complete](docs/screenshots/complete-dialog.png) | ![Mini window](docs/screenshots/mini-window.png) |
-| **Done** — open, show in folder, verify | **Mini window** — stays out of your way |
+| ![Settings › Proxy: relay status, region and address](docs/screenshots/settings-relay.webp) | ![A download through the relay](docs/screenshots/details-relay.webp) |
+| **Your relay** — ping, region and the country sites see | **Through the relay** — 32 connections carried by your Worker |
+
+### Downloading
+
+| | |
+|---|---|
+| ![Download File dialog](docs/screenshots/download-file-dialog.webp) | ![Video: MP4 or MP3](docs/screenshots/video-dialog.webp) |
+| **Click a link** — Prism Relay asks where to save it | **Grab a video** — MP4 + quality, or audio only |
+| ![Download complete](docs/screenshots/complete-dialog.webp) | ![Mini window](docs/screenshots/mini-window.webp) |
+| **Done** — open it or show it in its folder | **Mini window** — stays out of your way |
+| ![Scheduler](docs/screenshots/scheduler.webp) | ![Download a model from Hugging Face](docs/screenshots/model-window.webp) |
+| **Queues & scheduler** — download at night, then sleep | **AI models** — pick the version you need |
+
+### Settings
+
+| | |
+|---|---|
+| ![Settings › Torrents](docs/screenshots/settings-torrents.webp) | ![Settings › Resource usage](docs/screenshots/settings-usage.webp) |
+| **Torrents** — seeding, limits and trackers in one place | **Resource usage** — memory, processor and speeds over time |
+| ![Browser integration](docs/screenshots/settings-browser-integration.webp) | ![Settings › Appearance](docs/screenshots/settings-appearance.webp) |
+| **Browser integration** — step by step, with a repair button | **Appearance** — light or dark, and your accent colour |
 
 ## 📊 Benchmarks
 
@@ -176,7 +213,7 @@ Yes. MIT-licensed, no ads, no trial, no account, no telemetry. The extension tal
 the app on your own computer.
 </details>
 
-<details><summary><b>Windows / macOS says the app is unsafe.</b></summary>
+<details><summary><b>Windows says the app is unsafe.</b></summary>
 
 The installers aren't signed with a paid certificate. The code is all here and every release
 is built by GitHub Actions from this repository, with `SHA256SUMS.txt` to verify your file.

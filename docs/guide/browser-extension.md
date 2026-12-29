@@ -15,6 +15,11 @@ The extension is what makes Prism Relay feel like magic in the browser:
   with its qualities to pick from; it follows the page as you move around a site, and **Clear**
   empties it.
 
+<p>
+  <img src="../screenshots/extension-popup.webp" width="280" alt="The popup with the running downloads">
+  <img src="../screenshots/extension-sniffer.webp" width="280" alt="The Sniffer with the page's video, audio and pictures">
+</p>
+
 > The Prism Relay **app must be installed first** — the extension talks to it through a small
 > helper that the installer registers. Prism Relay → **Settings → Browser integration** shows the
 > status of every browser and repairs it with one click.
@@ -32,6 +37,8 @@ Prism Relay comes with its own extension, in a folder it keeps up to date.
    installed, a file can be downloaded twice.
 4. Turn on **Developer mode**, click **Load unpacked**, paste the path and select the folder.
 5. Pin it: click the puzzle icon in the toolbar → pin. It should say **Connected**.
+
+![Settings › Browser integration, connected](../screenshots/settings-browser-integration.webp)
 
 After a Prism Relay update, click ↻ next to the extension on that page, or restart the browser.
 

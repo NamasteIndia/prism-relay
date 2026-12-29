@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#0b0b14">
   <meta property="og:title" content="Prism Relay">
   <meta property="og:description" content="One beam. Many rays. Any route. A fast, open-source download manager with your own Cloudflare relay.">
-  <meta property="og:image" content="assets/app-icon-256.png">
+  <meta property="og:image" content="https://namasteindia.github.io/prism-relay/assets/screens/main-window.webp">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon-256.png">
   <link rel="stylesheet" href="style.css">
@@ -22,6 +22,7 @@
     <nav>
       <a href="#features">Features</a>
       <a href="#relay">Relay</a>
+      <a href="#browser">Browser</a>
       <a href="#screens">Screenshots</a>
       <a href="#credits">Credits</a>
       <a class="gh" href="https://github.com/NamasteIndia/prism-relay">GitHub</a>
@@ -47,6 +48,7 @@
       </div>
       <p class="meta"><span id="version">Latest release</span> · Windows 10/11 · Free and open source (MIT)</p>
       <p class="credit-line">An edition of <a href="https://github.com/FortoGraphy/prism-download-manager">Prism</a> by Jan Sechovec.</p>
+      <a class="hero-shot glass" href="assets/screens/main-window.webp"><img src="assets/screens/main-window.webp" width="1440" height="900" alt="Prism Relay's main window: downloads with speeds and progress, and the live connections of the selected one"></a>
     </section>
 
     <section id="features" class="reveal">
@@ -56,6 +58,10 @@
         <article class="card glass"><div class="ico">☁️</div><h3>Your own relay</h3><p>Send every download through a free Cloudflare Worker you own — around slow routes, blocked hosts and throttled connections. Segments and resume keep working.</p></article>
         <article class="card glass"><div class="ico">🛟</div><h3>Fewer "browser only" downloads</h3><p>When a site refuses a captured download, Prism Relay tries every sensible form of the request before giving it back to the browser.</p></article>
         <article class="card glass"><div class="ico">🏳️</div><h3>Where your file comes from</h3><p>Every download shows its server's flag, country and address — looked up on your computer, never sent anywhere.</p></article>
+        <article class="card glass"><div class="ico">🌏</div><h3>Choose the relay's region</h3><p>Singapore, Tokyo, Mumbai, Frankfurt, London, the US and more, each a copy of your Worker. See the country and address that websites and peers see. It is a region, not a VPN.</p></article>
+        <article class="card glass"><div class="ico">📶</div><h3>The relay at a glance</h3><p>Its ping, address and data centre are in the status bar, Settings and the browser popup, and each download says whether the relay carries it.</p></article>
+        <article class="card glass"><div class="ico">🌱</div><h3>Seeding you control</h3><p>Share finished torrents up to a ratio or a time, with an upload limit. It goes on after a restart.</p></article>
+        <article class="card glass"><div class="ico">📈</div><h3>Resource usage</h3><p>The memory, processor time and speeds of Prism Relay, now and over the last two years. Kept on your computer only.</p></article>
         <article class="card glass"><div class="ico">🔄</div><h3>Signed updates</h3><p>The app updates itself from this edition's signed releases on GitHub.</p></article>
         <article class="card glass"><div class="ico">✨</div><h3>More glass, more motion</h3><p>A deeper liquid-glass layer and gentle animations that step back when you turn off transparency or motion.</p></article>
         <article class="card glass warn-card"><div class="ico">🧪</div><h3>Torrents via relay <em>experimental</em></h3><p>Peer connections can go through the Worker too — for testing only. <a href="#disclaimer">Read the disclaimer.</a></p></article>
@@ -88,16 +94,36 @@
         <li><b>Add a secret</b> named <code>KEY</code> with a long random value, then deploy.</li>
         <li><b>In Prism Relay</b>, open Settings › Proxy › Cloudflare Worker relay and enter the Worker's address and key.</li>
       </ol>
+      <div class="shots">
+        <figure class="glass"><a href="assets/screens/settings-relay.webp"><img loading="lazy" src="assets/screens/settings-relay.webp" width="1040" height="720" alt="Settings, Proxy: the relay connected, with its ping, location and region"></a><figcaption>Your relay: ping, region and the country sites see</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/details-relay.webp"><img loading="lazy" src="assets/screens/details-relay.webp" width="760" height="600" alt="A download carried by the relay over 32 connections"></a><figcaption>A download carried by your Worker</figcaption></figure>
+      </div>
       <p class="center"><a class="btn" href="https://github.com/NamasteIndia/prism-relay/blob/main/relay/README.md">Full relay guide</a></p>
+    </section>
+
+    <section id="browser" class="reveal">
+      <h2>In your browser</h2>
+      <p class="sub">Click a link and Prism Relay takes over. The popup shows what is running, and what the page has to offer.</p>
+      <div class="popups">
+        <figure class="glass"><a href="assets/screens/extension-popup.webp"><img loading="lazy" src="assets/screens/extension-popup.webp" width="400" height="600" alt="The popup: relay status, speeds and running downloads"></a><figcaption>Downloads, speeds and the relay</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/extension-sniffer.webp"><img loading="lazy" src="assets/screens/extension-sniffer.webp" width="400" height="600" alt="The Sniffer: the video, audio and pictures of the page"></a><figcaption>The Sniffer: video, audio, pictures</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/extension-popup-light.webp"><img loading="lazy" src="assets/screens/extension-popup-light.webp" width="400" height="600" alt="The popup in the light theme"></a><figcaption>Light, dark or like the system</figcaption></figure>
+      </div>
+      <p class="center"><a class="btn" href="https://github.com/NamasteIndia/prism-relay/blob/main/docs/guide/browser-extension.md">Extension guide</a></p>
     </section>
 
     <section id="screens" class="reveal">
       <h2>A calm, liquid-glass interface</h2>
+      <p class="sub">Made-up sample downloads and addresses. Click a picture to see it in full size.</p>
       <div class="shots">
-        <figure class="glass"><img loading="lazy" src="assets/screens/details-window.png" alt="Download details with live connections and speed graph"><figcaption>Live connections, file map and speed</figcaption></figure>
-        <figure class="glass"><img loading="lazy" src="assets/screens/download-file-dialog.png" alt="Download file dialog"><figcaption>Click a link, choose where</figcaption></figure>
-        <figure class="glass"><img loading="lazy" src="assets/screens/video-dialog.png" alt="Video dialog: MP4 or MP3"><figcaption>Videos as MP4 or MP3</figcaption></figure>
-        <figure class="glass"><img loading="lazy" src="assets/screens/scheduler.png" alt="Queues and scheduler"><figcaption>Queues and scheduler</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/details-window.webp"><img loading="lazy" src="assets/screens/details-window.webp" width="760" height="600" alt="Download details with live connections, speed graph and the flag of the server’s country"></a><figcaption>Live connections, file map and speed</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/video-dialog.webp"><img loading="lazy" src="assets/screens/video-dialog.webp" width="680" height="640" alt="Video dialog: MP4 or audio only"></a><figcaption>Videos as MP4 or audio</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/download-file-dialog.webp"><img loading="lazy" src="assets/screens/download-file-dialog.webp" width="600" height="440" alt="Download file dialog"></a><figcaption>Click a link, choose where</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/model-window.webp"><img loading="lazy" src="assets/screens/model-window.webp" width="760" height="680" alt="Downloading a model from Hugging Face"></a><figcaption>AI models from Hugging Face</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/scheduler.webp"><img loading="lazy" src="assets/screens/scheduler.webp" width="880" height="700" alt="Queues and scheduler"></a><figcaption>Queues and scheduler</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/settings-torrents.webp"><img loading="lazy" src="assets/screens/settings-torrents.webp" width="1040" height="720" alt="Settings, Torrents: seeding, limits and trackers"></a><figcaption>Torrents: seeding, limits, trackers</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/settings-usage.webp"><img loading="lazy" src="assets/screens/settings-usage.webp" width="1040" height="720" alt="Settings, Resource usage: memory, processor and speeds over time"></a><figcaption>Resource usage over time</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/settings-appearance.webp"><img loading="lazy" src="assets/screens/settings-appearance.webp" width="1040" height="720" alt="Settings, Appearance: theme and accent colour"></a><figcaption>Light or dark, with your accent</figcaption></figure>
       </div>
     </section>
 

@@ -23,6 +23,8 @@ limits, poor routing from your ISP, or a server that's blocked on your network.
 **Settings › Proxy › Cloudflare Worker relay**: switch on *Download through a Cloudflare
 Worker*, then enter the Worker's URL (`https://<name>.<account>.workers.dev/`) and the key.
 
+![Settings › Proxy with the relay connected: ping, location, the address sites see, and the region](../docs/screenshots/settings-relay.webp)
+
 What goes through the Worker:
 
 | Goes through it | Connects directly |
@@ -31,6 +33,10 @@ What goes through the Worker:
 | | Videos (yt-dlp), FTP, and torrents unless the beta below is on |
 | | POST downloads and NTLM logins |
 | | Sites under *Excluded sites*, and downloads with *Skip relay* on |
+
+A download's window says whether the relay carries it:
+
+<img src="../docs/screenshots/details-relay.webp" width="640" alt="A download's window: Cloudflare relay (FRA), its ping and address, and 32 connections">
 
 **Excluded sites** (same Settings group): one site per line, such as `devuploads.com`; its
 subdomains are included. In a download's progress window, **Skip relay** sends just that download
