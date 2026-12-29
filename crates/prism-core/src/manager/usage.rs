@@ -87,7 +87,8 @@ impl Core {
             }
             let mut tick = tokio::time::interval(Duration::from_secs(1));
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-            for n in 0u64.. {
+            let mut n = 0u64;
+            loop {
                 tick.tick().await;
                 let (running, down) = core.running_speed();
                 let up = if running.is_empty() && !core.is_sharing() {
@@ -109,6 +110,7 @@ impl Core {
                     })
                     .await;
                 }
+                n += 1;
             }
         });
     }

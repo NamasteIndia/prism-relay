@@ -131,10 +131,13 @@ fn hour_of(ms: i64) -> String {
 /// A longer gap between two looks (the computer slept) isn't time the app was measured.
 const LONGEST_GAP: f64 = 60.0;
 
+/// Each process's processor time so far, by its number and start time.
+type CpuTimes = HashMap<(u32, u64), u64>;
+
 /// Turns readings into percentages and hours.
 #[derive(Debug, Default)]
 pub struct Meter {
-    before: Option<(Instant, HashMap<(u32, u64), u64>)>,
+    before: Option<(Instant, CpuTimes)>,
     hour: Hour,
     /// Hours that are over but not stored yet.
     done: Vec<Hour>,
