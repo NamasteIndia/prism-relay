@@ -271,6 +271,18 @@ async fn a_finished_torrent_lets_go_of_its_files() {
         managed(&engine, &hash, true).await,
         "the saved state was read"
     );
+    // ...it is paused and complete, and goes on seeding (`manager/sharing.rs`)...
+    let start = Instant::now();
+    loop {
+        match engine.progress(&hash) {
+            Some(p) if p.state == prism_torrent::TorrentState::Paused && p.finished => break,
+            p => assert!(start.elapsed() < Duration::from_secs(30), "{p:?}"),
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    engine.resume(&hash).await.unwrap();
+    let p = engine.progress(&hash).unwrap();
+    assert_eq!(p.state, prism_torrent::TorrentState::Seeding);
     engine.shutdown().await;
 
     // ...and forgotten when it isn't: its deleted file doesn't come back.

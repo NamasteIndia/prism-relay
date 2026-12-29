@@ -1344,10 +1344,8 @@
   "Drop a file or folder here": "Letakkan file atau folder di sini",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Untuk pemutar, panggilan, dan streaming. Video di browser tidak terdeteksi.",
   "In minutes; 0 = no time limit": "Dalam menit; 0 = tanpa batas waktu",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Torrent dibagikan sampai Anda menghentikannya di bilah status atau menutup Prism Relay.",
   "Leave part of the connection free": "Sisakan sebagian koneksi",
   "Not read yet": "Belum dibaca",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Orang lain dapat mengunduh dari Anda sampai kelipatan ukuran ini terkirim. Berbagi juga berakhir saat Prism Relay ditutup.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay mengukur koneksi dengan sesekali mengunduh pada kecepatan penuh selama beberapa detik.",
   "Private: only its own trackers may find people for it": "Pribadi: hanya tracker miliknya yang boleh mencarikan peer",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Membaca daftar publik ini sekali sehari dan menambahkan tracker yang berfungsi ke setiap torrent.",
@@ -1405,5 +1403,16 @@
   "Time range": "Rentang waktu",
   "Upload speed": "Kecepatan unggah",
   "Usage history": "Riwayat penggunaan",
-  "Wrong key": "Kunci salah"
+  "Wrong key": "Kunci salah",
+  "Seeding": "Berbagi (seeding)",
+  "Stop at ratio": "Berhenti pada rasio",
+  "How many times its own size a torrent uploads": "Berapa kali ukurannya sendiri yang diunggah torrent",
+  "Upload limit": "Batas unggah",
+  "For all torrents together": "Untuk semua torrent bersama-sama",
+  "Uploaded in total": "Total diunggah",
+  "Nothing is shared at the moment.": "Saat ini tidak ada yang dibagikan.",
+  "Create torrents": "Membuat torrent",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Membuat file .torrent dan tautan magnet untuk file Anda sendiri. Di bilah samping pada Alat.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Orang lain dapat mengunduh dari Anda setelah torrent selesai. Ini berlanjut setelah aplikasi dimulai ulang selama file tetap di tempatnya.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Torrent dibagikan sampai Anda menghentikannya di bilah status atau di Pengaturan › Torrent."
 }

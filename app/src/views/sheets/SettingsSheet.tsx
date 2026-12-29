@@ -3,13 +3,13 @@ import { SIDEBAR_SECTIONS } from "../Sidebar";
 import { TOOLBAR_TOOLS } from "../Toolbar";
 import { BrowserConnect, isStoreCopy, useExtensionStatus } from "../BrowserConnect";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField } from "../../components/Controls";
+import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField, Toggle } from "../../components/Controls";
 import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
 import { RelayCard } from "../../components/Relay";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
-import { api, type HfContext, type IntegrationStatus, type ToolStatus, type TrackerListStatus } from "../../lib/api";
+import { api, type HfContext, type IntegrationStatus, type ToolStatus } from "../../lib/api";
 import { inkOn, parseHex, setCustomAccent } from "../../lib/color";
 import { formatAgo, formatDate } from "../../lib/format";
 import { getLocale, LANGUAGES, t, tk } from "../../lib/i18n";
@@ -23,6 +23,7 @@ import { attempt, toast, useUi } from "../../lib/ui";
 import { copyText, pickFile, pickFolder, pickSavePath } from "../../lib/win";
 import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
+import { TorrentsSection } from "./TorrentsSection";
 import { UsageSection } from "./UsageSection";
 import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
 import { demoHost } from "../../lib/demoHost";
@@ -36,6 +37,7 @@ export const SECTIONS: Section[] = (
     { id: "appearance", label: tk("Appearance"), icon: "sun" },
     { id: "downloads", label: tk("Downloads"), icon: "download" },
     { id: "connection", label: tk("Connection"), icon: "globe" },
+    { id: "torrents", label: tk("Torrents"), icon: "torrent" },
     { id: "proxy", label: tk("Proxy"), icon: "proxy" },
     { id: "speed", label: tk("Speed & queues"), icon: "speed-limiter" },
     { id: "capture", label: tk("File types & capture"), icon: "filter", group: true },
@@ -225,12 +227,6 @@ function SoundSelect({ label, kind, file, value, builtIn, onPick }: { label: str
     />
   );
 }
-
-const Toggle = ({ title, hint, value, onChange }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
-  <Row title={title} hint={hint}>
-    <Switch checked={value} label={title} onChange={onChange} />
-  </Row>
-);
 
 /** A password-like field whose text can be shown, to read or copy it. */
 function SecretField({ value, onCommit, label }: { value: string; onCommit: (v: string) => void; label: string }) {
@@ -441,23 +437,10 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             <TextField value={s.connection.userAgent} onCommit={(v) => save({ connection: { userAgent: v } })} label={t("User agent")} mono placeholder={t("Default")} />
           </Row>
         </Group>
-        <Group title={t("Torrents")}>
-          <Toggle
-            title={t("Torrents")}
-            hint={t("Off: Prism Relay makes no BitTorrent connections at all (DHT, peers, trackers, UPnP), even with torrents in the list. Turning it off stops running torrents; after turning it back on, restart Prism Relay.")}
-            value={s.connection.torrentsEnabled ?? true}
-            onChange={(v) => save({ connection: { torrentsEnabled: v } })}
-          />
-          {s.connection.torrentsEnabled === false && <Row title={t(".torrent files")} hint={t("With torrents off, links to .torrent files are saved as ordinary files. Magnet links need torrents on.")} />}
-          {(s.connection.torrentsEnabled ?? true) && (
-          <Row title={t("Extra trackers")} hint={t("Added to every torrent next to its own; private torrents keep only theirs")} align="start">
-            <ListField value={s.connection.torrentTrackers ?? []} onCommit={(v) => save({ connection: { torrentTrackers: v } })} label={t("Extra trackers")} placeholder="udp://tracker.example.org:1337/announce" rows={3} />
-          </Row>
-          )}
-          {(s.connection.torrentsEnabled ?? true) && <TorrentSharing s={s} />}
-        </Group>
         </>
       );
+    case "torrents":
+      return <TorrentsSection s={s} />;
     case "proxy":
       return (
         <>
@@ -1047,71 +1030,6 @@ function Appearance({ s }: { s: Settings }) {
         })}
       </Group>
     </>
-  );
-}
-
-/** Settings › Connection › Torrents: sharing finished torrents, and the tracker lists. */
-function TorrentSharing({ s }: { s: Settings }) {
-  const ratio = s.connection.torrentSeedRatio ?? 0;
-  const lists = s.connection.trackerListsEnabled ?? false;
-  const ratios = [...new Set([0, 0.5, 1, 2, 3, 5, ratio])].sort((a, b) => a - b);
-  return (
-    <>
-      <Row title={t("Share finished torrents")} hint={t("Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.")}>
-        <Select
-          label={t("Share finished torrents")}
-          value={ratio}
-          onChange={(v) => save({ connection: { torrentSeedRatio: v } })}
-          options={ratios.map((r) => ({ value: r, label: r ? t("Up to {ratio}× its size", { ratio: r }) : t("Off") }))}
-          width={210}
-        />
-      </Row>
-      {ratio > 0 && (
-        <Row title={t("Share for at most")} hint={t("In minutes; 0 = no time limit")}>
-          <NumberField value={s.connection.torrentSeedMinutes ?? 0} min={0} max={100_000} suffix="min" label={t("Share for at most")} onCommit={(v) => save({ connection: { torrentSeedMinutes: v } })} width={110} />
-        </Row>
-      )}
-      <Toggle
-        title={t("Tracker lists that update themselves")}
-        hint={t("Reads these public lists once a day and adds the trackers that work to every torrent.")}
-        value={lists}
-        onChange={(v) => save({ connection: { trackerListsEnabled: v } })}
-      />
-      {lists && (
-        <>
-          <Row title={t("Tracker lists")} align="start">
-            <ListField value={s.connection.trackerLists ?? []} onCommit={(v) => save({ connection: { trackerLists: v } })} label={t("Tracker lists")} placeholder="https://example.org/trackers.txt" rows={2} />
-          </Row>
-          <TrackerListRow lists={(s.connection.trackerLists ?? []).join(" ")} />
-        </>
-      )}
-    </>
-  );
-}
-
-function TrackerListRow({ lists }: { lists: string }) {
-  const [status, setStatus] = useState<TrackerListStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Turned on or changed, the lists are read right away: look again until that is done.
-  useEffect(() => {
-    const load = () => void api.trackerListStatus().then(setStatus, () => undefined);
-    load();
-    const timer = window.setInterval(load, 3000);
-    return () => window.clearInterval(timer);
-  }, [lists]);
-  const update = async () => {
-    setBusy(true);
-    const r = await attempt(api.updateTrackerLists(), t("Could not read the tracker lists"));
-    if (r) setStatus(r);
-    setBusy(false);
-  };
-  const found = status?.updatedAt ? `${t("{working} of {listed} trackers work", { working: status.working, listed: status.listed })} · ${formatDate(status.updatedAt)}` : t("Not read yet");
-  return (
-    <Row title={t("Trackers found")} hint={status?.error ? `${found} · ${status.error}` : found}>
-      <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void update()}>
-        {busy ? t("Updating…") : t("Update now")}
-      </button>
-    </Row>
   );
 }
 

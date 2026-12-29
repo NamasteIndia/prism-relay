@@ -1,7 +1,19 @@
-# Prism Relay 1.4.0 — One beam. Many rays. Any route.
+# Prism Relay 1.5.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.5.0
+
+- **Settings › Torrents.** Everything about torrents in one place: torrents on or off, seeding, trackers and creating
+  torrents. These settings were in Settings › Connection.
+- **Seeding goes on after a restart.** Finished torrents and torrents you created stay shared until their limit is
+  reached or you stop them, as long as their files are still in place. Before, closing the app ended it.
+- **Seeding has its own switch,** next to the ratio to stop at (or no limit), the longest time, and an upload limit for all
+  torrents together.
+- **What you have shared.** The total uploaded so far, and for each shared torrent its amount, ratio, time and peers, with a
+  button to stop it. Counting starts with this version.
+- **Creating torrents** can be turned off, which also takes it out of the sidebar.
 
 ## What's new in 1.4.0
 

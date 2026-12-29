@@ -1464,10 +1464,8 @@
   "Drop a file or folder here": "أفلت ملفًا أو مجلدًا هنا",
   "For players, calls and streaming. A video in the browser isn't noticed.": "للمشغّلات والمكالمات والبث. لا يُكتشف الفيديو داخل المتصفح.",
   "In minutes; 0 = no time limit": "بالدقائق؛ 0 = بلا حد زمني",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "تستمر مشاركته حتى توقفها من شريط الحالة أو تغلق Prism Relay.",
   "Leave part of the connection free": "ترك جزء من الاتصال حرًا",
   "Not read yet": "لم تُقرأ بعد",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "يمكن للآخرين التنزيل منك حتى يُرسل هذا العدد من أضعاف الحجم. تنتهي المشاركة أيضًا عند إغلاق Prism Relay.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "يقيس Prism Relay الاتصال بالتنزيل بأقصى سرعة لبضع ثوانٍ من حين لآخر.",
   "Private: only its own trackers may find people for it": "خاص: متتبّعاته وحدها يمكنها إيجاد أقران له",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "يقرأ هذه القوائم العامة مرة يوميًا ويضيف المتتبّعات العاملة إلى كل تورنت.",
@@ -1525,5 +1523,16 @@
   "Time range": "النطاق الزمني",
   "Upload speed": "سرعة الرفع",
   "Usage history": "سجل الاستخدام",
-  "Wrong key": "مفتاح خاطئ"
+  "Wrong key": "مفتاح خاطئ",
+  "Seeding": "البذر",
+  "Stop at ratio": "التوقف عند النسبة",
+  "How many times its own size a torrent uploads": "كم مرة يرفع التورنت حجمه",
+  "Upload limit": "حد الرفع",
+  "For all torrents together": "لجميع ملفات التورنت معًا",
+  "Uploaded in total": "إجمالي المرفوع",
+  "Nothing is shared at the moment.": "لا تتم مشاركة أي شيء حاليًا.",
+  "Create torrents": "إنشاء ملفات تورنت",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "ينشئ ملف .torrent ورابط magnet لملفاتك. في الشريط الجانبي ضمن الأدوات.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "يمكن للآخرين التنزيل منك بعد اكتمال التورنت. تستمر المشاركة بعد إعادة التشغيل ما دامت الملفات في مكانها.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تستمر مشاركته حتى توقفها في شريط الحالة أو في الإعدادات › التورنت."
 }

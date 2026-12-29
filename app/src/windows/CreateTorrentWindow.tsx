@@ -138,7 +138,7 @@ export default function CreateTorrentWindow() {
             <Icon name="status-completed" size={16} />
             <span className="grow">
               <b>{t("The torrent file is ready.")}</b>{" "}
-              {made.sharing && t("It is being shared until you stop it in the status bar or close Prism Relay.")}
+              {made.sharing && t("It is being shared until you stop it in the status bar or in Settings › Torrents.")}
               {made.shareError && <span className="text-danger">{made.shareError}</span>}
             </span>
           </div>

@@ -27,6 +27,7 @@ pub use jobs::ItemDetails;
 pub(crate) use jobs::{engine_config, http_preference, proxy_for};
 pub use peek::{PeekProblem, ZipFile};
 pub use relay::{RelayState, RelayStatus};
+pub(crate) use sharing::StoredShare;
 pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
 pub use trackers::TrackerListStatus;
 pub use usage::Speeds;
@@ -174,6 +175,8 @@ pub(crate) struct Inner {
     pub media: crate::media::MediaJobs,
     /// Torrents kept in the session to share them, by info hash.
     pub sharing: Mutex<HashMap<String, sharing::Share>>,
+    /// Bytes uploaded to other people ever (Settings › Torrents).
+    pub seeded: std::sync::atomic::AtomicU64,
     /// The torrent being created, to stop it.
     pub creating_torrent: Mutex<Option<tokio_util::sync::CancellationToken>>,
     /// Trackers from the lists in Settings.
@@ -303,6 +306,7 @@ impl Core {
             ext_install_type: Mutex::new(ext_install_type),
             media: Default::default(),
             sharing: Default::default(),
+            seeded: Default::default(),
             creating_torrent: Default::default(),
             trackers: Mutex::new(trackers::TrackerCache::load(&opts.data_dir)),
             trackers_updating: Default::default(),
@@ -330,6 +334,7 @@ impl Core {
         if opts.clipboard {
             core.start_clipboard_monitor();
         }
+        let shares = core.load_shares();
         // Torrents that were active need the session; start it lazily in the background.
         let torrents_listed = core
             .0
@@ -343,9 +348,9 @@ impl Core {
             tracing::info!(
                 "connection: torrents are off in Settings, so the torrent session doesn't start ({torrents_listed} torrents in the list)"
             );
-        } else if torrents_listed > 0 {
+        } else if torrents_listed > 0 || shares > 0 {
             tracing::info!(
-                "connection: starting the torrent session for the {torrents_listed} torrents in the list"
+                "connection: starting the torrent session for the {torrents_listed} torrents in the list ({shares} shared)"
             );
             let c = core.clone();
             tokio::spawn(async move {
@@ -1171,9 +1176,14 @@ impl Core {
         let core = self.clone();
         tokio::spawn(async move {
             let mut tick = tokio::time::interval(Duration::from_secs(2));
+            let mut looks = 0u32;
             loop {
                 tick.tick().await;
                 core.sharing_tick().await;
+                looks = (looks + 1) % 30;
+                if looks == 0 && core.is_sharing() {
+                    core.store_shares();
+                }
             }
         });
         self.spawn_auto_limit();
@@ -1428,7 +1438,7 @@ impl Core {
         let settings = self.settings();
         if !settings.connection.torrents_enabled {
             return Err(anyhow!(
-                "Torrents are turned off (Settings › Connection › Torrents)."
+                "Torrents are turned off (Settings › Torrents)."
             ));
         }
         if self
@@ -1513,7 +1523,14 @@ impl Core {
                 (None, true) => {}
             }
         }
-        move |hash: &str| active.contains(hash) || (unknown && !finished.contains(hash))
+        // Shared until its limit is reached: it goes on (`load_shares` looked at its files).
+        let shared: std::collections::HashSet<String> =
+            self.0.sharing.lock().keys().cloned().collect();
+        move |hash: &str| {
+            shared.contains(hash)
+                || active.contains(hash)
+                || (unknown && !finished.contains(hash))
+        }
     }
 
     fn start_clipboard_monitor(&self) {
@@ -1600,6 +1617,9 @@ impl Core {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         self.checkpoint().await;
+        // Before the session pauses them: the next look would start them again.
+        self.store_shares();
+        self.0.sharing.lock().clear();
         if let Some(t) = self.0.torrent.get() {
             t.shutdown().await;
         }

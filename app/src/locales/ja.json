@@ -1344,10 +1344,8 @@
   "Drop a file or folder here": "ここにファイルかフォルダーをドロップ",
   "For players, calls and streaming. A video in the browser isn't noticed.": "プレーヤー、通話、配信向けです。ブラウザーの動画は検出されません。",
   "In minutes; 0 = no time limit": "分単位。0 = 時間制限なし",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "ステータスバーで停止するか Prism Relay を閉じるまで共有されます。",
   "Leave part of the connection free": "回線の一部を空けておく",
   "Not read yet": "まだ読み込んでいません",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "サイズのこの倍数を送信するまで、ほかの人があなたからダウンロードできます。Prism Relay を閉じても共有は終わります。",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay は、ときどき数秒間フルスピードでダウンロードして回線を測定します。",
   "Private: only its own trackers may find people for it": "非公開: 専用のトラッカーだけが相手を探せます",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "これらの公開リストを 1 日 1 回読み込み、動作するトラッカーをすべての Torrent に追加します。",
@@ -1405,5 +1403,16 @@
   "Time range": "期間",
   "Upload speed": "アップロード速度",
   "Usage history": "使用履歴",
-  "Wrong key": "キーが違います"
+  "Wrong key": "キーが違います",
+  "Seeding": "シード",
+  "Stop at ratio": "停止する共有比",
+  "How many times its own size a torrent uploads": "トレントが自身のサイズの何倍をアップロードするか",
+  "Upload limit": "アップロード制限",
+  "For all torrents together": "すべてのトレントの合計",
+  "Uploaded in total": "アップロードの合計",
+  "Nothing is shared at the moment.": "現在共有しているものはありません。",
+  "Create torrents": "トレントの作成",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "自分のファイルから .torrent ファイルとマグネットリンクを作ります。サイドバーの「ツール」にあります。",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "トレントが完了すると、ほかの人があなたからダウンロードできます。ファイルが元の場所にある限り、再起動後も続きます。",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "ステータスバーまたは「設定 › トレント」で停止するまで共有されます。"
 }

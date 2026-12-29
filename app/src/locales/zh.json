@@ -1344,10 +1344,8 @@
   "Drop a file or folder here": "将文件或文件夹拖到此处",
   "For players, calls and streaming. A video in the browser isn't noticed.": "适用于播放器、通话和直播。无法识别浏览器中的视频。",
   "In minutes; 0 = no time limit": "以分钟为单位；0 = 不限时间",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "它会一直分享，直到您在状态栏中停止或关闭 Prism Relay。",
   "Leave part of the connection free": "保留部分带宽",
   "Not read yet": "尚未读取",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "其他人可以从您这里下载，直到发送量达到其大小的这一倍数。关闭 Prism Relay 也会结束分享。",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay 会不时全速下载几秒钟来测量连接速度。",
   "Private: only its own trackers may find people for it": "私有：只有它自己的 Tracker 可以为它寻找用户",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "每天读取一次这些公开列表，并将可用的 Tracker 添加到每个种子。",
@@ -1405,5 +1403,16 @@
   "Time range": "时间范围",
   "Upload speed": "上传速度",
   "Usage history": "使用记录",
-  "Wrong key": "密钥错误"
+  "Wrong key": "密钥错误",
+  "Seeding": "做种",
+  "Stop at ratio": "达到分享率时停止",
+  "How many times its own size a torrent uploads": "种子上传量是自身大小的多少倍",
+  "Upload limit": "上传限制",
+  "For all torrents together": "所有种子合计",
+  "Uploaded in total": "累计上传",
+  "Nothing is shared at the moment.": "目前没有分享任何内容。",
+  "Create torrents": "制作种子",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "为你自己的文件生成 .torrent 文件和磁力链接。位于侧边栏的“工具”下。",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "种子下载完成后，其他人可以从你这里下载。只要文件留在原处，重启后会继续。",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "它会一直分享，直到你在状态栏或“设置 › 种子”中停止。"
 }

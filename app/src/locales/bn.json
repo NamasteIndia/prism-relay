@@ -1368,10 +1368,8 @@
   "Drop a file or folder here": "এখানে একটি ফাইল বা ফোল্ডার ছাড়ুন",
   "For players, calls and streaming. A video in the browser isn't noticed.": "প্লেয়ার, কল ও স্ট্রিমিংয়ের জন্য। ব্রাউজারের ভিডিও শনাক্ত হয় না।",
   "In minutes; 0 = no time limit": "মিনিটে; 0 = সময়ের সীমা নেই",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "স্ট্যাটাস বার থেকে বন্ধ না করা বা Prism Relay বন্ধ না করা পর্যন্ত এটি শেয়ার হবে।",
   "Leave part of the connection free": "সংযোগের কিছু অংশ খালি রাখুন",
   "Not read yet": "এখনো পড়া হয়নি",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "আকারের এত গুণ পাঠানো পর্যন্ত অন্যরা আপনার কাছ থেকে ডাউনলোড করতে পারবে। Prism Relay বন্ধ করলেও শেয়ার শেষ হয়।",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay মাঝে মাঝে কয়েক সেকেন্ড পূর্ণ গতিতে ডাউনলোড করে সংযোগ মাপে।",
   "Private: only its own trackers may find people for it": "ব্যক্তিগত: শুধু এর নিজের ট্র্যাকার এর জন্য ব্যবহারকারী খুঁজতে পারে",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "দিনে একবার এই উন্মুক্ত তালিকাগুলো পড়ে এবং সচল ট্র্যাকারগুলো প্রতিটি টরেন্টে যোগ করে।",
@@ -1429,5 +1427,16 @@
   "Time range": "সময়সীমা",
   "Upload speed": "আপলোডের গতি",
   "Usage history": "ব্যবহারের ইতিহাস",
-  "Wrong key": "ভুল কী"
+  "Wrong key": "ভুল কী",
+  "Seeding": "সিডিং",
+  "Stop at ratio": "যে অনুপাতে থামবে",
+  "How many times its own size a torrent uploads": "একটি টরেন্ট নিজের আকারের কত গুণ আপলোড করে",
+  "Upload limit": "আপলোড সীমা",
+  "For all torrents together": "সব টরেন্ট মিলিয়ে",
+  "Uploaded in total": "মোট আপলোড",
+  "Nothing is shared at the moment.": "এই মুহূর্তে কিছুই শেয়ার হচ্ছে না।",
+  "Create torrents": "নিজের টরেন্ট তৈরি",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "আপনার নিজের ফাইলের জন্য .torrent ফাইল ও ম্যাগনেট লিংক তৈরি করে। সাইডবারে টুল-এর নিচে।",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "টরেন্ট সম্পূর্ণ হলে অন্যরা আপনার কাছ থেকে ডাউনলোড করতে পারে। ফাইলগুলো জায়গামতো থাকলে রিস্টার্টের পরেও চলতে থাকে।",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "স্ট্যাটাস বারে বা সেটিংস › টরেন্ট-এ থামানো পর্যন্ত এটি শেয়ার হতে থাকে।"
 }

@@ -756,7 +756,7 @@ const demoPings = [52, 48, 61, 47, 55, 49, 130, 46, 51, 47];
 
 let createStopped = false;
 /** Shown with `?sharing=1`. */
-let sharing: SharedTorrent[] = demoParam("sharing") ? [{ infoHash: "aa11", name: "debian-13.iso", itemId: null, size: 780 * MB, uploaded: 1.1 * GB, uploadSpeed: 1.4 * MB, peers: 6 }] : [];
+let sharing: SharedTorrent[] = demoParam("sharing") ? [{ infoHash: "aa11", name: "debian-13.iso", itemId: null, size: 780 * MB, uploaded: 1.1 * GB, uploadSpeed: 1.4 * MB, peers: 6, secs: 11_400 }] : [];
 
 const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   bootstrap: (): Bootstrap => ({
@@ -788,7 +788,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     const name = a.path.split(/[\\/]/).pop()!;
     const infoHash = "7a3c1f9e5b2d4860a1c3e5f70918273645aabbcc";
     if (a.share) {
-      sharing = [...sharing.filter((x) => x.infoHash !== infoHash), { infoHash, name, itemId: null, size: 412 * MB, uploaded: 0, uploadSpeed: 0, peers: 0 }];
+      sharing = [...sharing.filter((x) => x.infoHash !== infoHash), { infoHash, name, itemId: null, size: 412 * MB, uploaded: 0, uploadSpeed: 0, peers: 0 , secs: 0 }];
       emit({ type: "sharing", payload: sharing });
     }
     return { path: a.saveTo, name, infoHash, magnet: a.private ? null : `magnet:?xt=urn:btih:${infoHash}`, sharing: a.share, shareError: null };
@@ -1076,6 +1076,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   missing_files: () => [],
   // Settings › Statistics: thirty days of made-up history, the same on every visit.
   statistics: () => demoStatistics(),
+  seeded_bytes: () => 42.7 * GB,
   relay_status: (): RelayStatus => {
     demoPings.push(44 + Math.round(Math.random() * 18));
     if (demoPings.length > 30) demoPings.shift();

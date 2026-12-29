@@ -1368,10 +1368,8 @@
   "Drop a file or folder here": "Buraya bir dosya veya klasör bırakın",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Oynatıcılar, aramalar ve yayınlar için. Tarayıcıdaki video algılanmaz.",
   "In minutes; 0 = no time limit": "Dakika olarak; 0 = süre sınırı yok",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Durum çubuğundan durdurana veya Prism Relay'i kapatana kadar paylaşılır.",
   "Leave part of the connection free": "Bağlantının bir kısmını boş bırak",
   "Not read yet": "Henüz okunmadı",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Boyutunun bu katı gönderilene kadar başkaları sizden indirebilir. Prism Relay kapanınca paylaşım da biter.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay, ara sıra birkaç saniye tam hızda indirerek bağlantıyı ölçer.",
   "Private: only its own trackers may find people for it": "Özel: yalnızca kendi izleyicileri ona eş bulabilir",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Bu herkese açık listeleri günde bir kez okur ve çalışan izleyicileri her torrente ekler.",
@@ -1429,5 +1427,16 @@
   "Time range": "Zaman aralığı",
   "Upload speed": "Yükleme hızı",
   "Usage history": "Kullanım geçmişi",
-  "Wrong key": "Yanlış anahtar"
+  "Wrong key": "Yanlış anahtar",
+  "Seeding": "Paylaşım (seeding)",
+  "Stop at ratio": "Şu oranda durdur",
+  "How many times its own size a torrent uploads": "Bir torrentin kendi boyutunun kaç katını yüklediği",
+  "Upload limit": "Yükleme sınırı",
+  "For all torrents together": "Tüm torrentler için toplam",
+  "Uploaded in total": "Toplam yüklenen",
+  "Nothing is shared at the moment.": "Şu anda hiçbir şey paylaşılmıyor.",
+  "Create torrents": "Torrent oluşturma",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Kendi dosyalarınız için bir .torrent dosyası ve magnet bağlantısı oluşturur. Kenar çubuğunda Araçlar altında.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Bir torrent tamamlanınca başkaları sizden indirebilir. Dosyalar yerinde kaldıkça yeniden başlattıktan sonra da sürer.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Durum çubuğunda veya Ayarlar › Torrentler bölümünde durdurana kadar paylaşılır."
 }

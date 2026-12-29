@@ -27,7 +27,10 @@ impl Core {
             engine.set_rate(limit);
         }
         if let Some(t) = self.0.torrent.get() {
-            t.set_limits(limit, limit);
+            t.set_limits(
+                limit,
+                lower(limit, self.settings().connection.torrent_upload_limit),
+            );
         }
     }
 

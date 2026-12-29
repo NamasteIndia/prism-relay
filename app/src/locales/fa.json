@@ -1368,10 +1368,8 @@
   "Drop a file or folder here": "یک فایل یا پوشه را اینجا رها کنید",
   "For players, calls and streaming. A video in the browser isn't noticed.": "برای پخش‌کننده‌ها، تماس‌ها و پخش زنده. ویدیوی داخل مرورگر تشخیص داده نمی‌شود.",
   "In minutes; 0 = no time limit": "به دقیقه؛ 0 = بدون محدودیت زمانی",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "تا وقتی آن را در نوار وضعیت متوقف نکنید یا Prism Relay را نبندید، به اشتراک گذاشته می‌شود.",
   "Leave part of the connection free": "آزاد گذاشتن بخشی از اتصال",
   "Not read yet": "هنوز خوانده نشده",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "دیگران می‌توانند تا ارسال این چند برابر حجم از شما دانلود کنند. با بستن Prism Relay هم اشتراک‌گذاری تمام می‌شود.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay گهگاه چند ثانیه با تمام سرعت دانلود می‌کند تا اتصال را بسنجد.",
   "Private: only its own trackers may find people for it": "خصوصی: فقط ردیاب‌های خودش می‌توانند برایش همتا پیدا کنند",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "این فهرست‌های عمومی را روزی یک بار می‌خواند و ردیاب‌های فعال را به هر تورنت اضافه می‌کند.",
@@ -1429,5 +1427,16 @@
   "Time range": "بازهٔ زمانی",
   "Upload speed": "سرعت بارگذاری",
   "Usage history": "تاریخچهٔ مصرف",
-  "Wrong key": "کلید نادرست"
+  "Wrong key": "کلید نادرست",
+  "Seeding": "سید کردن",
+  "Stop at ratio": "توقف در نسبت",
+  "How many times its own size a torrent uploads": "تورنت چند برابر اندازهٔ خود را بارگذاری کند",
+  "Upload limit": "محدودیت بارگذاری",
+  "For all torrents together": "برای همهٔ تورنت‌ها با هم",
+  "Uploaded in total": "مجموع بارگذاری‌شده",
+  "Nothing is shared at the moment.": "در حال حاضر چیزی به اشتراک گذاشته نشده است.",
+  "Create torrents": "ساخت تورنت‌ها",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "برای پرونده‌های خودتان یک پروندهٔ .torrent و پیوند magnet می‌سازد. در نوار کناری، زیر ابزارها.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "پس از کامل شدن تورنت، دیگران می‌توانند از شما بارگیری کنند. تا وقتی پرونده‌ها سر جایشان باشند، پس از راه‌اندازی دوباره هم ادامه می‌یابد.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "تا وقتی در نوار وضعیت یا در تنظیمات › تورنت‌ها متوقفش نکنید، به اشتراک گذاشته می‌شود."
 }

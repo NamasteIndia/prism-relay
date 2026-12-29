@@ -1392,10 +1392,8 @@
   "Drop a file or folder here": "Trascina qui un file o una cartella",
   "For players, calls and streaming. A video in the browser isn't noticed.": "Per lettori, chiamate e streaming. Un video nel browser non viene rilevato.",
   "In minutes; 0 = no time limit": "In minuti; 0 = nessun limite di tempo",
-  "It is being shared until you stop it in the status bar or close Prism Relay.": "Viene condiviso finché non lo interrompi nella barra di stato o chiudi Prism Relay.",
   "Leave part of the connection free": "Lascia libera parte della connessione",
   "Not read yet": "Non ancora lette",
-  "Others can download from you until this many times its size was sent. Sharing also ends when Prism Relay closes.": "Gli altri possono scaricare da te finché non è stato inviato questo multiplo della dimensione. La condivisione finisce anche chiudendo Prism Relay.",
   "Prism Relay measures the connection by downloading at full speed for a few seconds now and then.": "Prism Relay misura la connessione scaricando ogni tanto a piena velocità per qualche secondo.",
   "Private: only its own trackers may find people for it": "Privato: solo i suoi tracker possono trovare utenti",
   "Reads these public lists once a day and adds the trackers that work to every torrent.": "Legge queste liste pubbliche una volta al giorno e aggiunge a ogni torrent i tracker che funzionano.",
@@ -1453,5 +1451,16 @@
   "Time range": "Periodo",
   "Upload speed": "Velocità di upload",
   "Usage history": "Cronologia di utilizzo",
-  "Wrong key": "Chiave errata"
+  "Wrong key": "Chiave errata",
+  "Seeding": "Condivisione (seeding)",
+  "Stop at ratio": "Ferma al rapporto",
+  "How many times its own size a torrent uploads": "Quante volte la propria dimensione invia un torrent",
+  "Upload limit": "Limite di upload",
+  "For all torrents together": "Per tutti i torrent insieme",
+  "Uploaded in total": "Totale inviato",
+  "Nothing is shared at the moment.": "Al momento non si condivide nulla.",
+  "Create torrents": "Crea torrent propri",
+  "Makes a .torrent file and a magnet link for your own files. In the sidebar under Tools.": "Crea un file .torrent e un link magnet per i tuoi file. Nella barra laterale, in Strumenti.",
+  "Others can download from you once a torrent is complete. It goes on after a restart, as long as the files stay where they are.": "Gli altri possono scaricare da te quando un torrent è completo. Continua dopo un riavvio, finché i file restano al loro posto.",
+  "It is being shared until you stop it in the status bar or in Settings › Torrents.": "Viene condiviso finché non lo fermi nella barra di stato o in Impostazioni › Torrent."
 }

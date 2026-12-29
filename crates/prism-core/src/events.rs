@@ -126,10 +126,13 @@ pub struct SharedTorrent {
     /// The download it came from (`None`: a torrent created here).
     pub item_id: Option<String>,
     pub size: u64,
+    /// Since it was first shared, over all starts of the app.
     pub uploaded: u64,
     /// Bytes per second.
     pub upload_speed: u64,
     pub peers: u32,
+    /// How long it has been shared.
+    pub secs: u64,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

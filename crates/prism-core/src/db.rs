@@ -6,6 +6,7 @@
 //! staying consistent after a crash; checkpoints of resume state use explicit
 //! transactions so a power loss leaves either the old or the new state.
 
+use crate::manager::StoredShare;
 use crate::model::*;
 use crate::stats::{StatEntry, Statistics, TOP_HOSTS, Total};
 use crate::usage::{Hour, UsageBy, UsageHistory, UsagePoint};
@@ -148,7 +149,10 @@ impl Db {
                 memory REAL NOT NULL, memory_peak INTEGER NOT NULL, memory_peak_at INTEGER NOT NULL,
                 cpu REAL NOT NULL, cpu_peak REAL NOT NULL, cpu_peak_at INTEGER NOT NULL,
                 download REAL NOT NULL, download_peak INTEGER NOT NULL,
-                upload REAL NOT NULL, upload_peak INTEGER NOT NULL);",
+                upload REAL NOT NULL, upload_peak INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS shares (
+                info_hash TEXT PRIMARY KEY, name TEXT NOT NULL, item_id TEXT, path TEXT NOT NULL,
+                size INTEGER NOT NULL, uploaded INTEGER NOT NULL, secs REAL NOT NULL);",
         )?;
         conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?1)",
@@ -331,6 +335,51 @@ impl Db {
     }
 
     // ----- settings -------------------------------------------------------------------------
+
+    /// The torrents to go on sharing after a restart, by info-hash.
+    pub(crate) fn shares(&self) -> DbResult<Vec<(String, StoredShare)>> {
+        let conn = self.conn.lock();
+        let mut q = conn
+            .prepare("SELECT info_hash, name, item_id, path, size, uploaded, secs FROM shares")?;
+        let rows = q.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                StoredShare {
+                    name: r.get(1)?,
+                    item_id: r.get(2)?,
+                    path: PathBuf::from(r.get::<_, String>(3)?),
+                    size: r.get::<_, i64>(4)? as u64,
+                    uploaded: r.get::<_, i64>(5)? as u64,
+                    secs: r.get(6)?,
+                },
+            ))
+        })?;
+        rows.collect()
+    }
+
+    pub(crate) fn put_share(&self, info_hash: &str, s: &StoredShare) -> DbResult<()> {
+        self.conn.lock().execute(
+            "INSERT OR REPLACE INTO shares(info_hash, name, item_id, path, size, uploaded, secs)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                info_hash,
+                s.name,
+                s.item_id,
+                s.path.to_string_lossy(),
+                s.size as i64,
+                s.uploaded as i64,
+                s.secs
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn drop_share(&self, info_hash: &str) -> DbResult<()> {
+        self.conn
+            .lock()
+            .execute("DELETE FROM shares WHERE info_hash=?1", params![info_hash])?;
+        Ok(())
+    }
 
     pub fn get_setting(&self, key: &str) -> DbResult<Option<String>> {
         self.conn
@@ -858,6 +907,25 @@ mod tests {
         assert_eq!(s.hosts.len(), 2);
         db.clear_stats().unwrap();
         assert_eq!(db.statistics().unwrap(), Statistics::default());
+    }
+
+    #[test]
+    fn shared_torrents_are_kept() {
+        let db = Db::open_in_memory().unwrap();
+        let mut share = StoredShare {
+            name: "Film".into(),
+            item_id: Some("a1".into()),
+            path: PathBuf::from("Film"),
+            size: 10,
+            uploaded: 25,
+            secs: 60.5,
+        };
+        db.put_share("ab12", &share).unwrap();
+        share.uploaded = 40;
+        db.put_share("ab12", &share).unwrap();
+        assert_eq!(db.shares().unwrap(), [("ab12".to_string(), share)]);
+        db.drop_share("ab12").unwrap();
+        assert!(db.shares().unwrap().is_empty());
     }
 
     #[test]

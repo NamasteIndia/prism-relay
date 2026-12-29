@@ -593,7 +593,7 @@ pub(crate) fn torrent_source(item: &DownloadItem) -> Result<prism_torrent::Torre
 /// Why a magnet link does nothing while torrents are turned off: what it stands for is known
 /// only to BitTorrent peers, which the switch keeps Prism from contacting.
 pub(crate) const MAGNET_WHILE_OFF: &str =
-    "Torrents are off (Settings › Connection), and a magnet link has no .torrent file to save.";
+    "Torrents are off (Settings › Torrents), and a magnet link has no .torrent file to save.";
 
 /// With torrents turned off, a torrent in the list that hasn't downloaded anything gives its
 /// `.torrent` file, saved in the item's folder; no peer is contacted.
@@ -1991,15 +1991,18 @@ impl TorrentJob {
                             p.name.as_deref().unwrap_or(&item.file_name),
                         )),
                     };
-                    if core.settings().connection.torrent_seed_ratio > 0.0 {
-                        // Settings › Connection › Torrents: it stays in the session until its
+                    if core.settings().connection.seeding() {
+                        // Settings › Torrents: it stays in the session until its
                         // limit is reached (`sharing_tick`).
                         core.start_sharing(&hash, &item.id, &path);
-                    } else if engine.remove(&hash, false).await.is_err() {
-                        // Not shared: the torrent leaves the session (its files stay). Only
-                        // pausing it kept the files open, and the session loaded it again at
-                        // the next start and brought deleted files back (#82).
-                        let _ = engine.pause(&hash).await;
+                    } else {
+                        core.count_uploaded(p.uploaded);
+                        if engine.remove(&hash, false).await.is_err() {
+                            // Not shared: the torrent leaves the session (its files stay). Only
+                            // pausing it kept the files open, and the session loaded it again at
+                            // the next start and brought deleted files back (#82).
+                            let _ = engine.pause(&hash).await;
+                        }
                     }
                     *self.hash.lock() = None;
                     return Ok(Some((path, p.total)));

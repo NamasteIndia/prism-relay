@@ -89,6 +89,7 @@ export function Sidebar() {
   const rail = useUi((s) => s.sidebarCollapsed);
   // The list scrolls without a scrollbar: a soft fade at an edge says there's more there (with
   // the Tools section, Grabber and Trash can be below the edge in a small window).
+  const canCreate = useApp((st) => st.settings?.connection.torrentCreate !== false);
   const navRef = useRef<HTMLElement>(null);
   const [moreBelow, setMoreBelow] = useState(false);
   const [moreAbove, setMoreAbove] = useState(false);
@@ -202,10 +203,12 @@ export function Sidebar() {
               <Icon name="model" size={16} />
               <span className="side-item__label">{t("AI models")}</span>
             </button>
-            <button type="button" className="side-item" aria-label={rail ? t("Create torrent") : undefined} data-tip={rail ? t("Create torrent") : undefined} onClick={() => void attempt(api.openWindow("maketorrent"))}>
-              <Icon name="torrent" size={16} />
-              <span className="side-item__label">{t("Create torrent")}</span>
-            </button>
+            {canCreate && (
+              <button type="button" className="side-item" aria-label={rail ? t("Create torrent") : undefined} data-tip={rail ? t("Create torrent") : undefined} onClick={() => void attempt(api.openWindow("maketorrent"))}>
+                <Icon name="torrent" size={16} />
+                <span className="side-item__label">{t("Create torrent")}</span>
+              </button>
+            )}
           </>
         )}
 
