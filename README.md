@@ -222,6 +222,8 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   [acceptable use policy](https://www.cloudflare.com/service-specific-terms-application-services/),
   and Cloudflare may suspend or close the account that runs the Worker. It is off unless you turn
   it on in both Prism Relay and the Worker. Don't rely on it, and don't use it on an account you need.
+- **A V2Ray server on a Cloudflare Worker** is against Cloudflare's terms, which don't allow VPN or proxy
+  services on Workers. Cloudflare may suspend or close that account. A server you rent elsewhere follows its host's terms.
 - **The download relay** runs in your own Cloudflare account, under Cloudflare's terms and your
   plan's limits. Heavy use may be throttled or stopped. Whether a site allows downloads through a
   relay is up to that site.
