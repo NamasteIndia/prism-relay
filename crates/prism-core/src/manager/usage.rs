@@ -100,11 +100,11 @@ impl Core {
                 };
                 core.0.speeds.lock().push(down, up);
                 core.0.usage.lock().speeds(down, up, now_ms());
-                if n % LOOK_EVERY == 0 {
+                if n.is_multiple_of(LOOK_EVERY) {
                     let c = core.clone();
                     let _ = tokio::task::spawn_blocking(move || {
                         c.usage_now();
-                        if n > 0 && n % STORE_EVERY == 0 {
+                        if n > 0 && n.is_multiple_of(STORE_EVERY) {
                             c.store_usage();
                         }
                     })
