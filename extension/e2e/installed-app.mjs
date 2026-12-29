@@ -1,0 +1,135 @@
+// The browser extension with the installed app on Windows: downloads must show on the toolbar icon
+// and in the popup, whichever of the two was started first. Run it on a throwaway machine.
+//   node extension/e2e/installed-app.mjs <Prism-Relay_*_x64-setup.exe> <dir for screenshots> [extension folder]
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { chromium } from 'playwright';
+
+const [setup, out, givenExtension] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const tmp = mkdtempSync(join(tmpdir(), 'prism-progress-'));
+const data = join(tmp, 'data');
+const env = { ...process.env, PRISM_DATA_DIR: data };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(what, ms, fn) {
+  const from = Date.now();
+  for (;;) {
+    const v = await fn().catch(() => null);
+    if (v) return { v, took: Date.now() - from };
+    if (Date.now() - from > ms) return null;
+    await sleep(100);
+  }
+}
+const results = [];
+function check(what, r, detail = (v) => v) {
+  results.push(!!r);
+  console.log(r ? `  ✔ ${what} (${r.took} ms): ${JSON.stringify(detail(r.v))}` : `  ✘ ${what}`);
+}
+
+execFileSync(resolve(setup), ['/S']);
+const folder = join(process.env.LOCALAPPDATA, 'Prism');
+const host = join(folder, 'prism-native-host.exe');
+let app;
+const startApp = async () => {
+  app = spawn(join(folder, 'prism-relay.exe'), ['--background'], { env, stdio: 'ignore' });
+  assert.ok(await until('the app', 30_000, async () => existsSync(join(data, 'ipc.json'))), 'the app did not start');
+};
+const stopApp = async () => {
+  try {
+    execFileSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+  } catch {
+    /* it is gone */
+  }
+  await sleep(1500);
+};
+const cli = (...args) => execFileSync(host, args, { env, encoding: 'utf8' });
+const add = (name) => cli('add', `http://127.0.0.1:8099/${name}?size=400000000`, '--folder', join(data, 'files'));
+
+// The first start creates the database.
+await startApp();
+await sleep(5000);
+await stopApp();
+const db = new DatabaseSync(join(data, 'prism.db'));
+db.prepare('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)').run(
+  'settings',
+  JSON.stringify({
+    automation: { enabled: true },
+    onboardingDone: true,
+    lastSeenVersion: '999.0.0',
+    general: { checkUpdates: false, showProgressWindow: false, showCompletionDialog: false, notifications: false, language: 'en' },
+    video: { autoUpdate: false },
+  }),
+);
+db.close();
+
+cli("register", "--browsers", "chromium", "--manifest-dir", join(tmp, "nm"));
+const nm = execFileSync('reg', ['query', 'HKCU\\Software\\Chromium\\NativeMessagingHosts\\dev.prism.host', '/ve'], { encoding: 'utf8' });
+const nmFile = /REG_SZ\s+(.*)/.exec(nm)[1].trim();
+for (const key of ['Google\\Chrome', 'Google\\Chrome for Testing']) execFileSync('reg', ['add', `HKCU\\Software\\${key}\\NativeMessagingHosts\\dev.prism.host`, '/ve', '/d', nmFile, '/f']);
+
+const extension = join(tmp, 'extension');
+cpSync(givenExtension ?? join(folder, 'extension', 'chromium'), extension, { recursive: true });
+const server = spawn(process.execPath, [resolve('scripts/usage-server.mjs')], { stdio: 'ignore' });
+let context;
+try {
+  context = await chromium.launchPersistentContext(join(tmp, 'profile'), {
+    channel: 'chromium',
+    headless: true,
+    deviceScaleFactor: 2,
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    env,
+  });
+  const worker = async () => context.serviceWorkers().find((w) => w.url().endsWith('/background.js')) ?? context.waitForEvent('serviceworker', { timeout: 15_000 });
+  const badge = async () => (await worker()).evaluate(async () => ({ text: await chrome.action.getBadgeText({}), title: await chrome.action.getTitle({}) }));
+  const progress = async () => {
+    const b = await badge();
+    return /%|↓/.test(b.text) && b;
+  };
+  await sleep(4000);
+  console.log('version', await (await worker()).evaluate(() => chrome.runtime.getManifest().version), 'app closed:', JSON.stringify(await badge()));
+
+  // 1. The app is opened after the browser, and a download is started in it.
+  await startApp();
+  cli('limit', '4M');
+  add('first.bin');
+  check('the icon shows a download when the app was opened after the browser', await until('badge', 90_000, progress));
+
+  // 2. The popup.
+  const id = new URL((await worker()).url()).host;
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(`chrome-extension://${id}/popup.html`);
+  const row = async () => {
+    const at = await popup.locator('.dl .meta').first().textContent({ timeout: 500 });
+    return /\/s/.test(at) && { at, bar: await popup.locator('.dl .bar > span').first().getAttribute('style'), height: (await popup.locator('.dl').first().boundingBox())?.height };
+  };
+  check('the popup shows the download', await until('popup', 15_000, row));
+  await popup.screenshot({ path: join(out, 'popup.png') });
+  const first = await badge();
+  check('the percentage moves', await until('moves', 20_000, async () => (await badge()).text !== first.text && [first.text, (await badge()).text]));
+
+  // 3. Paused: nothing downloads. Then a second one, with both running all along.
+  cli('pause', '--all');
+  check('the icon is empty again', await until('empty', 10_000, async () => (await badge()).text === '' && 'empty'));
+  await sleep(3000);
+  add('second.bin');
+  check('the icon shows a download when both were running', await until('badge', 90_000, progress));
+
+  // 4. The app is closed and opened again.
+  await stopApp();
+  check('closed', await until('gone', 70_000, async () => !(await progress()) && (await badge())));
+  await startApp();
+  add('third.bin');
+  check('the icon shows a download after the app was opened again', await until('badge', 90_000, progress));
+} finally {
+  await context?.close().catch(() => undefined);
+  await stopApp();
+  server.kill();
+  if (existsSync(join(data, 'logs'))) cpSync(join(data, 'logs'), join(out, 'logs'), { recursive: true });
+  writeFileSync(join(out, 'manifest.json'), readFileSync(join(extension, 'manifest.json')));
+}
+process.exit(results.every(Boolean) ? 0 : 1);
