@@ -76,9 +76,6 @@ cpSync(givenExtension ?? join(folder, 'extension', 'chromium'), extension, { rec
 const server = spawn(process.execPath, [resolve('scripts/usage-server.mjs')], { stdio: 'ignore' });
 let context;
 try {
-  // Without developer mode the browser turns an unpacked extension off when it reloads.
-  mkdirSync(join(tmp, 'profile', 'Default'), { recursive: true });
-  writeFileSync(join(tmp, 'profile', 'Default', 'Preferences'), JSON.stringify({ extensions: { ui: { developer_mode: true } } }));
   context = await chromium.launchPersistentContext(join(tmp, 'profile'), {
     channel: 'chromium',
     headless: true,
@@ -92,6 +89,13 @@ try {
     const b = await badge();
     return /%|↓/.test(b.text) && b;
   };
+  // Without developer mode the browser turns an unpacked extension off when it reloads. Set on the
+  // extensions page: Windows discards a value written into the profile's preferences by anyone else.
+  const extensions = await context.newPage();
+  await extensions.goto('chrome://extensions');
+  const developerMode = () => extensions.evaluate(async () => (await chrome.developerPrivate.getProfileConfiguration()).inDeveloperMode);
+  await extensions.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  console.log('developer mode:', await developerMode());
   await sleep(4000);
   console.log('version', await (await worker()).evaluate(() => chrome.runtime.getManifest().version), 'app closed:', JSON.stringify(await badge()));
 
@@ -162,10 +166,12 @@ try {
       await page.close();
     }
   };
-  // Nothing of the extension is open meanwhile, so this is the background's own doing.
+  // Only the browser's own page is open meanwhile, so this is the background's own doing.
   await popup.close();
   const reloaded = context.waitForEvent('serviceworker', { timeout: 80_000 }).then(() => true, () => false);
   check('the extension reloads itself after an update', (await reloaded) && (await until('version', 10_000, async () => (await running()) === `${version}.1` && `${version}.1`)));
+  const infos = await extensions.evaluate(async () => (await chrome.developerPrivate.getExtensionsInfo()).map((x) => [x.version, x.state, JSON.stringify(x.disableReasons)].join(' ')));
+  console.log('the browser has:', infos.join('; '), '· developer mode:', await developerMode());
 } finally {
   await context?.close().catch(() => undefined);
   await stopApp();
