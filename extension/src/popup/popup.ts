@@ -6,6 +6,7 @@ import { type MediaItem, type StreamFamily, groupStreams, humanSize, variantLabe
 import type { ActionResult, ConnectionInfo, PageImage, PopupState } from '../shared/messages';
 import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed } from '../shared/downloads';
 import type { BatchKind, ControlRequest, DownloadsReply, DownloadsTab, PopupDownload } from '../shared/protocol';
+import { reloadIfBehind } from '../shared/refresh';
 import { applyTheme } from '../shared/theme';
 
 applyTheme();
@@ -517,6 +518,9 @@ api.runtime.onMessage.addListener((msg: { kind?: string; tabId?: number }) => {
     tabId = tab?.id ?? -1;
   }
   await load();
+  // An old background script behind this new popup: reloading closes the popup, the next one works.
+  const background = await sendInternal<{ version?: string }>({ kind: 'version' });
+  if (background && (await reloadIfBehind(background.version))) return;
   void loadImages();
   await refreshStatus();
   await followDownloads();

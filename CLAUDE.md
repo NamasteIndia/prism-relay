@@ -42,7 +42,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 - The browser loads the bundled extension from a copy in `%APPDATA%\Prism\extension` (`paths::extension_dir`,
   the portable copy too), refreshed file by file at each start (`integration.rs`, `sync_dir`): browsers drop
   an unpacked extension whose folder is missing, or whose ID changed, when they start. Never point them
-  at the install folder again, and don't change `extension/keys`.
+  at the install folder again, and don't change `extension/keys`. An entry from before 1.3.18 (the old ID) on
+  the same folder makes Chromium drop both at every start.
+- Chromium goes on running an unpacked extension's old background script after its files changed, also after
+  a restart or loading it again; only a reload replaces it. `extension/src/shared/refresh.ts` compares the version
+  built into each script (`__VERSION__`) with the folder's manifest and reloads, once per version.
 - Capture like Motrix's extension: `capture.allTypes` (`captureAll`: every file but web pages) and
   `capture.magnetLinks` (`captureMagnets`, sent as false while torrents are off; the click is caught
   in `extension/src/content/magnet.ts`). For a captured download, `refused` in `manager/capture.rs`

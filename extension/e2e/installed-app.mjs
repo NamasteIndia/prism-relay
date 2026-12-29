@@ -76,6 +76,9 @@ cpSync(givenExtension ?? join(folder, 'extension', 'chromium'), extension, { rec
 const server = spawn(process.execPath, [resolve('scripts/usage-server.mjs')], { stdio: 'ignore' });
 let context;
 try {
+  // Without developer mode the browser turns an unpacked extension off when it reloads.
+  mkdirSync(join(tmp, 'profile', 'Default'), { recursive: true });
+  writeFileSync(join(tmp, 'profile', 'Default', 'Preferences'), JSON.stringify({ extensions: { ui: { developer_mode: true } } }));
   context = await chromium.launchPersistentContext(join(tmp, 'profile'), {
     channel: 'chromium',
     headless: true,
@@ -143,6 +146,26 @@ try {
   await startApp();
   add('third.bin');
   check('the icon shows a download after the app was opened again', await until('badge', 12_000, progress));
+
+  // 5. An update puts new files in the folder: the extension reloads itself (it looks once a minute).
+  const { version } = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
+  for (const file of ['background.js', 'popup.js', 'manifest.json']) {
+    const path = join(extension, file);
+    writeFileSync(path, readFileSync(path, 'utf8').replaceAll(`"${version}"`, `"${version}.1"`));
+  }
+  const running = async () => {
+    const page = await context.newPage();
+    try {
+      await page.goto(`chrome-extension://${id}/options.html`);
+      return await page.evaluate(async () => (await chrome.runtime.sendMessage({ kind: 'version' }))?.version);
+    } finally {
+      await page.close();
+    }
+  };
+  // Nothing of the extension is open meanwhile, so this is the background's own doing.
+  await popup.close();
+  const reloaded = context.waitForEvent('serviceworker', { timeout: 80_000 }).then(() => true, () => false);
+  check('the extension reloads itself after an update', (await reloaded) && (await until('version', 10_000, async () => (await running()) === `${version}.1` && `${version}.1`)));
 } finally {
   await context?.close().catch(() => undefined);
   await stopApp();

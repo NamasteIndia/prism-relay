@@ -40,6 +40,11 @@ export class NativeClient {
     return this.port !== null;
   }
 
+  /** Requests without an answer yet. */
+  get pending(): number {
+    return this.corr.size;
+  }
+
   private emit(ok: boolean, err?: NativeError, reply?: AnyReply): void {
     for (const l of this.listeners) {
       try {

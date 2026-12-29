@@ -41,6 +41,8 @@ export type InternalMessage =
   | { kind: 'videoOptions'; pageUrl: string; title: string; sources?: ElementSource[]; postUrl?: string }
   | { kind: 'videoDownload'; pageUrl: string; title: string; option: VideoOption }
   | { kind: 'popupState'; tabId: number }
+  /** Which version the background script is; ones before 1.3.24 don't know. */
+  | { kind: 'version' }
   | { kind: 'refreshStatus' }
   | { kind: 'downloadMedia'; tabId: number; key: string }
   /** The popup's Clear: forget the media found on this tab so far (#234). */

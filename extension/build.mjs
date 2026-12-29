@@ -145,7 +145,7 @@ for (const target of ['chromium', 'firefox']) {
     minify: !dev,
     sourcemap: dev ? 'inline' : false,
     legalComments: 'none',
-    define: { __TARGET__: JSON.stringify(target) },
+    define: { __TARGET__: JSON.stringify(target), __VERSION__: JSON.stringify(pkg.version) },
     logLevel: 'warning',
     charset: 'utf8',
   });
