@@ -224,6 +224,9 @@
 .pings { display: flex; align-items: flex-end; justify-content: flex-end; gap: 2px; height: 28px; flex: 1; min-width: 0; overflow: hidden; }
 .pings i { flex: none; width: 4px; border-radius: 2px; background: var(--tone); transform-origin: bottom; }
 .pings i:last-child { animation: glass-grow 520ms var(--ease-spring); }
+.rline { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
+.rline > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero .rline { display: flex; margin-top: 5px; font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .rchip__ip { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 @media (max-width: 1320px) { .rchip__ip { display: none; } }
 .rcard { padding: 14px 16px; border-bottom: 1px solid var(--divider); }

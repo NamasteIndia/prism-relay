@@ -1,7 +1,15 @@
-# Prism Relay 1.5.0 — One beam. Many rays. Any route.
+# Prism Relay 1.5.1 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.5.1
+
+- **The relay's status stays right during torrents.** Torrents and large downloads can fill your connection so much that
+  the relay's ping isn't answered in time. The app and the extension then said "No answer", although the relay was
+  carrying the data. They now say "Connected", with its address, until there is a ping again.
+- **Each download says whether it uses the relay.** The download window and the Info tab show it, for torrents too: through the
+  relay with its ping and address, or not, and why (torrents connect directly unless "Torrents too" is on).
 
 ## What's new in 1.5.0
 

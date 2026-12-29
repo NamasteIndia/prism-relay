@@ -64,8 +64,9 @@ export interface DownloadItem {
   /** The server that answered, for the flag in the details. */
   server?: ServerInfo | null;
   /** What the engine was asked for; `direct` keeps this download off the Cloudflare relay;
-   * `relayBypassed` marks one that connected directly because the relay failed. */
-  request?: { direct?: boolean; relayBypassed?: boolean } | null;
+   * `relayBypassed` marks one that connected directly because the relay failed; `torrentRoute` is how a
+   * torrent last reached its peers (since 1.5.1). */
+  request?: { direct?: boolean; relayBypassed?: boolean; torrentRoute?: "relay" | "proxy" | "direct" } | null;
 }
 
 /** Where a download comes from: the address that answered and its country (DB-IP Lite). */
@@ -523,6 +524,8 @@ export interface RelayStatus {
   state: "off" | "checking" | "ok" | "key" | "error" | "unreachable";
   host: string | null;
   pingMs: number | null;
+  /** It works, but the connection is too full to measure a ping. */
+  busy?: boolean;
   /** The latest pings, oldest first. */
   pings: number[];
   /** The Worker's address, and the one sites see when it fetches a file. */

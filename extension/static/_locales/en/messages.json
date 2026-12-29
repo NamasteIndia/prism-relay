@@ -627,6 +627,9 @@
   "relayUnreachable": {
     "message": "no answer"
   },
+  "relayBusy": {
+    "message": "Your connection is busy, so there is no ping right now"
+  },
   "cloudflareFine": {
     "message": "Cloudflare worldwide: no problems"
   },

@@ -126,7 +126,10 @@ impl Relay {
             .await
             .map_err(|e| format!("WebSocket to the relay: {e}"))?;
         match tokio::time::timeout(OPEN_TIMEOUT, ws.next()).await {
-            Ok(Some(Ok(Message::Text(t)))) if t.as_str() == "ok" => Ok(ws),
+            Ok(Some(Ok(Message::Text(t)))) if t.as_str() == "ok" => {
+                crate::heard::heard_from(&self.host);
+                Ok(ws)
+            }
             Ok(Some(Ok(Message::Close(f)))) => Err(format!(
                 "the relay couldn't connect: {}",
                 f.map(|f| f.reason.as_str().to_string()).unwrap_or_default()
@@ -238,7 +241,7 @@ async fn serve(mut conn: TcpStream, relay: &Relay) -> std::io::Result<()> {
     match relay.open(&host, port).await {
         Ok(ws) => {
             reply(&mut conn, REP_OK).await?;
-            pump(conn, ws).await;
+            pump(conn, ws, || crate::heard::heard_from(&relay.host)).await;
             Ok(())
         }
         Err(e) => {
@@ -248,8 +251,8 @@ async fn serve(mut conn: TcpStream, relay: &Relay) -> std::io::Result<()> {
     }
 }
 
-/// Passes bytes both ways until either side ends.
-async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>)
+/// Passes bytes both ways until either side ends. `heard` is called for all that come from `ws`.
+async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>, heard: impl Fn())
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -272,6 +275,7 @@ where
         while let Some(msg) = ws_rx.next().await {
             match msg {
                 Ok(Message::Binary(b)) => {
+                    heard();
                     if wr.write_all(&b).await.is_err() {
                         break;
                     }
@@ -336,7 +340,7 @@ mod tests {
                     match TcpStream::connect((host.as_str(), port)).await {
                         Ok(peer) => {
                             ws.send(Message::text("ok")).await.unwrap();
-                            pump(peer, ws).await;
+                            pump(peer, ws, || ()).await;
                         }
                         Err(_) => {
                             let _ = ws.close(None).await;

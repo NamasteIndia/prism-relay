@@ -36,13 +36,19 @@ impl HttpStream {
 
 impl ChunkStream for HttpStream {
     async fn next_chunk(&mut self) -> Result<Option<Bytes>, FetchError> {
-        self.resp.chunk().await.map_err(|e| {
+        let chunk = self.resp.chunk().await.map_err(|e| {
             if e.is_timeout() {
                 FetchError::transient(EngineError::Timeout)
             } else {
                 FetchError::transient(EngineError::network(error_chain(&e)))
             }
-        })
+        })?;
+        if chunk.is_some()
+            && let Some(host) = self.resp.url().host_str()
+        {
+            crate::heard::heard_from(host);
+        }
+        Ok(chunk)
     }
 
     fn range_end(&self) -> Option<u64> {

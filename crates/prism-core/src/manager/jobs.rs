@@ -1910,6 +1910,13 @@ impl TorrentJob {
             };
         }
         let engine = core.torrent_engine().await?;
+        // For the download window and the Info tab (`request.torrentRoute`).
+        let route = core.0.torrent_route.get().copied().unwrap_or("direct");
+        core.with_item(&item.id, |i| {
+            if let Some(obj) = i.request.as_mut().and_then(|r| r.as_object_mut()) {
+                obj.insert("torrentRoute".into(), serde_json::json!(route));
+            }
+        });
         let spec = item.request.clone().unwrap_or_default();
         let existing = self.hash.lock().clone();
         // The files the torrent downloads, as far as this job knows (`None`: not known, as

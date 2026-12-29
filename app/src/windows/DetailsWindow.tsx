@@ -1,3 +1,4 @@
+import { RelayLine } from "../components/Relay";
 import { ServerBadge } from "../components/ServerFlag";
 import { useLayoutEffect, useRef, useState } from "react";
 import { RateField, Switch } from "../components/Controls";
@@ -10,6 +11,7 @@ import { api, inTauri } from "../lib/api";
 import { formatBytes, formatDuration, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
 import { canPause, formatPct, progressOf, statusView, toggledSpeedLimit } from "../lib/present";
+import { siteMatches } from "../lib/relay";
 import { useApp } from "../lib/store";
 import { attempt } from "../lib/ui";
 import { formatRange, ltr } from "../lib/videoPart";
@@ -110,6 +112,7 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
               <Icon name="copy" size={13} />
             </button>
           </div>
+          <RelayLine item={item} running={status === "downloading" || status === "connecting"} label />
         </div>
         <span className={`badge badge--${sv.tone === "neutral" ? "" : sv.tone}`} data-tip={sv.detail}>
           {status === "downloading" ? <span className="status-dot status-dot--live" /> : <Icon name={sv.icon} size={12} strokeWidth={2} />}
@@ -370,14 +373,3 @@ function hostnameOf(url: string): string {
   }
 }
 
-/** Like the engine: an entry covers its host and every subdomain; a pasted link counts by its host. */
-export function siteMatches(host: string, entry: string): boolean {
-  let e = entry.trim().toLowerCase();
-  try {
-    e = e.includes("://") ? new URL(e).hostname : e.split(/[/:]/)[0];
-  } catch {
-    return false;
-  }
-  e = e.replace(/^\.+|\.+$/g, "");
-  return !!e && !!host && (host === e || host.endsWith(`.${e}`));
-}
