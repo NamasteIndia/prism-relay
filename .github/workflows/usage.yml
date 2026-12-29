@@ -44,15 +44,9 @@ jobs:
             gh release download @tag --repo $env:GITHUB_REPOSITORY --pattern "*_x64-setup.exe" --dir setup
           }
           if ($LASTEXITCODE) { throw "could not download the installer" }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Progress in the browser
-        shell: bash
-        run: |
-          npm ci --prefix extension
-          (cd extension && npx playwright install chromium)
-          node extension/e2e/installed-app.mjs setup/*_x64-setup.exe usage
+      - name: Measure
+        shell: pwsh
+        run: ./scripts/measure-usage.ps1 -Setup (Get-ChildItem setup -Recurse -Filter "*_x64-setup.exe")[0].FullName -Out usage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

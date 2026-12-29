@@ -51,7 +51,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   (pause/resume), polled each second while it is open; an app without them answers `bad_request`.
 - Toolbar icon (`extension/src/background/activity.ts`, `badge.ts`): the IPC message `activity` with
   `wait` is held by the app until a download starts (50 s at most; the host waits 60 s), then asked every
-  2 s. Its badge replaces the tabs' media counts while something downloads.
+  2 s. Its badge replaces the tabs' media counts while something downloads. While the app is closed it asks
+  every 5 s; never let one failed answer end the loop. `extension/e2e/installed-app.mjs` checks icon and popup
+  with the installed app in `fork-build.yml`.
 - Sharing torrents (`manager/sharing.rs`): finished ones up to `connection.torrentSeedRatio` /
   `torrentSeedMinutes` (off by default) and created ones (`crates/prism-torrent/src/create.rs`, window
   `maketorrent`) until stopped. Shares live in memory only; whatever moves or deletes their files must

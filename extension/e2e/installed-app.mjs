@@ -96,7 +96,7 @@ try {
   await startApp();
   cli('limit', '4M');
   add('first.bin');
-  check('the icon shows a download when the app was opened after the browser', await until('badge', 90_000, progress));
+  check('the icon shows a download when the app was opened after the browser', await until('badge', 12_000, progress));
 
   // 2. The popup.
   const id = new URL((await worker()).url()).host;
@@ -117,14 +117,14 @@ try {
   check('the icon is empty again', await until('empty', 10_000, async () => (await badge()).text === '' && 'empty'));
   await sleep(3000);
   add('second.bin');
-  check('the icon shows a download when both were running', await until('badge', 90_000, progress));
+  check('the icon shows a download when both were running', await until('badge', 12_000, progress));
 
   // 4. The app is closed and opened again.
   await stopApp();
-  check('closed', await until('gone', 70_000, async () => !(await progress()) && (await badge())));
+  check('closed', await until('gone', 10_000, async () => !(await progress()) && (await badge())));
   await startApp();
   add('third.bin');
-  check('the icon shows a download after the app was opened again', await until('badge', 90_000, progress));
+  check('the icon shows a download after the app was opened again', await until('badge', 12_000, progress));
 } finally {
   await context?.close().catch(() => undefined);
   await stopApp();

@@ -1,7 +1,14 @@
-# Prism Relay 1.3.22 — One beam. Many rays. Any route.
+# Prism Relay 1.3.23 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.3.23
+
+- **Download progress shows on the browser's toolbar icon right away.** When Prism Relay was opened after the
+  browser, or closed and opened again, the icon could stay empty for up to a minute, so shorter downloads
+  never showed. It now follows within seconds.
+- **After updating, click ↻** next to the extension on the browser's extensions page, or restart the browser.
 
 ## What's new in 1.3.22
 

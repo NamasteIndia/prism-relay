@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NativeError } from '../src/shared/correlator';
 import type { ActivityReply } from '../src/shared/protocol';
 
 const h = vi.hoisted(() => ({
@@ -78,16 +79,26 @@ describe('downloads on the toolbar icon', () => {
     expect(h.tabs.get(2)).toBeNull();
 
     await vi.advanceTimersByTimeAsync(2000);
-    stop(new Error('the app closed'));
+    stop(new NativeError('host_missing', 'uninstalled'));
     await running;
     expect(h.request).toHaveBeenCalledTimes(5);
   });
 
-  it('clears the progress when the app closes', async () => {
-    h.request.mockResolvedValueOnce(reply(1, 10)).mockRejectedValueOnce(new Error('gone'));
+  it('clears the progress when the app closes, and shows it again once the app is back', async () => {
+    h.request
+      .mockResolvedValueOnce(reply(1, 10))
+      .mockRejectedValueOnce(new NativeError('app_not_running', 'closed'))
+      .mockRejectedValueOnce(new NativeError('timeout', 'busy'))
+      .mockResolvedValueOnce(reply(1, 30))
+      .mockRejectedValueOnce(new NativeError('bad_request', 'an older app'));
     const running = followActivity();
     await vi.advanceTimersByTimeAsync(2000);
+    expect(h.global.text).toBe('');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(h.global.text).toBe('30%');
+    await vi.advanceTimersByTimeAsync(2000);
     await running;
+    expect(h.request).toHaveBeenCalledTimes(5);
     expect(h.global.text).toBe('');
     showUnreachable(true);
     expect(h.global.text).toBe('!');

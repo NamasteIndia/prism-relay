@@ -108,6 +108,18 @@ jobs:
           gh release download v1.3.17 --repo $env:GITHUB_REPOSITORY --pattern "*_x64-setup.exe" --pattern "*.msi" --dir old
           if ($LASTEXITCODE) { throw "could not download the 1.3.17 installers" }
           ./scripts/test-installers.ps1 -Old old -New target/$env:TARGET/release/bundle
+      # The installers above are uninstalled again by their test, so this installs the setup once more.
+      - name: Downloads show in the browser extension
+        shell: bash
+        run: |
+          (cd extension && npx playwright install chromium)
+          node extension/e2e/installed-app.mjs target/$TARGET/release/bundle/nsis/*_x64-setup.exe progress
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: extension-progress
+          path: progress
+          if-no-files-found: ignore
       - name: Portable zip
         shell: pwsh
         run: ./scripts/make-portable.ps1 -Target $env:TARGET
