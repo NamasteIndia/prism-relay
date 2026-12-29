@@ -985,7 +985,7 @@ mod tests {
             let data = std::fs::read(exe.with_file_name(name)).unwrap();
             let is = prism_video::tools::sha256_hex(&data);
             println!("{name} {is}");
-            assert!(sum.is_empty() || is == *sum, "{name} is {is}");
+            assert_eq!(is, *sum, "{name}");
         }
         let _server = far_end(&exe, server_port, "none").await;
 

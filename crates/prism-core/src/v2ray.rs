@@ -73,7 +73,16 @@ pub fn config(server: &Server, port: u16) -> Value {
 
 /// The files of the engine's Windows release that run as administrator, and their SHA-256. They
 /// change with [`ENGINE_VERSION`]: `real_engine` says which ones they should be.
-pub const TUNNEL_FILES: &[(&str, &str)] = &[("wintun.dll", ""), ("xray.exe", "")];
+pub const TUNNEL_FILES: &[(&str, &str)] = &[
+    (
+        "wintun.dll",
+        "e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce",
+    ),
+    (
+        "xray.exe",
+        "ae822a90c80378365c4656b6606b3f226d36aa7cd4c1255c37fb8f031fcab3eb",
+    ),
+];
 
 /// Addresses of home networks: they keep connecting directly.
 const PRIVATE: &[&str] = &[
