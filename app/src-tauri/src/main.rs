@@ -947,7 +947,7 @@ fn side_effects(
         }
         CoreEvent::ShowMain => windows::show_main(app),
         CoreEvent::RevealItem(id) => {
-            if let Err(e) = commands::reveal(core, app, &id) {
+            if let Err(e) = commands::reveal(core, app, id) {
                 tracing::warn!("could not show the download's folder: {e}");
             }
         }
