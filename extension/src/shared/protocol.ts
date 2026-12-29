@@ -298,6 +298,8 @@ export interface RelayStatus {
   state: 'off' | 'checking' | 'ok' | 'key' | 'error' | 'unreachable';
   host?: string | null;
   pingMs?: number | null;
+  /** It works, but the connection is too full to measure a ping. Since 1.5.1. */
+  busy?: boolean;
   pings?: number[];
   /** The Worker's address, and the one sites see when it fetches a file. */
   ip?: string | null;

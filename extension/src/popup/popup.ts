@@ -277,13 +277,14 @@ function drawRelay(): void {
   const trouble = r.cloudflare && r.cloudflare !== 'none' ? t('cloudflareTrouble') : '';
   el.title = [
     `${t('relay')}: ${RELAY_TEXT[r.state]()}${r.error ? ` (${r.error})` : ''}`,
+    r.busy ? t('relayBusy') : '',
     r.host,
     place,
     r.ip ? `${t('relayIp')}: ${r.ip}` : '',
     r.exitIp ? `${t('relayExitIp')}: ${r.exitIp}` : '',
     r.cloudflare === 'none' ? t('cloudflareFine') : trouble,
   ].filter(Boolean).join('\n');
-  el.querySelector('.what')!.textContent = r.state === 'ok' ? t('relay') : `${t('relay')}: ${RELAY_TEXT[r.state]()}`;
+  el.querySelector('.what')!.textContent = ping ? t('relay') : `${t('relay')}: ${RELAY_TEXT[r.state]()}`;
   el.querySelector('.ping')!.textContent = ping ? `${ping} ms` : '';
   el.querySelector('.where')!.textContent = trouble || [place, r.ip].filter(Boolean).join(' · ');
   el.querySelector('.pings')!.innerHTML = pings.map((ms) => `<i data-level="${pingLevel(ms)}" style="height:${Math.max(18, Math.min(100, (ms / top) * 100)).toFixed(0)}%"></i>`).join('');

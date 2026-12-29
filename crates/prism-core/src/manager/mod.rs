@@ -147,6 +147,8 @@ pub(crate) struct Inner {
     pub engine: prism_engine::Engine,
     pub video: prism_video::VideoService,
     pub torrent: tokio::sync::OnceCell<prism_torrent::TorrentEngine>,
+    /// How the session reaches peers, set when it starts: `relay`, `proxy` or `direct`.
+    pub torrent_route: std::sync::OnceLock<&'static str>,
     /// The torrent session was shut down because torrents were turned off; it can't start again
     /// before the app restarts.
     pub torrent_stopped: std::sync::atomic::AtomicBool,
@@ -285,6 +287,7 @@ impl Core {
             engine,
             video,
             torrent: tokio::sync::OnceCell::new(),
+            torrent_route: Default::default(),
             torrent_stopped: Default::default(),
             queue_limiters: Mutex::new(HashMap::new()),
             admission: Mutex::new(()),
@@ -1452,13 +1455,14 @@ impl Core {
         }
         let default_dir = settings.downloads.default_dir.clone();
         let keep = self.torrents_to_keep();
+        let route_taken = &self.0.torrent_route;
         let engine = self
             .0
             .torrent
             .get_or_try_init(|| async move {
                 // Beta: peers through the Cloudflare Worker, via a local SOCKS5 tunnel that
                 // lives as long as the session (the app).
-                let proxy = match jobs::torrent_relay(&settings) {
+                let tunnel = match jobs::torrent_relay(&settings) {
                     Some(relay) => match prism_engine::start_tcp_tunnel(&relay).await {
                         Ok(addr) => {
                             tracing::info!("torrents go through the Cloudflare Worker relay");
@@ -1466,17 +1470,19 @@ impl Core {
                         }
                         Err(e) => {
                             tracing::warn!("torrent relay tunnel didn't start: {e}");
-                            jobs::torrent_proxy_url(&settings)
+                            None
                         }
                     },
-                    None => jobs::torrent_proxy_url(&settings),
+                    None => None,
                 };
-                let route = if jobs::torrent_relay(&settings).is_some() && proxy.is_some() {
-                    "peers through the Cloudflare Worker relay"
+                let relayed = tunnel.is_some();
+                let proxy = tunnel.or_else(|| jobs::torrent_proxy_url(&settings));
+                let (taken, route) = if relayed {
+                    ("relay", "peers through the Cloudflare Worker relay")
                 } else if proxy.is_some() {
-                    "peers through the SOCKS5 proxy"
+                    ("proxy", "peers through the SOCKS5 proxy")
                 } else {
-                    "peers connected directly"
+                    ("direct", "peers connected directly")
                 };
                 let engine = prism_torrent::TorrentEngine::start(
                     &data_dir.join("torrent-session"),
@@ -1485,6 +1491,7 @@ impl Core {
                     proxy,
                 )
                 .await?;
+                let _ = route_taken.set(taken);
                 tracing::info!(
                     "connection: torrent session started: {}; DHT, trackers, local peer discovery and UPnP port mapping on; {route}",
                     engine

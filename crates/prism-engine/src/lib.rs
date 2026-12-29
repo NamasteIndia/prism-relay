@@ -34,6 +34,7 @@ mod ftp;
 #[cfg(feature = "fuzzing")]
 #[doc(hidden)]
 pub mod fuzzing;
+mod heard;
 mod hostlimits;
 mod http;
 mod job;
@@ -55,6 +56,7 @@ pub mod zone;
 pub use config::EngineConfig;
 pub use engine::Engine;
 pub use error::EngineError;
+pub use heard::relay_heard;
 pub use hostlimits::HostLimit;
 pub use http::remote::{RemoteFile, RemoteStream};
 pub use job::DownloadHandle;

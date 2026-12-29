@@ -4,6 +4,9 @@
 //! Looked up only while somebody watches: asking for the status starts a new look when the last
 //! one is older than [`FRESH`]. The Worker is asked for nothing (its key, but no link), which any
 //! version of it answers with "missing or invalid ?url=" when the key is right.
+//!
+//! Torrents and downloads through the relay can fill the connection so that this question isn't
+//! answered in time. As long as their bytes come from the Worker it does work: it is `busy`.
 
 use super::{Core, jobs};
 use crate::model::now_ms;
@@ -22,6 +25,8 @@ const KEPT_OPEN: Duration = Duration::from_secs(60);
 /// Where files come from through the Worker, and Cloudflare's own status, change rarely.
 const REST_EVERY: Duration = Duration::from_secs(10 * 60);
 const TIMEOUT: Duration = Duration::from_secs(8);
+/// A look that failed counts as busy if the Worker sent something else this shortly before.
+const HEARD_LATELY: Duration = Duration::from_secs(10);
 const PINGS_KEPT: usize = 30;
 
 const TRACE: &str = "https://www.cloudflare.com/cdn-cgi/trace";
@@ -51,6 +56,8 @@ pub struct RelayStatus {
     /// The Worker's name, without the rest of its address.
     pub host: Option<String>,
     pub ping_ms: Option<u32>,
+    /// It works, but the connection is too full for an answer in time: no ping.
+    pub busy: bool,
     /// The latest pings, oldest first.
     pub pings: VecDeque<u32>,
     /// The Worker's address as this computer reaches it (not known behind a proxy).
@@ -84,6 +91,7 @@ pub struct Watch {
 struct Look {
     state: RelayState,
     ping_ms: Option<u32>,
+    busy: bool,
     ip: Option<String>,
     colo: Option<String>,
     error: Option<String>,
@@ -139,10 +147,17 @@ impl Core {
         };
         let warm = warm && client.is_some();
         let client = client.map_or_else(|| client_for(&cfg, &s), Ok);
+        let host = Url::parse(cfg.url.trim())
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_default();
+        // Listens from now on, so that the end of this look knows what came meanwhile.
+        prism_engine::relay_heard(&host);
         let look = match &client {
             Ok(c) => look(c, &cfg, warm).await,
             Err(e) => failed(RelayState::Error, e.clone()),
         };
+        let look = or_busy(look, prism_engine::relay_heard(&host));
         let ok = look.state == RelayState::Ok;
         {
             let mut w = self.0.relay.lock();
@@ -150,11 +165,16 @@ impl Core {
             if w.settings != settings {
                 return;
             }
-            if w.status.state != look.state {
+            if w.status.state != look.state || w.status.busy != look.busy {
                 tracing::info!(
-                    "connection: relay check at {}: {:?}{}",
+                    "connection: relay check at {}: {:?}{}{}",
                     w.status.host.as_deref().unwrap_or("?"),
                     look.state,
+                    if look.busy {
+                        " (busy: no answer in time, but downloads or torrents get data from it)"
+                    } else {
+                        ""
+                    },
                     look.error
                         .as_deref()
                         .map(|e| format!(" ({e})"))
@@ -168,6 +188,7 @@ impl Core {
             let st = &mut w.status;
             st.state = look.state;
             st.ping_ms = look.ping_ms;
+            st.busy = look.busy;
             if let Some(ms) = look.ping_ms {
                 if st.pings.len() >= PINGS_KEPT {
                     st.pings.pop_front();
@@ -213,10 +234,24 @@ impl Core {
     }
 }
 
+/// A Worker that didn't answer in time but sent other bytes `heard` ago works.
+fn or_busy(look: Look, heard: Option<Duration>) -> Look {
+    if look.state == RelayState::Unreachable && heard.is_some_and(|t| t <= HEARD_LATELY) {
+        return Look {
+            state: RelayState::Ok,
+            busy: true,
+            error: None,
+            ..look
+        };
+    }
+    look
+}
+
 fn failed(state: RelayState, error: String) -> Look {
     Look {
         state,
         ping_ms: None,
+        busy: false,
         ip: None,
         colo: None,
         error: Some(error),
@@ -285,6 +320,7 @@ async fn look(client: &reqwest::Client, cfg: &RelayConfig, warm: bool) -> Look {
         found = Some(Look {
             state,
             ping_ms: Some(ms.max(1)),
+            busy: false,
             ip,
             colo: colo_of(&headers),
             error,
@@ -429,6 +465,19 @@ mod tests {
         for (status, body) in [(200, "Hello World!"), (400, "Bad Request"), (500, "1101")] {
             assert_eq!(verdict(status, &none, body).0, RelayState::Error, "{body}");
         }
+    }
+
+    #[test]
+    fn a_relay_that_carries_data_is_busy_not_gone() {
+        let secs = |s| Some(Duration::from_secs(s));
+        let gone = || failed(RelayState::Unreachable, "no answer in time".into());
+        let l = or_busy(gone(), secs(2));
+        assert_eq!((l.state, l.busy, l.error), (RelayState::Ok, true, None));
+        assert_eq!(or_busy(gone(), secs(60)).state, RelayState::Unreachable);
+        assert_eq!(or_busy(gone(), None).state, RelayState::Unreachable);
+        // An answer that says something is wrong stays.
+        let key = or_busy(failed(RelayState::Key, String::new()), secs(1));
+        assert_eq!((key.state, key.busy), (RelayState::Key, false));
     }
 
     #[test]

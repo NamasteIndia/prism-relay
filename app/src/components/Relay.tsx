@@ -1,8 +1,9 @@
 import { Icon } from "../design/icons";
 import { t } from "../lib/i18n";
 import { openUrl } from "../lib/links";
-import { cloudflareText, pingLevel, relayPlace, relayState, relayTone, useRelay } from "../lib/relay";
-import type { RelayStatus } from "../lib/types";
+import { cloudflareText, pingLevel, relayBusy, relayPlace, relayState, relayTone, relayUse, useRelay } from "../lib/relay";
+import { useApp } from "../lib/store";
+import type { DownloadItem, RelayStatus } from "../lib/types";
 import { useUi } from "../lib/ui";
 import { Flag } from "./ServerFlag";
 
@@ -31,7 +32,7 @@ function PingBars({ s }: { s: RelayStatus }) {
 export function RelayChip() {
   const s = useRelay();
   if (!s || s.state === "off") return null;
-  const tip = [`${t("Relay")}: ${relayState(s)}`, relayPlace(s), s.ip].filter(Boolean).join(" · ");
+  const tip = [`${t("Relay")}: ${relayState(s)}`, relayPlace(s), s.ip, relayBusy(s)].filter(Boolean).join(" · ");
   return (
     <button type="button" className="sb sb--btn rchip" onClick={() => useUi.getState().openSheet({ kind: "settings", section: "proxy" })} data-tip={tip} aria-label={tip}>
       <Pulse s={s} />
@@ -63,7 +64,7 @@ export function RelayCard() {
         <Pulse s={s} />
         <div className="rcard__state" role="status">
           <b>{relayState(s)}</b>
-          <span className="ellipsis">{s.error && s.state !== "ok" ? s.error : s.host}</span>
+          <span className="ellipsis">{s.error && s.state !== "ok" ? s.error : relayBusy(s) || s.host}</span>
         </div>
         <PingBars s={s} />
         {s.pingMs != null && (
@@ -84,5 +85,37 @@ export function RelayCard() {
         </dl>
       )}
     </div>
+  );
+}
+
+/** One download: whether the relay carries it, and while it does, the ping and address. */
+export function RelayLine({ item, running, label }: { item: DownloadItem; running: boolean; label?: boolean }) {
+  const settings = useApp((s) => s.settings);
+  const use = relayUse(item, settings);
+  if (!use) return null;
+  return (
+    <span className="rline" data-tip={use.tip}>
+      {use.used && running ? <LiveRelay text={use.text} label={label} /> : <RelayText text={use.text} label={label} />}
+    </span>
+  );
+}
+
+const RelayText = ({ text, label }: { text: string; label?: boolean }) => (
+  <>
+    {label && <b>{t("Relay")}</b>}
+    <span>{text}</span>
+  </>
+);
+
+/** Asks for the status only while a relayed download runs in view. */
+function LiveRelay({ text, label }: { text: string; label?: boolean }) {
+  const s = useRelay();
+  if (!s || s.state === "off") return <RelayText text={text} label={label} />;
+  const now = s.state === "ok" && s.pingMs != null ? `${s.pingMs} ms` : relayState(s);
+  return (
+    <>
+      <Pulse s={s} />
+      <RelayText text={[text, now, s.ip].filter(Boolean).join(" · ")} label={label} />
+    </>
   );
 }

@@ -94,7 +94,7 @@ const seeds: Seed[] = [
   ["Q3-financial-report-2026.pdf", "https://cdn.example.com/reports/Q3-2026.pdf", 8.7 * MB, "completed", 1, "documents"],
   ["dataset-imagenet-subset.tar.zst", "https://data.example.org/imagenet-subset.tar.zst", 18.4 * GB, "paused", 0.44, "compressed"],
   ["Big Buck Bunny 1080p.mp4", "https://vimeo.com/1084537", 728 * MB, "completed", 1, "video", { kind: "video", media: { title: "Big Buck Bunny", quality: "1080p60 · H.264", site: "vimeo.com", duration: 596 } }],
-  ["debian-13.1.0-amd64-netinst.iso", "magnet:?xt=urn:btih:7a3c…", 754 * MB, "downloading", 0.83, "compressed", { kind: "torrent" }],
+  ["debian-13.1.0-amd64-netinst.iso", "magnet:?xt=urn:btih:7a3c…", 754 * MB, "downloading", 0.83, "compressed", { kind: "torrent", request: { torrentRoute: "relay" } }],
   ["photos-2026-summer.zip", "https://drive.example.com/s/7f2a/photos.zip", 2.1 * GB, "queued", 0, "compressed", { queueId: "main" }],
   ["VSCodeUserSetup-x64-1.112.0.exe", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", 112 * MB, "queued", 0, "programs", { queueId: "main" }],
   ["lecture-08-distributed-systems.mp4", "https://ocw.example.edu/lectures/08.m3u8", 1.3 * GB, "failed", 0.27, "video", { kind: "hls", error: "Server returned 403 Forbidden — the link has expired. Use Refresh address." }],
