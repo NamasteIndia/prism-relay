@@ -396,7 +396,7 @@ impl Core {
         }
         let said = Said::default();
         let mut process = match &w.tunnel {
-            None => Engine::Own(spawn_engine(&exe, &w.config, &said).await?),
+            None => Engine::Own(Box::new(spawn_engine(&exe, &w.config, &said).await?)),
             #[cfg(windows)]
             Some(direct) => self.start_tunnel(w, &exe, direct).await?,
             #[cfg(not(windows))]
@@ -555,7 +555,7 @@ type Said = Arc<parking_lot::Mutex<String>>;
 
 /// The running engine. Dropping it ends it.
 enum Engine {
-    Own(Spawned),
+    Own(Box<Spawned>),
     #[cfg(windows)]
     Tunnel {
         helper: tunnel::Helper,
