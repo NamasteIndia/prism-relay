@@ -73,13 +73,22 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   through `push_speed_limit`, which takes the lowest of the user's limit and the automatic one.
 - `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
   never start a download by itself. Registered by both installers, not by the portable copy.
+- Relay status (`manager/relay.rs`, since 1.4.0): the Worker is asked with its key but no link, which every
+  version of it answers; only while something asks (`relay_status`, or `relay` in the popup's `downloads`
+  answer), at most every 10 s. Shown by `app/src/components/Relay.tsx` and the popup's `#relay`.
+- Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
+  processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
+  minute's total speeds for every graph; never draw one from progress events again.
+- Capture off: the extension's switches save at once (`options.ts`), and the app answers `captureOff` to messages with
+  `source: "capture"` while `capture.enabled` is off. The badge shows the percentage without `%`.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).
 - Memory and processor use: `scripts/measure-usage.ps1` measures the installed app on a Windows runner
   (workflow "Memory and processor use": a release, or a Fork build run's installer; the table is in
   its summary and log). Keep idle windows cheap: no endless animation over a `backdrop-filter`.
   A minimized window's page is hidden (`rest_while_minimized`), and `win-away` on the root stops
   decoration while another window is in use.
-- Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`).
+- Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`), with view transitions and
+  the light under the pointer in `app/src/lib/motion.ts`. New motion needs its `.reduce-motion` rule there.
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
   root; the glass tile is CSS on `.file-tile` there. Type colours `--type-*` in `design/tokens.css`.
 - Server country flags: the engine records the answering address (`ProbeInfo::server_ip`), core

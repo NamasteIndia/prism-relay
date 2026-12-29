@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../design/icons";
 import { openMenuAt } from "../components/MenuHost";
+import { RelayChip } from "../components/Relay";
 import { patchSettings } from "../lib/actions";
 import { api } from "../lib/api";
 import { formatBytes, formatSpeed } from "../lib/format";
@@ -79,6 +80,7 @@ export function StatusBar() {
         </span>
       )}
       <span className="spacer" />
+      <RelayChip />
       {sharing.length > 0 && (
         <button type="button" className="sb sb--btn" onClick={(e) => openSharingMenu(e.currentTarget)} data-tip={t("Torrents shared from this computer")}>
           <Icon name="upload" size={12} strokeWidth={2} />

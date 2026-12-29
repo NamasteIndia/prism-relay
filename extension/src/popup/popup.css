@@ -32,7 +32,7 @@ button.tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, transpar
 .tile > svg:not(.graph) { position: absolute; top: 8px; right: 8px; color: var(--accent); }
 .tile[data-id="tasks"] > svg { color: var(--ok); }
 .tile[data-tile] > :not(svg) { position: relative; z-index: 1; }
-.tile .graph { position: absolute; inset: auto 0 0; width: 100%; height: 30px; color: var(--line); transition: opacity .4s; }
+.tile .graph { position: absolute; inset: auto 0 0; width: 100%; height: 21px; color: var(--line); transition: opacity .4s; }
 .tile .graph.flat { opacity: .55; }
 .graph .area { fill: currentColor; opacity: .18; }
 .graph .line { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--line) 60%, transparent)); }

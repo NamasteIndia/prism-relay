@@ -7,9 +7,10 @@ import { actions, patchSettings } from "../lib/actions";
 import { api, type IntegrationStatus } from "../lib/api";
 import { formatBytes, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
+import { smoothly } from "../lib/motion";
 import { categoryIcon, displayName } from "../lib/present";
-import { Ring } from "../lib/ring";
-import { type AppState, counts, useApp, type View } from "../lib/store";
+import { type AppState, counts, isActive, useApp, type View } from "../lib/store";
+import type { Speeds } from "../lib/types";
 import { openTools, selectedMediaPaths } from "../lib/tools";
 import { attempt, useUi } from "../lib/ui";
 import { openFolderLabel } from "../lib/platform";
@@ -26,7 +27,7 @@ function NavItem({ view, icon, label, extra, onContext }: { view: View; icon: Ic
       aria-current={current ? "true" : undefined}
       aria-label={rail ? label : undefined}
       data-tip={rail ? label : undefined}
-      onClick={() => useApp.getState().setView(view)}
+      onClick={() => (current ? undefined : smoothly(() => useApp.getState().setView(view)))}
       onContextMenu={
         onContext &&
         ((e) => {
@@ -256,31 +257,40 @@ function Section({ title, onAdd, addLabel }: { title: string; onAdd?: () => void
   );
 }
 
-/** Total speed with a 60-sample sparkline (1 sample/s, component-level ring buffer). */
+/** Total speed with the last minute's graph. Both come from the core, which measures every second
+ *  whether or not this window is open: downloads as an area, uploads (torrents) as a second line. */
 function SpeedCard() {
   const rail = useUi((s) => s.sidebarCollapsed);
-  const ring = useRef(new Ring(60));
-  const [samples, setSamples] = useState<number[]>([]);
+  const [speeds, setSpeeds] = useState<Speeds>({ download: [], upload: [] });
   const limiter = useApp((s) => s.settings?.downloads.speedLimiterEnabled ?? false);
   const limit = useApp((s) => s.settings?.downloads.speedLimit ?? 0);
   const [peak, setPeak] = useState(0);
 
   useEffect(() => {
+    let live = true;
+    // Nothing moves and the graph is flat already: no reason to ask, or to draw the window, every second.
+    let flat = false;
     const sample = () => {
-      const total = Object.values(useApp.getState().progress).reduce((sum, p) => sum + (p.speed || 0), 0);
-      const before = ring.current.values();
-      ring.current.push(total);
-      // Nothing downloads and the line is flat already: no reason to draw the window every second.
-      if (total === 0 && before.length > 1 && before.every((v) => v === 0)) return;
-      setSamples(ring.current.values());
-      setPeak((p) => Math.max(p, total));
+      const { items, sharing } = useApp.getState();
+      const busy = sharing.length > 0 || Object.values(items).some((i) => isActive(i.status));
+      if (document.hidden || (flat && !busy)) return;
+      void api.speeds().then((s) => {
+        if (!live) return;
+        flat = !s.download.some((v) => v > 0) && !s.upload.some((v) => v > 0);
+        setSpeeds(s);
+        setPeak((p) => Math.max(p, ...s.download));
+      }, () => undefined);
     };
     sample();
     const timer = window.setInterval(sample, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
-  const now = samples[samples.length - 1] ?? 0;
+  const now = speeds.download[speeds.download.length - 1] ?? 0;
+  const up = speeds.upload[speeds.upload.length - 1] ?? 0;
   const [num, unit] = useMemo(() => {
     const s = formatSpeed(now);
     if (s === "—") return ["0", "B/s"];
@@ -292,12 +302,17 @@ function SpeedCard() {
     <section className="speedcard" aria-label={t("Total speed")} data-tip={rail ? t("Total speed") : undefined}>
       <div className="speedcard__top">
         <span className="t-overline">{t("Total speed")}</span>
+        {up > 0 && (
+          <span className="speedcard__up tnum" data-tip={t("Upload speed")}>
+            <Icon name="arrow-up" size={11} strokeWidth={2.2} /> {formatSpeed(up)}
+          </span>
+        )}
       </div>
       <div className="speedcard__val tnum">
         {num}
         <small>{unit}</small>
       </div>
-      <Sparkline samples={samples.length > 1 ? samples : [0, 0]} />
+      <Sparkline samples={speeds.download} second={speeds.upload} />
       <div className="speedcard__row">
         <button type="button" className="linklike" onClick={() => void actions.toggleLimiter()} data-tip={t("Toggle speed limiter")} data-kbd="Ctrl L">
           <Icon name="speed-limiter" size={13} /> {tr("Limit {limit}", { limit: <b>{limiter ? `${formatBytes(limit)}/s` : t("Off")}</b> })}

@@ -514,6 +514,66 @@ export interface Statistics {
   total: StatTotal;
 }
 
+/** The Cloudflare Worker relay (manager/relay.rs). */
+export interface RelayStatus {
+  state: "off" | "checking" | "ok" | "key" | "error" | "unreachable";
+  host: string | null;
+  pingMs: number | null;
+  /** The latest pings, oldest first. */
+  pings: number[];
+  /** The Worker's address, and the one sites see when it fetches a file. */
+  ip: string | null;
+  exitIp: string | null;
+  colo: string | null;
+  city: string | null;
+  country: string | null;
+  /** Cloudflare's status worldwide. */
+  cloudflare: string | null;
+  checkedAt: number | null;
+  error: string | null;
+}
+
+/** Bytes per second over the last minute, oldest first. */
+export interface Speeds {
+  download: number[];
+  upload: number[];
+}
+
+/** What the app and the programs it started take now (usage.rs). `cpu` is percent of the whole computer. */
+export interface UsageNow {
+  at: number;
+  memory: number;
+  cpu: number;
+  programs: { name: string; count: number; memory: number; cpu: number }[];
+  download: number;
+  upload: number;
+}
+
+export type UsageBy = "hour" | "day" | "month";
+
+/** Averages and peaks of one hour (`2026-12-29T14`), day or month, or of the whole range. */
+export interface UsagePoint {
+  key: string;
+  /** How long the app ran. */
+  secs: number;
+  memory: number;
+  memoryPeak: number;
+  memoryPeakAt: number;
+  cpu: number;
+  cpuPeak: number;
+  cpuPeakAt: number;
+  download: number;
+  downloadPeak: number;
+  upload: number;
+  uploadPeak: number;
+}
+
+export interface UsageHistory {
+  points: UsagePoint[];
+  total: UsagePoint;
+  since: string | null;
+}
+
 export interface Bootstrap {
   version: string;
   items: DownloadItem[];

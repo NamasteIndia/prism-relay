@@ -21,6 +21,10 @@ import type {
   VideoCapture,
   ZipFile,
   SharedTorrent,
+  RelayStatus,
+  Speeds,
+  UsageNow,
+  UsagePoint,
 } from "./types";
 
 const MB = 1024 * 1024;
@@ -242,6 +246,7 @@ function partMark(secs: number): string {
   return h ? `${h}h${two(m)}m${two(ss)}s` : m ? `${m}m${two(ss)}s` : `${ss}s`;
 }
 
+let demoSpeed = 0;
 function tick() {
   const progress: Progress[] = [];
   for (const item of Object.values(items)) {
@@ -283,6 +288,7 @@ function tick() {
       segState[item.id] = makeSegments(item);
     }
   }
+  demoSpeed = progress.reduce((n, p) => n + (p.speed || 0), 0);
   if (progress.length) emit({ type: "progress", payload: progress });
 }
 setInterval(tick, 250);
@@ -680,6 +686,74 @@ function demoStatistics() {
   };
 }
 
+/** Settings › Resource usage: the demo has a year of made-up history. */
+let usageCleared = false;
+const demoNow = { seed: 3 };
+const demoRandom = () => (demoNow.seed = (demoNow.seed * 16807) % 2147483647) / 2147483647;
+
+function demoUsageNow(): UsageNow {
+  const download = Object.values(items).filter((i) => i.status === "downloading").length * 9 * MB;
+  const cpu = 1.2 + demoRandom() * 2.5;
+  const memory = Math.round((228 + demoRandom() * 14) * MB);
+  return {
+    at: Date.now(),
+    memory,
+    cpu,
+    programs: [
+      { name: "msedgewebview2.exe", count: 6, memory: Math.round(memory * 0.74), cpu: cpu * 0.6 },
+      { name: "prism-relay.exe", count: 1, memory: Math.round(memory * 0.24), cpu: cpu * 0.4 },
+      { name: "prism-native-host.exe", count: 1, memory: Math.round(memory * 0.02), cpu: 0 },
+    ],
+    download,
+    upload: 0,
+  };
+}
+
+function demoUsage(from: string, to: string, by: "hour" | "day" | "month") {
+  const hours: UsagePoint[] = [];
+  const end = usageCleared ? 0 : Math.min(Date.now(), new Date(`${to}T23:59:59`).getTime());
+  for (let at = Math.max(new Date(`${from}T00:00:00`).getTime(), Date.now() - 360 * 86_400_000); at <= end; at += 3_600_000) {
+    const d = new Date(at);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    demoNow.seed = Math.floor(at / 3_600_000) * 48271 % 2147483647;
+    demoRandom();
+    const [a, b, c] = [demoRandom(), demoRandom(), demoRandom()];
+    if (d.getHours() < 8 || b < 0.15) continue;
+    const memory = (170 + a * 90) * MB;
+    const cpu = 0.4 + b * 3;
+    const download = c * c * 12 * MB;
+    hours.push({
+      key: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}`,
+      secs: 3600, memory, memoryPeak: memory * (1.1 + c * 0.7), memoryPeakAt: at, cpu, cpuPeak: cpu * (2 + a * 5), cpuPeakAt: at,
+      download, downloadPeak: download * 1.8, upload: download * 0.06, uploadPeak: download * 0.2,
+    });
+  }
+  const sum = (key: string, ps: UsagePoint[]): UsagePoint => {
+    const secs = ps.reduce((n, p) => n + p.secs, 0);
+    const avg = (f: (p: UsagePoint) => number) => (secs ? ps.reduce((n, p) => n + f(p) * p.secs, 0) / secs : 0);
+    const max = (f: (p: UsagePoint) => number) => ps.reduce<UsagePoint | null>((m, p) => (!m || f(p) > f(m) ? p : m), null);
+    const mem = max((p) => p.memoryPeak);
+    const cpu = max((p) => p.cpuPeak);
+    return {
+      key, secs, memory: avg((p) => p.memory), memoryPeak: mem?.memoryPeak ?? 0, memoryPeakAt: mem?.memoryPeakAt ?? 0,
+      cpu: avg((p) => p.cpu), cpuPeak: cpu?.cpuPeak ?? 0, cpuPeakAt: cpu?.cpuPeakAt ?? 0,
+      download: avg((p) => p.download), downloadPeak: max((p) => p.downloadPeak)?.downloadPeak ?? 0,
+      upload: avg((p) => p.upload), uploadPeak: max((p) => p.uploadPeak)?.uploadPeak ?? 0,
+    };
+  };
+  const groups = new Map<string, UsagePoint[]>();
+  for (const h of hours) {
+    const key = h.key.slice(0, { hour: 13, day: 10, month: 7 }[by]);
+    groups.set(key, [...(groups.get(key) ?? []), h]);
+  }
+  const first = new Date(Date.now() - 360 * 86_400_000).toISOString().slice(0, 10);
+  return { points: [...groups].map(([key, ps]) => sum(key, ps)), total: sum("", hours), since: usageCleared ? null : first };
+}
+
+/** The demo's last minute; asked every second. */
+const demoSpeeds: Speeds = { download: Array.from({ length: 60 }, (_, i) => (24 + 9 * Math.sin(i / 6) + 3 * Math.sin(i * 1.7)) * MB), upload: Array(60).fill(0) };
+const demoPings = [52, 48, 61, 47, 55, 49, 130, 46, 51, 47];
+
 let createStopped = false;
 /** Shown with `?sharing=1`. */
 let sharing: SharedTorrent[] = demoParam("sharing") ? [{ infoHash: "aa11", name: "debian-13.iso", itemId: null, size: 780 * MB, uploaded: 1.1 * GB, uploadSpeed: 1.4 * MB, peers: 6 }] : [];
@@ -1002,6 +1076,22 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   missing_files: () => [],
   // Settings › Statistics: thirty days of made-up history, the same on every visit.
   statistics: () => demoStatistics(),
+  relay_status: (): RelayStatus => {
+    demoPings.push(44 + Math.round(Math.random() * 18));
+    if (demoPings.length > 30) demoPings.shift();
+    return { state: "ok", host: "relay.example.workers.dev", pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
+  },
+  speeds: (): Speeds => {
+    const up = sharing.reduce((n, x) => n + x.uploadSpeed * (0.7 + Math.random() * 0.6), 0);
+    demoSpeeds.download = [...demoSpeeds.download.slice(1), demoSpeed];
+    demoSpeeds.upload = [...demoSpeeds.upload.slice(1), up];
+    return { ...demoSpeeds };
+  },
+  usage_now: () => demoUsageNow(),
+  usage_history: ({ from, to, by }) => demoUsage(String(from), String(to), by as "hour" | "day" | "month"),
+  clear_usage: () => {
+    usageCleared = true;
+  },
   clear_statistics: () => {
     statsCleared = true;
   },
