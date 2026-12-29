@@ -26,6 +26,7 @@ pub mod scheduler;
 pub mod settings;
 pub mod stats;
 pub mod unzip;
+pub mod usage;
 mod zipdir;
 
 /// User agent used when neither the browser nor the user supplied one.

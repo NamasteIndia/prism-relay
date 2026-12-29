@@ -489,12 +489,13 @@ impl Core {
             .collect();
         json!({
             "ok": true, "active": active, "total": total, "counts": counts,
-            "downloadSpeed": speed, "uploadSpeed": upload, "downloads": list,
+            "downloadSpeed": speed, "uploadSpeed": upload, "speeds": self.speeds(),
+            "relay": self.relay_status(), "downloads": list,
         })
     }
 
     /// What `running` torrents and the shared ones upload, in bytes per second.
-    fn upload_speed(&self, running: &[&DownloadItem]) -> u64 {
+    pub(super) fn upload_speed(&self, running: &[&DownloadItem]) -> u64 {
         let Some(engine) = self.0.torrent.get() else {
             return 0;
         };

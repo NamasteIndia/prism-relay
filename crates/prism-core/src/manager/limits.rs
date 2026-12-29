@@ -109,7 +109,7 @@ impl Core {
     }
 
     /// The downloads running now and their speed together.
-    fn running_speed(&self) -> (HashSet<String>, u64) {
+    pub(super) fn running_speed(&self) -> (HashSet<String>, u64) {
         let st = self.0.state.lock();
         let speed = st
             .jobs

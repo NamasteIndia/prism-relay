@@ -322,7 +322,7 @@ pub(crate) fn torrent_proxy_url(s: &Settings) -> Option<String> {
 
 /// The proxy as one URL, for yt-dlp and the tool downloads: its user name and password go
 /// inside, percent-encoded (#262: SOCKS5 with a password failed for videos without them).
-fn proxy_url(s: &Settings) -> Option<String> {
+pub(super) fn proxy_url(s: &Settings) -> Option<String> {
     let (url, username, password) = match proxy_config(s) {
         ProxyConfig::Http {
             url,
