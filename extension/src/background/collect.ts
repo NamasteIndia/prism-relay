@@ -3,6 +3,7 @@
  * every frame with `scripting.executeScript` and sends one `batch` message.
  */
 import { api } from '../shared/api';
+import type { PageImage } from '../shared/messages';
 import type { BatchItem, BatchKind, BatchRequest } from '../shared/protocol';
 import { filenameFromUrl } from '../shared/rules';
 import { actionTimeout, cookieCache, tabInfo, userAgent } from './context';
@@ -162,4 +163,59 @@ export async function collectAndSend(tabId: number, mode: BatchKind, frameId?: n
   };
   await native.request(msg, { timeoutMs: actionTimeout() });
   return items.length;
+}
+
+/** Pictures smaller than this on either side are icons and spacers. */
+const MIN_IMAGE_SIDE = 96;
+const MAX_IMAGES = 200;
+
+/**
+ * Runs inside the page (serialized by executeScript): must be self-contained. The pictures it has
+ * loaded, in page order, at the address of the largest copy the page names.
+ */
+export function imagesInPage(minSide: number, max: number): PageImage[] {
+  const out: PageImage[] = [];
+  const seen = new Set<string>();
+  for (const img of Array.from(document.images)) {
+    if (out.length >= max) break;
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
+    if (width < minSide || height < minSide) continue;
+    let raw = img.currentSrc || img.src;
+    let widest = 0;
+    for (const part of (img.getAttribute('srcset') ?? '').split(/,\s+/)) {
+      const m = /^(\S+)\s+(\d+)w$/.exec(part.trim());
+      if (m && Number(m[2]) > widest) {
+        widest = Number(m[2]);
+        raw = m[1]!;
+      }
+    }
+    let url: string;
+    try {
+      url = new URL(raw, document.baseURI).href.replace(/#.*$/, '');
+    } catch {
+      continue;
+    }
+    if (!/^https?:/i.test(url) || seen.has(url)) continue;
+    seen.add(url);
+    const larger = widest > width;
+    const alt = img.alt.replace(/\s+/g, ' ').trim().slice(0, 120);
+    out.push({
+      url,
+      width: larger ? widest : width,
+      height: larger ? Math.round((height * widest) / width) : height,
+      ...(alt ? { alt } : {}),
+    });
+  }
+  return out;
+}
+
+/** The pictures of every frame in the tab; none where the browser lets no extension in. */
+export async function pageImages(tabId: number): Promise<PageImage[]> {
+  const results = await api.scripting
+    .executeScript({ target: { tabId, allFrames: true }, func: imagesInPage, args: [MIN_IMAGE_SIDE, MAX_IMAGES] })
+    .catch(() => []);
+  const byUrl = new Map<string, PageImage>();
+  for (const r of results ?? []) for (const i of (r.result as PageImage[] | undefined) ?? []) if (!byUrl.has(i.url)) byUrl.set(i.url, i);
+  return [...byUrl.values()].slice(0, MAX_IMAGES);
 }

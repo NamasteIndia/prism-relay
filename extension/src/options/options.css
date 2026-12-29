@@ -4,6 +4,20 @@ body { min-height: 100vh; }
 .hero h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
 .hero p { margin: 2px 0 0; }
 .spacer { flex: 1; }
+[hidden] { display: none !important; }
+#tabs { display: flex; margin-bottom: 12px; }
+#tabs button { flex: 1; height: 34px; font-size: 13px; }
+a.btn { color: inherit; text-decoration: none; }
+.field h2 { margin: 0 0 3px; font-size: 13.5px; }
+.field:last-child { border-bottom: 0; }
+.backend { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: var(--field); border: 1px solid var(--field-border); }
+.backend > div { flex: 1; min-width: 0; }
+.backend p { margin: 2px 0 0; }
+.backend svg { display: block; color: var(--accent); }
+.backend.ok svg { color: var(--ok); }
+.backend.bad svg { color: var(--bad); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.buttons + p { margin: 14px 0 0; }
 .card { padding: 6px 20px; }
 .field { padding: 16px 0; border-bottom: 1px solid var(--glass-edge); }
 .field:last-of-type { border-bottom: 0; }
@@ -22,5 +36,5 @@ select, input[type="number"] { width: 220px; font-family: var(--font); height: 3
 textarea:focus, input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 code { font-size: 11.5px; padding: 1px 5px; border-radius: 5px; background: var(--hover); }
 .actions { display: flex; align-items: center; gap: 8px; padding: 14px 0; border-top: 1px solid var(--glass-edge); }
-#status.ok { color: var(--ok); }
-#status.bad { color: var(--bad); }
+#status.ok, #sync-status.ok { color: var(--ok); }
+#status.bad, #sync-status.bad { color: var(--bad); }

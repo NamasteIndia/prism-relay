@@ -274,7 +274,11 @@ export interface HostPingReply extends OkReply {
 
 export interface DownloadsRequest {
   type: 'downloads';
+  /** One tab of the list; an app before 1.3.23 ignores it and sends its first few. */
+  tab?: DownloadsTab;
 }
+
+export type DownloadsTab = 'active' | 'failed' | 'completed';
 
 /** What the popup shows of a download: no address or folder. */
 export interface PopupDownload {
@@ -293,7 +297,11 @@ export interface DownloadsReply extends OkReply {
   /** Downloads running now, and all in the list. */
   active: number;
   total: number;
-  /** The first few: running, waiting, stopped, then finished ones. */
+  /** How many each tab holds, and what all of them together move. Apps before 1.3.23 leave these out. */
+  counts?: Record<DownloadsTab, number>;
+  downloadSpeed?: number;
+  uploadSpeed?: number;
+  /** Running, waiting, stopped, then finished ones. */
   downloads: PopupDownload[];
 }
 
@@ -313,7 +321,8 @@ export interface ActivityReply extends OkReply {
 
 export interface ControlRequest {
   type: 'control';
-  action: 'pause' | 'resume';
+  /** `reveal` shows the file in its folder; `remove` takes it off the list and leaves the file (both since 1.3.23). */
+  action: 'pause' | 'resume' | 'reveal' | 'remove';
   downloadId: string;
 }
 

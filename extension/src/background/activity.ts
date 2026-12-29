@@ -1,6 +1,7 @@
 /**
  * Follows the app's downloads for the toolbar icon. While nothing downloads, one request waits in
- * the app until something does; then the numbers are asked for every two seconds.
+ * the app until something does; then the numbers are asked for every two seconds. While the app is
+ * closed, the host (which only looks for a file then) is asked every few seconds whether it is back.
  */
 import { api } from '../shared/api';
 import { NativeError } from '../shared/correlator';
@@ -13,6 +14,11 @@ import { getTabMedia } from './sniffer';
 /** The app answers a waiting request after 50 s at the latest. */
 const WAIT_TIMEOUT_MS = 58_000;
 const EVERY_MS = 2000;
+const APP_CLOSED_MS = 5000;
+/** Asking again soon can't help: there is no host, or the app is from before 1.3.20. */
+const GIVE_UP = new Set(['host_missing', 'host_forbidden', 'bad_request']);
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 let following = false;
 
@@ -28,7 +34,7 @@ async function show(next: ActivityReply | null): Promise<void> {
   }
 }
 
-/** Runs until the app stops answering; called again whenever it says hello. */
+/** Runs for as long as there is a host to ask; called again whenever the app says hello. */
 export async function followActivity(): Promise<void> {
   if (following) return;
   following = true;
@@ -36,16 +42,22 @@ export async function followActivity(): Promise<void> {
   try {
     for (;;) {
       const asked = Date.now();
-      const now: ActivityReply = await native.request({ type: 'activity', wait }, { noLaunch: true, timeoutMs: wait ? WAIT_TIMEOUT_MS : 5000 });
-      await show(now);
-      // Also after an answer that didn't wait, so this can never turn into a busy loop.
-      wait = now.active === 0;
-      if (!wait || Date.now() - asked < EVERY_MS) await new Promise((done) => setTimeout(done, EVERY_MS));
+      try {
+        const now: ActivityReply = await native.request({ type: 'activity', wait }, { noLaunch: true, timeoutMs: wait ? WAIT_TIMEOUT_MS : 5000 });
+        await show(now);
+        // Also after an answer that didn't wait, so this can never turn into a busy loop.
+        wait = now.active === 0;
+        if (!wait || Date.now() - asked < EVERY_MS) await pause(EVERY_MS);
+      } catch (e) {
+        // One slow or lost answer must not end it: the next hello may be a minute away.
+        const code = e instanceof NativeError ? e.code : 'error';
+        console.debug('[prism] no answer about downloads:', code);
+        await show(null);
+        if (GIVE_UP.has(code)) return;
+        wait = false;
+        await pause(APP_CLOSED_MS);
+      }
     }
-  } catch (e) {
-    // The app closed, or it is one from before 1.3.20, which doesn't know the question.
-    console.debug('[prism] not following downloads:', e instanceof NativeError ? e.code : e);
-    await show(null);
   } finally {
     following = false;
   }

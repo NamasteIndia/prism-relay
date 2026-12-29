@@ -1,11 +1,14 @@
 import { setDocumentLanguage, t } from '../shared/i18n';
 import { api, sendInternal } from '../shared/api';
 import { icons, prismMark } from '../shared/icons';
+import { filenameFromUrl } from '../shared/rules';
 import { type MediaItem, type StreamFamily, groupStreams, humanSize, variantLabel } from '../shared/media';
-import type { ActionResult, ConnectionInfo, PopupState } from '../shared/messages';
-import { type DownloadAction, downloadAction, sameRows, shortTime } from '../shared/downloads';
-import type { BatchKind, DownloadsReply, PopupDownload } from '../shared/protocol';
+import type { ActionResult, ConnectionInfo, PageImage, PopupState } from '../shared/messages';
+import { downloadAction, fileKind, forTab, sameRows, shortTime, splitSpeed } from '../shared/downloads';
+import type { BatchKind, ControlRequest, DownloadsReply, DownloadsTab, PopupDownload } from '../shared/protocol';
+import { applyTheme } from '../shared/theme';
 
+applyTheme();
 setDocumentLanguage();
 
 const app = document.getElementById('app')!;
@@ -18,6 +21,17 @@ const chosen = new Map<string, string>();
 let downloads: DownloadsReply | null = null;
 /** What is typed into the link field, kept while the popup is drawn again. */
 let link = '';
+let linkOpen = false;
+
+type View = 'tasks' | 'sniffer';
+type Sniffed = 'all' | 'video' | 'audio' | 'image';
+let view: View = 'tasks';
+let tab: DownloadsTab = 'active';
+let sniffed: Sniffed = 'all';
+/** The page's pictures, read when the popup opens and when the page changes. */
+let images: PageImage[] = [];
+/** The ones Clear took off the list. */
+const cleared = new Set<string>();
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -39,7 +53,7 @@ function toast(text: string, bad = false): void {
 }
 
 function chip(c: ConnectionInfo): string {
-  if (c.state === 'connected') return `<span class="chip ok" id="conn" data-state="connected"><span class="dot"></span>${t('connected')}${c.appVersion ? ` · v${esc(c.appVersion)}` : ''}</span>`;
+  if (c.state === 'connected') return `<button class="chip ok" id="conn" data-state="connected" data-act="open" title="${esc(t('openPrism'))}"><span class="dot"></span>${t('connected')}${c.appVersion ? ` · v${esc(c.appVersion)}` : ''}</button>`;
   if (c.state === 'unknown') return `<span class="chip unknown" id="conn" data-state="unknown"><span class="dot"></span>${t('checking')}</span>`;
   return `<span class="chip bad" id="conn" data-state="${c.state}"><span class="dot"></span>${t('notConnected')}</span>`;
 }
@@ -93,14 +107,47 @@ function mediaRow(g: StreamFamily): string {
   </div>`;
 }
 
-function mediaSection(media: MediaItem[]): string {
-  const groups = groupStreams(media);
-  return `<h2>${t('mediaOnPage')} <span class="count" id="media-count">${groups.length}</span>${
-    groups.length ? `<span class="spacer"></span><button class="btn ghost small" data-act="clear" title="${esc(t('clearMediaHint'))}">${t('clearMedia')}</button>` : ''
-  }</h2>
+function imageRow(i: PageImage): string {
+  const name = filenameFromUrl(i.url) || i.alt || t('image');
+  const type = /\.([a-z]{3,4})$/i.exec(name)?.[1]?.toUpperCase();
+  return `<div class="media" data-image="${esc(i.url)}">
+    <span class="kind image">${icons.image(16)}<img src="${esc(i.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+    <span class="tx"><span class="name" title="${esc(i.alt || i.url)}">${esc(name)}</span><span class="meta">${[type, `${i.width} × ${i.height}`].filter(Boolean).join(' · ')}</span></span>
+    <button class="btn" data-act="image" data-url="${esc(i.url)}">${icons.download(14)}${t('download')}</button>
+  </div>`;
+}
+
+const isAudio = (g: StreamFamily): boolean => g.primary.kind === 'audio';
+
+function pressed(on: boolean): string {
+  return `aria-pressed="${on}"`;
+}
+
+/** What the Sniffer holds: the streams seen, then the page's pictures. */
+function resources(): { streams: StreamFamily[]; pictures: PageImage[]; count: number } {
+  const streams = groupStreams(state?.media ?? []);
+  const pictures = images.filter((i) => !cleared.has(i.url));
+  return { streams, pictures, count: streams.length + pictures.length };
+}
+
+function mediaSection(): string {
+  const { streams, pictures, count } = resources();
+  const shown = sniffed === 'image' ? [] : streams.filter((g) => sniffed === 'all' || isAudio(g) === (sniffed === 'audio'));
+  const rows = [...shown.map(mediaRow), ...(sniffed === 'all' || sniffed === 'image' ? pictures.map(imageRow) : [])];
+  const choice = (id: Sniffed, label: string) => `<button data-act="sniffed" data-id="${id}" ${pressed(sniffed === id)}>${label}</button>`;
+  return `<div class="head"><h2>${t('media')} <span class="count" id="media-count">${count}</span></h2>
+      <div class="seg" role="group" aria-label="${esc(t('mediaOnPage'))}">${choice('all', t('all'))}${choice('video', t('video'))}${choice('audio', t('audio'))}${choice('image', t('images'))}</div></div>
+    <div class="glass box">
       <div class="list" id="media">${
-        groups.length ? groups.map(mediaRow).join('') : `<div class="empty"><b>${t('noMedia')}</b>${t('playMediaHint')}</div>`
-      }</div>`;
+        rows.length ? rows.join('') : `<div class="empty">${icons.sniffer(26)}<b>${t(sniffed === 'image' ? 'noImages' : 'noMedia')}</b>${sniffed === 'image' ? '' : t('playMediaHint')}</div>`
+      }</div>
+      ${count ? `<button class="more" data-act="clear" title="${esc(t('clearMediaHint'))}">${icons.trash(14)}${t('clearMedia')}</button>` : ''}
+    </div>
+    <div class="grab">
+      <button class="btn" data-act="collect" data-mode="links">${icons.link(16)}${t('allLinks')}</button>
+      <button class="btn" data-act="collect" data-mode="images">${icons.image(16)}${t('allImages')}</button>
+      <button class="btn" data-act="collect" data-mode="videos">${icons.film(16)}${t('allVideos')}</button>
+    </div>`;
 }
 
 const STATUS_TEXT: Record<string, () => string> = {
@@ -120,33 +167,83 @@ function downloadMeta(d: PopupDownload): string {
   const done = humanSize(d.downloaded);
   const amount = size ? `${done || '0 B'} / ${size}` : done;
   if (d.status !== 'downloading') return [STATUS_TEXT[d.status]?.() ?? '', amount].filter(Boolean).join(' · ');
-  return [d.speed ? `${humanSize(d.speed)}/s` : '', amount, d.etaSeconds ? shortTime(d.etaSeconds) : ''].filter(Boolean).join(' · ');
+  return [d.speed ? `${humanSize(d.speed)}/s` : t('statusDownloading'), amount, d.etaSeconds ? shortTime(d.etaSeconds) : ''].filter(Boolean).join(' · ');
+}
+
+const FILE_ICONS = { video: icons.film, audio: icons.audio, image: icons.image, archive: icons.archive, document: icons.document, program: icons.program, other: icons.file };
+
+function rowButton(d: PopupDownload, action: ControlRequest['action'], label: string, icon: string): string {
+  return `<button class="btn ghost icon" data-act="control" data-id="${esc(d.downloadId)}" data-do="${action}" title="${esc(label)}" aria-label="${esc(`${label}: ${d.name}`)}">${icon}</button>`;
 }
 
 function downloadRow(d: PopupDownload): string {
   const action = downloadAction(d.status);
-  const label = action === 'pause' ? t('pause') : t('resume');
+  const kind = fileKind(d.name);
+  // An app before 1.3.23 can only pause and resume.
+  const newer = !!downloads?.counts;
   return `<div class="dl" data-id="${esc(d.downloadId)}" data-status="${esc(d.status)}">
+    <span class="ftype" data-kind="${kind}">${FILE_ICONS[kind](19)}</span>
     <span class="tx"><span class="name" title="${esc(d.name)}">${esc(d.name)}</span>
-      <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(d.name)}"><span></span></span>
-      <span class="meta"></span></span>
-    ${
-      action
-        ? `<button class="btn ghost icon" data-act="control" data-id="${esc(d.downloadId)}" data-do="${action}" title="${label}" aria-label="${label}: ${esc(d.name)}">${action === 'pause' ? icons.pause(16) : icons.play(16)}</button>`
-        : ''
-    }
+      <span class="meta"></span>
+      <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(d.name)}"><span></span></span></span>
+    <span class="acts">${newer ? rowButton(d, 'reveal', t('openFolder'), icons.folder(16)) : ''}${
+      action ? rowButton(d, action, action === 'pause' ? t('pause') : t('resume'), action === 'pause' ? icons.pause(16) : icons.play(16)) : ''
+    }${newer ? rowButton(d, 'remove', t('removeFromList'), icons.trash(16)) : ''}</span>
   </div>`;
 }
 
-function downloadsSection(): string {
-  if (!downloads) return '';
-  const { active, total, downloads: list } = downloads;
-  return `<h2>${t('downloads')} <span class="count" id="dl-count">${active || total}</span></h2>
-    <div class="list" id="downloads">${list.length ? list.map(downloadRow).join('') : `<div class="empty">${t('noDownloads')}</div>`}</div>`;
+const NO_DOWNLOADS: Record<DownloadsTab, () => string> = {
+  active: () => t('noActive'),
+  failed: () => t('noFailed'),
+  completed: () => t('noCompleted'),
+};
+
+function downloadList(): string {
+  if (!downloads) {
+    const conn = state?.connection.state;
+    return !conn || conn === 'connected' || conn === 'unknown' ? '' : `<div class="empty">${icons.tasks(26)}${t('notConnected')}</div>`;
+  }
+  const list = downloads.downloads;
+  return list.length ? list.map(downloadRow).join('') : `<div class="empty">${icons.tasks(26)}${NO_DOWNLOADS[tab]()}</div>`;
+}
+
+function tasksSection(): string {
+  const choice = (id: DownloadsTab, label: string) => `<button data-act="tab" data-id="${id}" ${pressed(tab === id)}>${label}</button>`;
+  return `<div class="head"><h2>${t('downloads')}</h2>
+      <div class="seg" role="group" aria-label="${esc(t('downloads'))}">${choice('active', t('tabActive'))}${choice('failed', t('statusFailed'))}${choice('completed', t('statusCompleted'))}</div>
+      <button class="btn icon round" data-act="toggleLink" aria-expanded="${linkOpen}" title="${esc(t('pasteLink'))}" aria-label="${esc(t('pasteLink'))}">${icons.plus(16)}</button></div>
+    <div class="paste glass" id="paste" ${linkOpen ? '' : 'hidden'}>
+      <input id="link" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(t('pasteLink'))}" aria-label="${esc(t('pasteLink'))}" value="${esc(link)}">
+      <button class="btn primary" data-act="add">${icons.download(14)}${t('download')}</button>
+    </div>
+    <div class="glass box">
+      <div class="list" id="downloads">${downloadList()}</div>
+      <button class="more" id="finished" data-act="tab" data-id="completed" hidden></button>
+    </div>`;
+}
+
+/** The four numbers at the top. */
+function fillTiles(): void {
+  const set = (id: string, [n, unit]: [string, string]) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = `${esc(n)}<small>${esc(unit)}</small>`;
+  };
+  const known = downloads?.downloads.reduce((sum, d) => sum + (d.speed ?? 0), 0);
+  set('up', splitSpeed(downloads?.uploadSpeed));
+  set('down', splitSpeed(downloads?.downloadSpeed ?? known));
+  set('active', [String(downloads?.active ?? 0), '']);
+  set('resources', [String(resources().count), '']);
 }
 
 /** The numbers only: the buttons stay as they are, so focus and clicks survive the updates. */
 function fillDownloads(): void {
+  fillTiles();
+  const finished = document.getElementById('finished');
+  if (finished) {
+    const n = downloads?.counts?.completed;
+    finished.hidden = n === undefined || tab === 'completed';
+    if (!finished.hidden) finished.innerHTML = `<span><b>${n}</b> ${t('statusCompleted')}</span>${icons.chevronRight(15)}`;
+  }
   for (const d of downloads?.downloads ?? []) {
     const row = document.querySelector<HTMLElement>(`.dl[data-id="${CSS.escape(d.downloadId)}"]`);
     if (!row) continue;
@@ -158,65 +255,81 @@ function fillDownloads(): void {
   }
 }
 
+/** Asks for the tab's downloads and shows them; `false` once the app turns out not to know the question. */
+async function askDownloads(): Promise<boolean> {
+  const asked = tab;
+  const r = await sendInternal<DownloadsReply | ActionResult>({ kind: 'downloads', tab });
+  if (asked !== tab) return true; // the answer for the tab left meanwhile
+  const next = r?.ok && 'downloads' in r ? forTab(r, tab) : null;
+  const same = !!next && !!downloads && sameRows(downloads.downloads, next.downloads);
+  downloads = next;
+  const list = document.getElementById('downloads');
+  if (list && !same) list.innerHTML = downloadList();
+  fillDownloads();
+  // An app from before this list refuses the question: no reason to go on asking.
+  return !(r && !r.ok && (r as { code?: string }).code === 'bad_request');
+}
+
 async function followDownloads(): Promise<void> {
-  if (state?.connection.state === 'connected') {
-    const r = await sendInternal<DownloadsReply | ActionResult>({ kind: 'downloads' });
-    const next = r?.ok && 'downloads' in r ? r : null;
-    // An app from before this list refuses the question: no reason to go on asking.
-    const old = !!r && !r.ok && (r as { code?: string }).code === 'bad_request';
-    const same = !!next && !!downloads && sameRows(downloads.downloads, next.downloads);
-    downloads = next;
-    const section = document.getElementById('dl-section');
-    if (section) {
-      if (!same) section.innerHTML = downloadsSection();
-      section.hidden = !downloads;
-      const count = document.getElementById('dl-count');
-      if (count && next) count.textContent = String(next.active || next.total);
-      fillDownloads();
-    }
-    if (old) return;
-  }
+  if (state?.connection.state === 'connected' && !(await askDownloads())) return;
   setTimeout(() => void followDownloads(), 1000);
+}
+
+function showView(): void {
+  const el = document.getElementById('view');
+  if (!el) return;
+  el.dataset.view = view;
+  el.innerHTML = view === 'tasks' ? tasksSection() : mediaSection();
+  for (const b of document.querySelectorAll<HTMLElement>('.tabs [data-act="view"]')) b.setAttribute('aria-pressed', String(b.dataset.id === view));
+  fillDownloads();
 }
 
 function render(): void {
   if (!state) return;
   const typing = document.activeElement?.id === 'link';
-  const { connection, media, state: st } = state;
+  const { connection, state: st } = state;
   const capturing = st.settings.captureEnabled && !st.paused;
+  const capture = !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : st.settings.captureAll ? t('allOpenInPrism') : t('matchingOpenInPrism');
   app.innerHTML = `
     <header class="top">
-      <span class="tile">${prismMark(24)}</span>
-      <div class="brand"><b>Prism Relay</b><span class="muted">${t('downloadManager')}</span></div>
+      <span class="logo">${prismMark(24)}</span>
       ${chip(connection)}
+      <span class="spacer"></span>
+      <label class="capture" title="${esc(capture)}"><span>${t('capture')}</span>
+        <span class="switch"><input type="checkbox" id="capture" ${capturing ? 'checked' : ''} ${
+          st.settings.captureEnabled ? '' : 'disabled'
+        } aria-label="${esc(t('captureDownloads'))}"><span></span></span></label>
+      <button class="btn icon" data-act="options" title="${esc(t('options'))}" aria-label="${esc(t('options'))}">${icons.gear(16)}</button>
     </header>
     ${alertCard(connection)}
-    <section class="row glass">
-      <div class="tx"><b>${t('captureDownloads')}</b><span>${
-        !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : st.settings.captureAll ? t('allOpenInPrism') : t('matchingOpenInPrism')
-      }</span></div>
-      <label class="switch" title="${t('pauseCapture')}"><input type="checkbox" id="capture" ${capturing ? 'checked' : ''} ${
-        st.settings.captureEnabled ? '' : 'disabled'
-      } aria-label="${t('captureDownloads')}"><span></span></label>
+    <section class="tiles">
+      <div class="tile glass" data-tile="up"><span>${t('upload')}</span><b id="up"></b></div>
+      <div class="tile glass" data-tile="down"><span>${t('download')}</span><b id="down"></b></div>
+      <button class="tile glass" data-act="view" data-id="tasks"><span>${t('activity')}</span>${icons.activity(16)}<b id="active"></b></button>
+      <button class="tile glass" data-act="view" data-id="sniffer"><span>${t('resources')}</span>${icons.sniffer(16)}<b id="resources"></b></button>
     </section>
-    <section class="paste glass">
-      <input id="link" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(t('pasteLink'))}" aria-label="${esc(t('pasteLink'))}" value="${esc(link)}">
-      <button class="btn" data-act="add">${icons.download(14)}${t('download')}</button>
-    </section>
-    <section class="section glass" id="dl-section" ${downloads ? '' : 'hidden'}>${downloadsSection()}</section>
-    <section class="section glass" id="media-section">${mediaSection(media)}</section>
-    <section class="grab">
-      <button class="btn" data-act="collect" data-mode="links">${icons.link(18)}${t('allLinks')}</button>
-      <button class="btn" data-act="collect" data-mode="images">${icons.image(18)}${t('allImages')}</button>
-      <button class="btn" data-act="collect" data-mode="videos">${icons.film(18)}${t('allVideos')}</button>
-    </section>
-    <footer class="foot">
-      <button class="btn ghost" data-act="open">${prismMark(16)}${t('openPrism')}</button>
-      <span class="spacer"></span>
-      <button class="btn ghost icon" data-act="options" title="${t('options')}" aria-label="${t('options')}">${icons.gear(16)}</button>
-    </footer>`;
-  fillDownloads();
+    <section id="view"></section>
+    <nav class="tabs"><div class="seg">
+      <button data-act="view" data-id="tasks">${icons.tasks(15)}${t('downloads')}</button>
+      <button data-act="view" data-id="sniffer">${icons.sniffer(15)}${t('sniffer')}</button>
+      <button data-act="options">${icons.gear(15)}${t('settings')}</button>
+    </div></nav>`;
+  showView();
   if (typing) document.getElementById('link')?.focus();
+}
+
+/** Only the media list again: the rest of the popup (and what has focus there) stays. */
+function renderMedia(): void {
+  if (view === 'sniffer') showView();
+  else fillTiles();
+}
+
+async function loadImages(): Promise<void> {
+  const found = await sendInternal<PageImage[]>({ kind: 'pageImages', tabId });
+  if (!Array.isArray(found)) return;
+  const changed = found.length !== images.length || found.some((f, i) => f.url !== images[i]!.url);
+  images = found;
+  if (changed) renderMedia();
 }
 
 async function load(): Promise<void> {
@@ -225,13 +338,6 @@ async function load(): Promise<void> {
     state = s;
     render();
   }
-}
-
-/** Only the media list again: the rest of the popup (and what has focus there) stays. */
-function renderMedia(): void {
-  const section = document.getElementById('media-section');
-  if (!state || !section) return render();
-  section.innerHTML = mediaSection(state.media);
 }
 
 /** The page found more media, or moved on: the list follows (several arrivals, one refresh). */
@@ -245,14 +351,16 @@ function follow(): void {
     if (!s || !state) return;
     state.media = s.media;
     renderMedia();
+    void loadImages();
   }, 700);
 }
 
 async function refreshStatus(): Promise<void> {
   const c = await sendInternal<ConnectionInfo>({ kind: 'refreshStatus' });
   if (c && state) {
+    const was = state.connection;
     state.connection = c;
-    render();
+    if (was.state !== c.state || was.appVersion !== c.appVersion || was.error !== c.error) render();
   }
 }
 
@@ -261,6 +369,44 @@ async function act(el: HTMLElement): Promise<void> {
   const a = el.dataset.act;
   if (a === 'options') {
     await api.runtime.openOptionsPage();
+    return;
+  }
+  if (a === 'view') {
+    view = el.dataset.id as View;
+    showView();
+    return;
+  }
+  if (a === 'sniffed') {
+    sniffed = el.dataset.id as Sniffed;
+    showView();
+    return;
+  }
+  if (a === 'tab') {
+    tab = el.dataset.id as DownloadsTab;
+    // Until the answer comes: the tab's downloads aren't these.
+    const list = document.getElementById('downloads');
+    if (list) list.textContent = '';
+    for (const b of document.querySelectorAll<HTMLElement>('.head [data-act="tab"]')) b.setAttribute('aria-pressed', String(b.dataset.id === tab));
+    downloads = null;
+    await askDownloads();
+    return;
+  }
+  if (a === 'toggleLink') {
+    linkOpen = !linkOpen;
+    el.setAttribute('aria-expanded', String(linkOpen));
+    document.getElementById('paste')!.hidden = !linkOpen;
+    if (linkOpen) document.getElementById('link')?.focus();
+    return;
+  }
+  if (el.dataset.do === 'remove' && !el.dataset.sure) {
+    // One more click, so that a slip doesn't stop a download.
+    const icon = el.innerHTML;
+    el.dataset.sure = '1';
+    el.textContent = t('removeSure');
+    setTimeout(() => {
+      delete el.dataset.sure;
+      el.innerHTML = icon;
+    }, 3000);
     return;
   }
   if (a === 'add' && !link.trim()) {
@@ -276,21 +422,30 @@ async function act(el: HTMLElement): Promise<void> {
         r = await sendInternal<ActionResult>({ kind: 'downloadMedia', tabId, key: el.dataset.key! });
         if (r?.ok) toast(t('sentToPrism'));
         break;
+      case 'image':
+        r = await sendInternal<ActionResult>({ kind: 'downloadImage', tabId, url: el.dataset.url! });
+        if (r?.ok) toast(t('sentToPrism'));
+        break;
       case 'add':
         r = await sendInternal<ActionResult>({ kind: 'addLink', url: link, tabId });
         if (r?.ok) {
           link = '';
+          linkOpen = false;
           (document.getElementById('link') as HTMLInputElement).value = '';
+          document.getElementById('paste')!.hidden = true;
+          app.querySelector('[data-act="toggleLink"]')?.setAttribute('aria-expanded', 'false');
           toast(t('sentToPrism'));
         }
         break;
       case 'control':
-        r = await sendInternal<ActionResult>({ kind: 'controlDownload', downloadId: el.dataset.id!, action: el.dataset.do as DownloadAction });
+        r = await sendInternal<ActionResult>({ kind: 'controlDownload', downloadId: el.dataset.id!, action: el.dataset.do as ControlRequest['action'] });
+        if (r?.ok && el.dataset.do !== 'reveal') await askDownloads();
         break;
       case 'clear':
         r = await sendInternal<ActionResult>({ kind: 'clearMedia', tabId });
         if (r?.ok && state) {
           state.media = [];
+          for (const i of images) cleared.add(i.url);
           chosen.clear();
           renderMedia();
         }
@@ -325,6 +480,8 @@ app.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (el) void act(el);
 });
+// A picture its site won't show here keeps the plain icon behind it.
+app.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) e.target.remove(); }, true);
 app.addEventListener('input', (e) => {
   const field = e.target as HTMLInputElement;
   if (field.id === 'link') link = field.value;
@@ -351,13 +508,16 @@ api.runtime.onMessage.addListener((msg: { kind?: string; tabId?: number }) => {
 });
 
 (async () => {
-  const q = new URLSearchParams(location.search).get('tabId');
+  const params = new URLSearchParams(location.search);
+  if (params.get('view') === 'sniffer') view = 'sniffer';
+  const q = params.get('tabId');
   if (q) tabId = Number(q);
   else {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
     tabId = tab?.id ?? -1;
   }
   await load();
+  void loadImages();
   await refreshStatus();
   await followDownloads();
 })();

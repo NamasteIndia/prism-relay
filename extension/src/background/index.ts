@@ -13,7 +13,7 @@ import { normalizeSettings } from '../shared/settings';
 import { followActivity } from './activity';
 import { reflectConnection, setTabCount } from './badge';
 import { bypass, captureMagnet, initChromiumCapture, initFirefoxCapture, lastCapture } from './capture';
-import { collectAndSend } from './collect';
+import { collectAndSend, pageImages } from './collect';
 import { EXTENSION_VERSION, actionTimeout, detectBrowser, tabInfo, userAgent } from './context';
 import { createMenus, handleMenuClick, initMenus, sendSingleLink } from './menus';
 import { native } from './native';
@@ -59,12 +59,13 @@ function installType(): Promise<string | undefined> {
 }
 
 async function hello(noLaunch = true, forceSettings = false): Promise<void> {
+  // Also while the app is closed: this is what notices, within seconds, that it was opened.
+  void followActivity();
   const kind = await installType();
   const reply = await native.request(
     { type: 'hello', protocol: PROTOCOL_VERSION, version: EXTENSION_VERSION, browser: detectBrowser(), userAgent: userAgent(), ...(kind ? { installType: kind } : {}) },
     { noLaunch, timeoutMs: noLaunch ? 4000 : 12000 },
   );
-  void followActivity();
   await applyAppSettings(reply.settings, reply.app?.version, forceSettings);
 }
 
@@ -128,10 +129,18 @@ async function handle(msg: InternalMessage, sender: chrome.runtime.MessageSender
       return { ok: true, count } satisfies ActionResult;
     }
     case 'downloads':
-      return native.request({ type: 'downloads' }, { noLaunch: true, timeoutMs: 2500 });
+      return native.request({ type: 'downloads', ...(msg.tab ? { tab: msg.tab } : {}) }, { noLaunch: true, timeoutMs: 2500 });
     case 'controlDownload':
       await native.request({ type: 'control', action: msg.action, downloadId: msg.downloadId }, { noLaunch: true, timeoutMs: 5000 });
       return { ok: true } satisfies ActionResult;
+    case 'pageImages':
+      return pageImages(msg.tabId);
+    case 'downloadImage': {
+      if (!isHandoffUrl(msg.url)) return { ok: false, error: t('notALink') } satisfies ActionResult;
+      const tab = await tabInfo(msg.tabId);
+      await sendSingleLink(msg.url, tab?.url, tab, 'popup');
+      return { ok: true } satisfies ActionResult;
+    }
     case 'addLink': {
       const url = msg.url.trim();
       if (!isHandoffUrl(url) && !isMagnetLink(url)) return { ok: false, error: t('notALink') } satisfies ActionResult;

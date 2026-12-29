@@ -51,6 +51,9 @@ function reply(msg) {
       return { ok: true, variants: MOCK_VARIANTS.map((v) => ({ ...v, url: new URL(v.url, msg.url).href })) };
     case 'activity':
       return { ok: true, ...mockActivity };
+    case 'downloads':
+      return { ok: true, active: 0, total: 0, counts: { active: 0, failed: 0, completed: 0 }, downloadSpeed: 0, uploadSpeed: 0, downloads: [] };
+    case 'control':
     case 'open':
       return { ok: true };
     default:

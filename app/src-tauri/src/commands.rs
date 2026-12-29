@@ -614,7 +614,11 @@ pub async fn extract_item(core: State<'_, Core>, app: AppHandle, id: String) -> 
 
 #[tauri::command]
 pub async fn reveal_item(core: State<'_, Core>, app: AppHandle, id: String) -> CmdResult<()> {
-    let item = core.item(&id).ok_or("unknown item")?;
+    reveal(&core, &app, &id)
+}
+
+pub fn reveal(core: &Core, app: &AppHandle, id: &str) -> CmdResult<()> {
+    let item = core.item(id).ok_or("unknown item")?;
     let path = item.path();
     if path.exists() {
         app.opener().reveal_item_in_dir(&path).map_err(err)
