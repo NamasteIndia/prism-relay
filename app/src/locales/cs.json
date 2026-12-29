@@ -1528,5 +1528,8 @@
   "Downloading the engine…": "Stahuje se jádro…",
   "Starting…": "Spouští se…",
   "Try again": "Zkusit znovu",
-  "Restart Prism Relay for the change to count for torrents.": "Aby změna platila i pro torrenty, restartujte Prism Relay."
+  "Restart Prism Relay for the change to count for torrents.": "Aby změna platila i pro torrenty, restartujte Prism Relay.",
+  "Whole device": "Celé zařízení",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Všechny programy v tomto počítači, jako režim TUN v sing-boxu nebo v2rayN. Windows se při každém spuštění zeptají na povolení. Stahování v Prism Relay se dál řídí přepínači výše.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows nedostaly vaše povolení, proto se Celé zařízení vypnulo."
 }

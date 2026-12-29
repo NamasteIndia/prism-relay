@@ -1456,5 +1456,8 @@
   "Downloading the engine…": "Đang tải bộ máy…",
   "Starting…": "Đang khởi động…",
   "Try again": "Thử lại",
-  "Restart Prism Relay for the change to count for torrents.": "Khởi động lại Prism Relay để thay đổi áp dụng cho torrent."
+  "Restart Prism Relay for the change to count for torrents.": "Khởi động lại Prism Relay để thay đổi áp dụng cho torrent.",
+  "Whole device": "Toàn bộ thiết bị",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Mọi chương trình trên máy tính này, giống chế độ TUN của sing-box hoặc v2rayN. Windows hỏi quyền mỗi lần khởi động. Lượt tải trong Prism Relay vẫn theo các công tắc ở trên.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows không nhận được sự cho phép của bạn nên Toàn bộ thiết bị đã bị tắt."
 }

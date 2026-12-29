@@ -1480,5 +1480,8 @@
   "Downloading the engine…": "Motor indiriliyor…",
   "Starting…": "Başlatılıyor…",
   "Try again": "Yeniden dene",
-  "Restart Prism Relay for the change to count for torrents.": "Değişikliğin torrentlerde geçerli olması için Prism Relay'i yeniden başlatın."
+  "Restart Prism Relay for the change to count for torrents.": "Değişikliğin torrentlerde geçerli olması için Prism Relay'i yeniden başlatın.",
+  "Whole device": "Tüm cihaz",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "sing-box veya v2rayN'nin TUN modu gibi, bu bilgisayardaki tüm programlar. Windows her başlatmada izin ister. Prism Relay'deki indirmeler yine yukarıdaki anahtarlara uyar.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows izninizi alamadı, bu yüzden Tüm cihaz kapatıldı."
 }

@@ -539,6 +539,9 @@ pub struct V2ray {
     pub torrents: bool,
     /// The browser too (see `crate::browser_proxy`).
     pub browser: bool,
+    /// Every program on this computer (see `manager::tunnel`). Prism Relay itself still follows
+    /// the switches above.
+    pub tunnel: bool,
     /// Sites that connect directly, written like [`Proxy::bypass`].
     pub direct: Vec<String>,
     /// Where the engine listens on this computer.
@@ -554,6 +557,7 @@ impl Default for V2ray {
             files: true,
             torrents: false,
             browser: false,
+            tunnel: false,
             direct: Vec::new(),
             // Next to v2rayN's 10808, so that both can run.
             port: 10818,

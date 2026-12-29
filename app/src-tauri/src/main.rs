@@ -27,6 +27,13 @@ pub(crate) static STARTED_IN_BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    // The V2Ray tunnel's helper, running as administrator: not the app.
+    #[cfg(windows)]
+    if let [_, flag, pipe] = args.as_slice()
+        && flag == prism_core::manager::tunnel::FLAG
+    {
+        std::process::exit(i32::from(prism_core::manager::tunnel::serve(pipe).is_err()));
+    }
     // Microsoft Store installs start at sign-in through their startup task, without arguments.
     let background = args
         .iter()

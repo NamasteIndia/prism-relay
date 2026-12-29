@@ -71,6 +71,100 @@ pub fn config(server: &Server, port: u16) -> Value {
     })
 }
 
+/// The files of the engine's Windows release that run as administrator, and their SHA-256. They
+/// change with [`ENGINE_VERSION`]: `real_engine` says which ones they should be.
+pub const TUNNEL_FILES: &[(&str, &str)] = &[("wintun.dll", ""), ("xray.exe", "")];
+
+/// Addresses of home networks: they keep connecting directly.
+const PRIVATE: &[&str] = &[
+    "10.0.0.0/8",
+    "100.64.0.0/10",
+    "169.254.0.0/16",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "224.0.0.0/4",
+    "255.255.255.255/32",
+];
+
+/// [`config`] plus a network adapter that takes in the whole computer's traffic. `own` are the
+/// programs that connect directly from it, `direct` the sites, written like `Proxy::bypass`.
+///
+/// Only IPv4 goes in, and IPv6 is blocked: many servers can't reach it, and it would go around the
+/// tunnel. Names are looked up through the server, at Google, because a Worker can't
+/// connect to Cloudflare's own resolver. QUIC is refused, so that browsers use TCP: a Worker
+/// carries no UDP but DNS.
+pub fn tunnel_config(server: &Server, port: u16, direct: &[String], own: &[String]) -> Value {
+    let mut c = config(server, port);
+    c["dns"] = json!({"servers": ["https://8.8.8.8/dns-query"], "queryStrategy": "UseIPv4"});
+    c["inbounds"].as_array_mut().expect("a list").insert(
+        0,
+        json!({
+            "tag": "tun",
+            "port": 0,
+            "protocol": "tun",
+            "settings": {
+                "name": "Prism Relay",
+                "desc": "Prism Relay",
+                "mtu": 1500,
+                "gateway": ["172.19.0.1/30"],
+                "dns": ["8.8.8.8"],
+                "autoSystemRoutingTable": ["0.0.0.0/0"],
+                "autoOutboundsInterface": "auto",
+                "autoSystemWfpBlockLeak": ["dns", "misconfigtun"],
+            },
+            // The names are for the excluded sites only.
+            "sniffing": {"enabled": true, "destOverride": ["http", "tls"], "routeOnly": true},
+        }),
+    );
+    // The first one is for everything no rule names.
+    c["outbounds"].as_array_mut().expect("a list").extend([
+        json!({"tag": "direct", "protocol": "freedom"}),
+        json!({"tag": "block", "protocol": "blackhole"}),
+        json!({"tag": "dns", "protocol": "dns"}),
+    ]);
+    let (ips, sites) = excluded(direct);
+    let mut near: Vec<String> = PRIVATE.iter().map(|s| (*s).to_string()).collect();
+    near.extend(ips);
+    let mut rules = vec![
+        json!({"inboundTag": ["tun"], "port": "53", "outboundTag": "dns"}),
+        json!({"inboundTag": ["tun"], "ip": near, "outboundTag": "direct"}),
+    ];
+    if !own.is_empty() {
+        rules.push(json!({"inboundTag": ["tun"], "process": own, "outboundTag": "direct"}));
+    }
+    if !sites.is_empty() {
+        rules.push(json!({"inboundTag": ["tun"], "domain": sites, "outboundTag": "direct"}));
+    }
+    rules.push(json!({
+        "inboundTag": ["tun"], "network": "udp", "port": "443", "outboundTag": "block",
+    }));
+    c["routing"] = json!({"rules": rules});
+    c
+}
+
+/// Excluded sites as the engine writes them: addresses, and names with their subdomains.
+fn excluded(direct: &[String]) -> (Vec<String>, Vec<String>) {
+    let (mut ips, mut sites) = (Vec::new(), Vec::new());
+    for entry in direct {
+        let entry = entry.trim().to_ascii_lowercase();
+        let name = entry.trim_start_matches("*.").trim_start_matches('.');
+        if name.parse::<std::net::IpAddr>().is_ok() {
+            ips.push(name.to_string());
+        } else if name.contains('*') {
+            // `10.*` and the like
+            let pattern = name.replace('.', "\\.").replace('*', ".*");
+            sites.push(format!("regexp:^{pattern}$"));
+        } else if !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        {
+            sites.push(format!("domain:{name}"));
+        }
+    }
+    (ips, sites)
+}
+
 const BROKEN: &str = "This link is incomplete";
 
 fn decoded(s: &str) -> String {
@@ -327,6 +421,29 @@ pub(crate) mod tests {
     use super::*;
 
     const ID: &str = "d342d11e-d424-4583-b36e-524ab1f0afa4";
+
+    #[test]
+    fn the_tunnel_leaves_out_the_home_network_excluded_sites_and_the_app() {
+        let s = parse("trojan://p@a.example:443").unwrap();
+        let direct = ["*.Bank.example", "203.0.113.7", "shop.*", "<local>", ""].map(String::from);
+        let c = tunnel_config(&s, 10818, &direct, &["prism-relay.exe".into()]);
+        assert_eq!(c["inbounds"][0]["protocol"], "tun");
+        assert_eq!(c["inbounds"][1]["port"], 10818);
+        // What no rule names goes to the first one.
+        assert_eq!(c["outbounds"][0]["protocol"], "trojan");
+        let rules = c["routing"]["rules"].as_array().unwrap();
+        // Its own proxy port is left to the server.
+        assert!(rules.iter().all(|r| r["inboundTag"] == json!(["tun"])));
+        assert_eq!(rules[0]["outboundTag"], "dns");
+        let near = rules[1]["ip"].as_array().unwrap();
+        assert!(near.contains(&json!("192.168.0.0/16")) && near.contains(&json!("203.0.113.7")));
+        assert_eq!(rules[2]["process"], json!(["prism-relay.exe"]));
+        assert_eq!(
+            rules[3]["domain"],
+            json!(["domain:bank.example", r"regexp:^shop\..*$"])
+        );
+        assert_eq!(rules[4]["outboundTag"], "block");
+    }
 
     #[test]
     fn a_worker_link_as_edgetunnel_gives_it() {

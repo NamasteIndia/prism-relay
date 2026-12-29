@@ -21,7 +21,7 @@ const save = (v2ray: Partial<V2ray>) => void patchSettings({ v2ray } as DeepPart
 export const chosenServer = (v: V2ray) => v.servers.find((x) => x.id === v.server) ?? v.servers[0];
 
 /** Settings from before 1.7.0 don't have it. */
-const OFF: V2ray = { enabled: false, servers: [], server: "", files: true, torrents: false, browser: false, direct: [], port: 10818 };
+const OFF: V2ray = { enabled: false, servers: [], server: "", files: true, torrents: false, browser: false, tunnel: false, direct: [], port: 10818 };
 
 export function V2raySection({ s }: { s: Settings }) {
   const v = s.v2ray ?? OFF;
@@ -35,7 +35,7 @@ export function V2raySection({ s }: { s: Settings }) {
       <p className="lead">{t("Connects through a V2Ray server without another app. Its engine, Xray, is downloaded from GitHub the first time you turn this on.")}</p>
       <Group>
         <Toggle title={t("Use V2Ray")} hint={t("Takes the place of the proxy and the Cloudflare relay. If the server stops working, downloads fail instead of connecting directly.")} value={v.enabled} onChange={(on) => save({ enabled: on })} />
-        {v.enabled && <Status />}
+        {v.enabled && <Status tunnel={!!v.tunnel} />}
       </Group>
       <Group title={t("Servers")}>
         {v.servers.length > 0 && (
@@ -72,6 +72,7 @@ export function V2raySection({ s }: { s: Settings }) {
         <Toggle title={t("Files and videos")} hint={t("Applies to downloads that start after the change. FTP and the site grabber connect directly.")} value={v.files} onChange={(on) => save({ files: on })} />
         <Toggle title={t("Torrents")} hint={t("Connections to peers go through it; the DHT and UDP trackers connect directly. Takes effect after a restart.")} value={v.torrents} onChange={(on) => save({ torrents: on })} />
         <Toggle title={t("Browser")} hint={t("Sets the proxy script in Windows, which most browsers follow. They connect directly again when V2Ray stops.")} value={v.browser} onChange={(on) => save({ browser: on })} />
+        <Toggle title={t("Whole device")} hint={t("Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.")} value={!!v.tunnel} onChange={(on) => save({ tunnel: on })} />
         <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. Your home network always does.")} align="start">
           <ListField value={v.direct} onCommit={(direct) => save({ direct })} label={t("Excluded sites")} placeholder="example.com" rows={2} />
         </Row>
@@ -106,7 +107,7 @@ const text = (s: V2rayStatus): string => {
 const tone = (s: V2rayStatus) => (s.state === "error" || s.state === "noAnswer" ? "bad" : s.state === "on" && s.pingMs != null ? pingLevel(s.pingMs) : "wait");
 
 /** Asked for every second while it can be seen; the core only reads it out. */
-function Status() {
+function Status({ tunnel }: { tunnel: boolean }) {
   const [s, setS] = useState<V2rayStatus | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -135,7 +136,7 @@ function Status() {
         <span className="rpulse" data-tone={tone(s)} />
         <div className="rcard__state v2state" role="status">
           <b>{text(s)}</b>
-          <span>{s.error ?? `Xray ${s.version}`}</span>
+          <span>{s.error ?? (s.tunnel ? `Xray ${s.version} · ${t("Whole device")}` : `Xray ${s.version}`)}</span>
         </div>
         {s.pingMs != null && (
           <div className="rcard__ping tnum">
@@ -163,6 +164,11 @@ function Status() {
             </dd>
           </div>
         </dl>
+      )}
+      {s.tunnelDeclined && !tunnel && (
+        <p className="rcard__note">
+          <Icon name="warning" size={13} /> {t("Windows didn't get your permission, so Whole device was turned off.")}
+        </p>
       )}
       {s.restartForTorrents && (
         <p className="rcard__note">

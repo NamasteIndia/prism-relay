@@ -1456,5 +1456,8 @@
   "Downloading the engine…": "Mengunduh mesin…",
   "Starting…": "Memulai…",
   "Try again": "Coba lagi",
-  "Restart Prism Relay for the change to count for torrents.": "Mulai ulang Prism Relay agar perubahan berlaku untuk torrent."
+  "Restart Prism Relay for the change to count for torrents.": "Mulai ulang Prism Relay agar perubahan berlaku untuk torrent.",
+  "Whole device": "Seluruh perangkat",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Semua program di komputer ini, seperti mode TUN di sing-box atau v2rayN. Windows meminta izin setiap kali dimulai. Unduhan di Prism Relay tetap mengikuti sakelar di atas.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows tidak mendapat izin Anda, jadi Seluruh perangkat dimatikan."
 }

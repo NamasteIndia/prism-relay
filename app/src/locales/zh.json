@@ -1456,5 +1456,8 @@
   "Downloading the engine…": "正在下载引擎…",
   "Starting…": "正在启动…",
   "Try again": "重试",
-  "Restart Prism Relay for the change to count for torrents.": "重启 Prism Relay 后，更改才会对种子生效。"
+  "Restart Prism Relay for the change to count for torrents.": "重启 Prism Relay 后，更改才会对种子生效。",
+  "Whole device": "整个设备",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "此电脑上的所有程序，类似 sing-box 或 v2rayN 的 TUN 模式。每次启动时 Windows 都会请求权限。Prism Relay 中的下载仍遵循上面的开关。",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows 未获得你的许可，因此已关闭“整个设备”。"
 }

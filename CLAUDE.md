@@ -95,6 +95,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   runs it). It listens on `v2ray.port`; `jobs::proxy_config` is V2Ray while it carries files, `own_proxy` the proxy from
   Settings. Never fall back to a direct connection when it fails. The browser gets a PAC script the app serves, not a fixed
   proxy, so that a crash can't leave it without internet. Server links hold passwords: keep them out of logs and diagnostics.
+- V2Ray for the whole device (`v2ray.tunnel`, `manager/tunnel.rs`): Xray's own `tun` inbound with Wintun, run by a second copy of
+  the app as administrator (`--v2ray-tunnel <pipe>`, one UAC prompt per start of the app or switch). The helper checks the
+  engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself
+  what would show the prompt again, and give the helper nothing it would run or write unchecked. Prism Relay's own connections stay
+  outside (the `process` rule), so its switches keep their meaning. `real_tunnel` in `ci.yml` tries it on the runner.
 - Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.

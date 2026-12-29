@@ -1456,5 +1456,8 @@
   "Downloading the engine…": "エンジンをダウンロード中…",
   "Starting…": "起動中…",
   "Try again": "再試行",
-  "Restart Prism Relay for the change to count for torrents.": "変更をトレントに反映するには、Prism Relay を再起動してください。"
+  "Restart Prism Relay for the change to count for torrents.": "変更をトレントに反映するには、Prism Relay を再起動してください。",
+  "Whole device": "デバイス全体",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "sing-box や v2rayN の TUN モードのように、このコンピューターのすべてのプログラムが対象です。開始するたびに Windows が許可を求めます。Prism Relay のダウンロードは引き続き上のスイッチに従います。",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows で許可されなかったため、「デバイス全体」をオフにしました。"
 }

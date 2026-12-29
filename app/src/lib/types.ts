@@ -358,6 +358,8 @@ export interface Settings {
     files: boolean;
     torrents: boolean;
     browser: boolean;
+    /** Every program on this computer. */
+    tunnel?: boolean;
     /** Sites that connect directly. */
     direct: string[];
     port: number;
@@ -573,6 +575,10 @@ export interface V2rayStatus {
   version: string;
   /** Running torrents still take the way from before the change. */
   restartForTorrents: boolean;
+  /** The whole computer goes through it. */
+  tunnel: boolean;
+  /** Windows' permission prompt for that was declined, which turned the switch off. */
+  tunnelDeclined: boolean;
 }
 
 /** Bytes per second over the last minute, oldest first. */

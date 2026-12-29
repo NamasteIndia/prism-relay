@@ -2601,7 +2601,6 @@ mod tests {
         assert!(strict_refusal(&http, &s).is_some());
     }
 
-    /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.
     #[test]
     fn v2ray_takes_the_place_of_the_proxy_and_the_relay() {
         let mut s = Settings::default();
@@ -2619,6 +2618,7 @@ mod tests {
         assert!(file_relay(&s).is_some());
         s.apply_patch(&serde_json::json!({"v2ray": {"servers": [{"id": "a", "link": "trojan://p@h:1"}]}}))
             .unwrap();
+        let url = |u: &str| Url::parse(u).unwrap();
         let v2ray = |c: ProxyConfig| matches!(c, ProxyConfig::Socks5 { url, .. } if url == "socks5h://127.0.0.1:10818");
         assert!(v2ray(proxy_config(&s)));
         assert!(v2ray(proxy_for(&s, &url("https://old.example/a.zip"))));
@@ -2650,6 +2650,7 @@ mod tests {
         assert!(file_relay(&s).is_some());
     }
 
+    /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.
     #[test]
     fn torrent_proxy_only_socks5_and_only_when_asked() {
         let mut s = Settings::default();

@@ -16,6 +16,8 @@ mod queues;
 mod relay;
 mod sharing;
 mod trackers;
+#[cfg(windows)]
+pub mod tunnel;
 mod usage;
 mod v2ray;
 
@@ -1756,6 +1758,7 @@ impl Core {
         s.automation = current.automation;
         // Nor whether V2Ray, another program, runs.
         s.v2ray.enabled = current.v2ray.enabled;
+        s.v2ray.tunnel = current.v2ray.tunnel;
         self.replace_settings(s)
     }
 

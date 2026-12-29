@@ -4,6 +4,8 @@
 //! It listens on a fixed port of this computer. While it isn't running, what should go through it
 //! fails and is tried again; nothing falls back to a direct connection.
 
+#[cfg(windows)]
+use super::tunnel;
 use super::{Core, jobs, relay};
 use crate::browser_proxy::BrowserProxy;
 use crate::settings::{Settings, V2rayServer};
@@ -57,6 +59,10 @@ pub struct V2rayStatus {
     pub version: String,
     /// The torrents still take the way from before the change.
     pub restart_for_torrents: bool,
+    /// The whole computer goes through it.
+    pub tunnel: bool,
+    /// The permission for that was declined, which turned the switch off.
+    pub tunnel_declined: bool,
 }
 
 pub struct Runner {
@@ -68,6 +74,10 @@ pub struct Runner {
     closing: AtomicBool,
     /// Counts the engine's starts, so that a measurement knows whether it is still about this one.
     run: AtomicU64,
+    declined: AtomicBool,
+    /// Runs the engine as administrator while the whole computer goes through it.
+    #[cfg(windows)]
+    helper: tokio::sync::Mutex<Option<tunnel::Helper>>,
 }
 
 impl Runner {
@@ -79,6 +89,9 @@ impl Runner {
             again: Default::default(),
             closing: Default::default(),
             run: Default::default(),
+            declined: Default::default(),
+            #[cfg(windows)]
+            helper: Default::default(),
         }
     }
 
@@ -102,18 +115,24 @@ struct Wanted {
     port: u16,
     address: String,
     kind: &'static str,
+    link: String,
+    /// The whole computer, but for these sites.
+    tunnel: Option<Vec<String>>,
 }
 
 fn wanted(s: &Settings) -> Result<Option<Wanted>, String> {
     let Some(server) = s.v2ray.chosen().filter(|_| s.v2ray.enabled) else {
         return Ok(None);
     };
-    let server = v2ray::parse(&server.link)?;
+    let link = server.link.clone();
+    let server = v2ray::parse(&link)?;
     Ok(Some(Wanted {
         config: v2ray::config(&server, s.v2ray.port).to_string(),
         port: s.v2ray.port,
         address: server.address,
         kind: server.kind,
+        link,
+        tunnel: (cfg!(windows) && s.v2ray.tunnel).then(|| s.v2ray.direct.clone()),
     }))
 }
 
@@ -145,6 +164,7 @@ impl Core {
             version: ENGINE_VERSION.into(),
             restart_for_torrents: taken
                 .is_some_and(|t| t != self.settings().v2ray.carries_torrents()),
+            tunnel_declined: self.0.v2ray.declined.load(Ordering::SeqCst),
             ..self.0.v2ray.status.lock().clone()
         }
     }
@@ -235,6 +255,11 @@ impl Core {
         let mut failures = 0u32;
         loop {
             let now = self.v2ray_wanted();
+            // Without the switch, its helper isn't needed any more.
+            #[cfg(windows)]
+            if !matches!(&now, Ok(Some(w)) if w.tunnel.is_some()) {
+                r.helper.lock().await.take();
+            }
             let failure = match &now {
                 Ok(None) => {
                     let missing =
@@ -330,17 +355,17 @@ impl Core {
     async fn run_engine(&self, w: &Wanted) -> Failure {
         match self.start_engine(w).await {
             Ok(mut running) => {
-                let status = running.process.child.wait().await;
+                let (status, retry) = running.process.ended(&running.said).await;
                 let last = running.said.lock().clone();
-                passing(format!(
-                    "The engine stopped ({}){}",
-                    status.map_or_else(|e| e.to_string(), |s| s.to_string()),
+                let why = format!(
+                    "The engine stopped ({status}){}",
                     if last.is_empty() {
                         last
                     } else {
                         format!(": {last}")
                     }
-                ))
+                );
+                Failure { why, retry }
             }
             Err(f) => f,
         }
@@ -369,54 +394,88 @@ impl Core {
                 w.port
             )));
         }
-        let mut cmd = command(&exe);
-        // Over its input, so that the server's ID isn't in another file or the task manager.
-        cmd.args(["run", "-c", "stdin:"]).stdin(Stdio::piped());
-        let mut process = Spawned::spawn(&mut cmd).map_err(|e| {
-            lasting(format!(
-                "The engine doesn't start: {e}. An antivirus may have blocked it."
-            ))
-        })?;
         let said = Said::default();
-        if let Some(out) = process.child.stdout.take() {
-            listen(out, said.clone());
-        }
-        if let Some(err) = process.child.stderr.take() {
-            listen(err, said.clone());
-        }
-        if let Some(mut input) = process.child.stdin.take() {
-            input
-                .write_all(w.config.as_bytes())
-                .await
-                .map_err(passing)?;
-        }
+        let mut process = match &w.tunnel {
+            None => Engine::Own(spawn_engine(&exe, &w.config, &said).await?),
+            #[cfg(windows)]
+            Some(direct) => self.start_tunnel(w, &exe, direct).await?,
+            #[cfg(not(windows))]
+            Some(_) => return Err(lasting("not available for this computer")),
+        };
         let began = Instant::now();
         while TcpStream::connect(("127.0.0.1", w.port)).await.is_err() {
-            if let Ok(Some(_)) = process.child.try_wait() {
-                // Its last words may still be on their way.
-                tokio::time::sleep(Duration::from_millis(100)).await;
-                return Err(lasting(format!(
-                    "The engine refused this server: {}",
-                    said.lock()
-                )));
+            tokio::select! {
+                (status, _) = process.ended(&said) => {
+                    let last = said.lock().clone();
+                    let why = if last.is_empty() { status } else { last };
+                    return Err(lasting(format!("The engine refused this server: {why}")));
+                }
+                _ = tokio::time::sleep(Duration::from_millis(100)) => {}
             }
             if began.elapsed() > START_TIMEOUT {
                 return Err(passing("The engine didn't start in time"));
             }
-            tokio::time::sleep(Duration::from_millis(100)).await;
         }
         tracing::info!(
-            "connection: V2Ray connected through a {} server at {}, listening on port {}",
+            "connection: V2Ray connected through a {} server at {}, listening on port {}{}",
             w.kind,
             w.address,
-            w.port
+            w.port,
+            if w.tunnel.is_some() {
+                ", for the whole computer"
+            } else {
+                ""
+            }
         );
         r.set(V2rayState::On, None);
+        r.status.lock().tunnel = w.tunnel.is_some();
         self.sync_browser();
         let run = r.run.fetch_add(1, Ordering::SeqCst) + 1;
         let (core, port) = (self.clone(), w.port);
         tokio::spawn(async move { core.measure_v2ray(port, run).await });
         Ok(Running { process, said })
+    }
+
+    /// Has the helper run the engine, starting the helper first if there is none.
+    #[cfg(windows)]
+    async fn start_tunnel(
+        &self,
+        w: &Wanted,
+        exe: &Path,
+        direct: &[String],
+    ) -> Result<Engine, Failure> {
+        let r = &self.0.v2ray;
+        let mut kept = r.helper.lock().await;
+        let helper = match kept.as_ref().filter(|h| !h.is_gone()) {
+            Some(h) => h.clone(),
+            None => {
+                r.declined.store(false, Ordering::SeqCst);
+                match tunnel::Helper::launch().await {
+                    Ok(h) => kept.insert(h).clone(),
+                    Err(tunnel::Refused::Declined) => {
+                        // Asking again by itself would be a nuisance: the switch goes off, which
+                        // starts the engine without the tunnel.
+                        r.declined.store(true, Ordering::SeqCst);
+                        self.update_settings(&serde_json::json!({"v2ray": {"tunnel": false}}))
+                            .map_err(lasting)?;
+                        return std::future::pending().await;
+                    }
+                    Err(tunnel::Refused::Other(e)) => {
+                        return Err(lasting(format!("The tunnel couldn't be started: {e:#}")));
+                    }
+                }
+            }
+        };
+        drop(kept);
+        let run = r.run.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = helper.orders.send(tunnel::Order::Start(tunnel::Start {
+            run,
+            engine: exe.parent().unwrap_or(exe).to_path_buf(),
+            link: w.link.clone(),
+            port: w.port,
+            direct: direct.to_vec(),
+        }));
+        Ok(Engine::Tunnel { helper, run })
     }
 
     /// Whether data comes back through the server, how fast, and which address sites see.
@@ -454,7 +513,8 @@ impl Core {
         let tools = self.0.data_dir.join("tools");
         let dir = tools.join(format!("xray-{ENGINE_VERSION}"));
         let exe = dir.join(format!("xray{}", std::env::consts::EXE_SUFFIX));
-        if exe.is_file() {
+        // Installed by a version before the whole-device switch: without the adapter's driver.
+        if exe.is_file() && (!cfg!(windows) || dir.join("wintun.dll").is_file()) {
             return Ok(exe);
         }
         let asset = v2ray::engine_asset().context("not available for this computer")?;
@@ -493,8 +553,79 @@ impl Core {
 
 type Said = Arc<parking_lot::Mutex<String>>;
 
+/// The running engine. Dropping it ends it.
+enum Engine {
+    Own(Spawned),
+    #[cfg(windows)]
+    Tunnel {
+        helper: tunnel::Helper,
+        run: u64,
+    },
+}
+
+impl Engine {
+    /// Waits for it to stop by itself: how it ended, and whether starting it again may help.
+    async fn ended(&mut self, said: &Said) -> (String, bool) {
+        match self {
+            Engine::Own(process) => {
+                let status = process.child.wait().await;
+                // Its last words may still be on their way.
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                (
+                    status.map_or_else(|e| e.to_string(), |s| s.to_string()),
+                    true,
+                )
+            }
+            #[cfg(windows)]
+            Engine::Tunnel { helper, run } => {
+                let mut news = helper.news.lock().await;
+                loop {
+                    match news.recv().await {
+                        Some(tunnel::News::Said(r, line)) if r == *run => heard(&line, said),
+                        Some(tunnel::News::Ended(r, how)) if r == *run => return (how, true),
+                        // About the one before.
+                        Some(_) => {}
+                        // Starting the helper again would ask for permission: only the user may.
+                        None => return ("the tunnel's helper was closed".into(), false),
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Engine {
+    fn drop(&mut self) {
+        if let Engine::Tunnel { helper, .. } = self {
+            let _ = helper.orders.send(tunnel::Order::Stop);
+        }
+    }
+}
+
+async fn spawn_engine(exe: &Path, config: &str, said: &Said) -> Result<Spawned, Failure> {
+    let mut cmd = command(exe);
+    // Over its input, so that the server's ID isn't in another file or the task manager.
+    cmd.args(["run", "-c", "stdin:"]).stdin(Stdio::piped());
+    let mut process = Spawned::spawn(&mut cmd).map_err(|e| {
+        lasting(format!(
+            "The engine doesn't start: {e}. An antivirus may have blocked it."
+        ))
+    })?;
+    if let Some(out) = process.child.stdout.take() {
+        listen(out, said.clone());
+    }
+    if let Some(err) = process.child.stderr.take() {
+        listen(err, said.clone());
+    }
+    if let Some(mut input) = process.child.stdin.take() {
+        input.write_all(config.as_bytes()).await.map_err(passing)?;
+    }
+    Ok(process)
+}
+
 struct Running {
-    process: Spawned,
+    process: Engine,
     /// The last thing the engine wrote.
     said: Said,
 }
@@ -504,23 +635,37 @@ fn listen(out: impl AsyncRead + Unpin + Send + 'static, said: Said) {
     tokio::spawn(async move {
         let mut lines = BufReader::new(out).lines();
         while let Ok(Some(line)) = lines.next_line().await {
-            // It names the sites that are visited: only for the detailed log.
-            tracing::debug!("xray: {line}");
-            // "a > b > the reason"
-            if let Some(why) = line.rsplit(" > ").next().filter(|l| !l.trim().is_empty()) {
-                *said.lock() = why.trim().to_string();
-            }
+            heard(&line, &said);
         }
     });
 }
 
-/// The program and its licence out of the release's archive.
+fn heard(line: &str, said: &Said) {
+    // It names the sites that are visited: only for the detailed log.
+    tracing::debug!("xray: {line}");
+    // "a > b > the reason"
+    if let Some(why) = line.rsplit(" > ").next().filter(|l| !l.trim().is_empty()) {
+        *said.lock() = why.trim().to_string();
+    }
+}
+
+/// The program, on Windows the driver of its network adapter, and their licences out of the release's archive.
 fn unpack(archive: &[u8], dir: &Path) -> Result<()> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive))?;
     std::fs::create_dir_all(dir)?;
     let program = format!("xray{}", std::env::consts::EXE_SUFFIX);
     // The program last: once it is there, the rest is too.
-    for name in ["LICENSE", program.as_str()] {
+    let driver: &[&str] = if cfg!(windows) {
+        &["LICENSE-Wintun", "wintun.dll"]
+    } else {
+        &[]
+    };
+    for name in ["LICENSE"]
+        .iter()
+        .chain(driver)
+        .copied()
+        .chain([program.as_str()])
+    {
         let part = dir.join(format!("{name}.part"));
         let mut file = std::fs::File::create(&part)?;
         std::io::copy(&mut zip.by_name(name).context(name.to_string())?, &mut file)?;
@@ -670,6 +815,145 @@ mod tests {
         core.shutdown().await;
     }
 
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn switched_off_it_starts_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let core = core(dir.path()).await;
+        let port = free_port();
+        core.v2ray_add("trojan://p@a.example:443").unwrap();
+        // Everything but the main switch is on, also after a change and "Try again".
+        for direct in ["a.example", "b.example"] {
+            core.update_settings(&serde_json::json!({"v2ray": {
+                "files": true, "torrents": true, "browser": true, "tunnel": true,
+                "port": port, "direct": [direct],
+            }}))
+            .unwrap();
+            core.v2ray_test().await;
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        assert_eq!(core.v2ray_status().state, V2rayState::Off);
+        assert_eq!(core.0.v2ray.run.load(Ordering::SeqCst), 0);
+        #[cfg(windows)]
+        assert!(core.0.v2ray.helper.lock().await.is_none());
+        // Nothing downloaded, nothing listening, and the browser's setting untouched.
+        let engine = format!("tools/xray-{ENGINE_VERSION}");
+        assert!(!dir.path().join(engine).exists());
+        assert!(!dir.path().join("browser-proxy.json").exists());
+        assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+        let v = core.settings().v2ray;
+        assert!(!v.carries_files() && !v.carries_torrents());
+        core.shutdown().await;
+    }
+
+    /// The other end: the same program as a server.
+    async fn far_end(exe: &Path, port: u16, access_log: &str) -> Spawned {
+        let config = serde_json::json!({
+            "log": {"loglevel": "warning", "access": access_log},
+            "inbounds": [{
+                "listen": "127.0.0.1", "port": port, "protocol": "vless",
+                "settings": {"clients": [{"id": ID}], "decryption": "none"},
+                "streamSettings": {"network": "ws", "wsSettings": {"path": "/"}},
+            }],
+            // Local addresses are refused otherwise.
+            "outbounds": [{"protocol": "freedom", "settings": {"finalRules": [{"action": "allow"}]}}],
+        });
+        let server = spawn_engine(exe, &config.to_string(), &Said::default()).await;
+        let Ok(server) = server else {
+            panic!("the server doesn't start");
+        };
+        while TcpStream::connect(("127.0.0.1", port)).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        server
+    }
+
+    /// Sends this whole computer through a server of its own for a moment (ci.yml runs it, as
+    /// administrator). The server runs from the tools folder, whose programs connect directly.
+    #[cfg(windows)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "needs an administrator and changes the network"]
+    async fn real_tunnel() {
+        /// Another program, which knows nothing of the proxy: the answer's code, and the
+        /// address it came from.
+        async fn curl(url: &str) -> (String, String) {
+            let out = command(Path::new("curl.exe"))
+                .args([
+                    "-sS",
+                    "-m",
+                    "15",
+                    "-o",
+                    "NUL",
+                    "-w",
+                    "%{http_code} %{remote_ip}",
+                ])
+                .arg(url)
+                .output()
+                .await
+                .unwrap();
+            println!("{url}: {}", String::from_utf8_lossy(&out.stderr));
+            let said = String::from_utf8_lossy(&out.stdout).into_owned();
+            let (code, ip) = said.split_once(' ').unwrap();
+            (code.into(), ip.into())
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let core = core(&dir.path().join("data")).await;
+        let (port, server_port) = (free_port(), free_port());
+        let log = dir.path().join("access.log");
+        let exe = core.v2ray_engine().await.unwrap();
+        let _server = far_end(&exe, server_port, &log.to_string_lossy()).await;
+        core.v2ray_add(&format!(
+            "vless://{ID}@127.0.0.1:{server_port}?type=ws&security=none&path=%2F&encryption=none#test"
+        ))
+        .unwrap();
+        core.update_settings(&serde_json::json!({"v2ray": {
+            "enabled": true, "tunnel": true, "port": port, "direct": ["example.com"],
+        }}))
+        .unwrap();
+        let s = until(&core, 90, |s| {
+            s.ping_ms.is_some() || matches!(s.state, V2rayState::NoAnswer | V2rayState::Error)
+        })
+        .await;
+        assert!(s.tunnel && s.ping_ms.is_some(), "{s:?}");
+
+        // The adapter may need a moment.
+        let mut got = (String::new(), String::new());
+        for _ in 0..5 {
+            got = curl("https://www.google.com/generate_204").await;
+            if got.0 == "204" {
+                break;
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+        assert_eq!(got.0, "204");
+        // Its name was looked up through the server, and the connection went there.
+        let seen = std::fs::read_to_string(&log).unwrap();
+        println!("{seen}");
+        assert!(seen.contains("8.8.8.8:443"));
+        assert!(seen.contains(&format!("{}:443", got.1)), "{got:?}");
+        // An excluded site answers without the server.
+        let got = curl("https://example.com/").await;
+        assert_eq!(got.0, "200");
+        let seen = std::fs::read_to_string(&log).unwrap();
+        assert!(!seen.contains(&format!("{}:443", got.1)), "{got:?}");
+
+        // Off: the adapter is gone, and the computer connects as before.
+        core.update_settings(&serde_json::json!({"v2ray": {"enabled": false}}))
+            .unwrap();
+        until(&core, 10, |s| s.state == V2rayState::Off).await;
+        assert!(core.0.v2ray.helper.lock().await.is_none());
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let running = command(Path::new("tasklist")).output().await.unwrap();
+        let running = String::from_utf8_lossy(&running.stdout).into_owned();
+        // The one left is the server.
+        assert_eq!(running.matches("xray.exe").count(), 1, "{running}");
+        let adapters = command(Path::new("ipconfig")).output().await.unwrap();
+        let adapters = String::from_utf8_lossy(&adapters.stdout).into_owned();
+        assert!(!adapters.contains("Prism Relay"), "{adapters}");
+        let got = curl("https://www.google.com/generate_204").await;
+        assert_eq!(got.0, "204");
+        core.shutdown().await;
+    }
+
     /// Downloads the real engine and sends a file through a server of its own (ci.yml runs it).
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     #[ignore = "downloads the engine from GitHub"]
@@ -695,35 +979,15 @@ mod tests {
             "{s:?}"
         );
 
-        // The other end: the same program as a server.
         let exe = core.v2ray_engine().await.unwrap();
-        let config = serde_json::json!({
-            "inbounds": [{
-                "listen": "127.0.0.1", "port": server_port, "protocol": "vless",
-                "settings": {"clients": [{"id": ID}], "decryption": "none"},
-                "streamSettings": {"network": "ws", "wsSettings": {"path": "/"}},
-            }],
-            // Local addresses are refused otherwise.
-            "outbounds": [{"protocol": "freedom", "settings": {"finalRules": [{"action": "allow"}]}}],
-        });
-        let mut cmd = command(&exe);
-        cmd.args(["run", "-c", "stdin:"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        let mut server = Spawned::spawn(&mut cmd).unwrap();
-        let mut input = server.child.stdin.take().unwrap();
-        input
-            .write_all(config.to_string().as_bytes())
-            .await
-            .unwrap();
-        drop(input);
-        while TcpStream::connect(("127.0.0.1", server_port))
-            .await
-            .is_err()
-        {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+        #[cfg(windows)]
+        for (name, sum) in v2ray::TUNNEL_FILES {
+            let data = std::fs::read(exe.with_file_name(name)).unwrap();
+            let is = prism_video::tools::sha256_hex(&data);
+            println!("{name} {is}");
+            assert!(sum.is_empty() || is == *sum, "{name} is {is}");
         }
+        let _server = far_end(&exe, server_port, "none").await;
 
         let files = prism_testserver::TestServer::start(Default::default())
             .await

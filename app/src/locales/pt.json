@@ -1504,5 +1504,8 @@
   "Downloading the engine…": "Baixando o motor…",
   "Starting…": "Iniciando…",
   "Try again": "Tentar novamente",
-  "Restart Prism Relay for the change to count for torrents.": "Reinicie o Prism Relay para a mudança valer para torrents."
+  "Restart Prism Relay for the change to count for torrents.": "Reinicie o Prism Relay para a mudança valer para torrents.",
+  "Whole device": "Dispositivo inteiro",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Todos os programas deste computador, como o modo TUN do sing-box ou do v2rayN. O Windows pede permissão a cada início. Os downloads do Prism Relay continuam seguindo as opções acima.",
+  "Windows didn't get your permission, so Whole device was turned off.": "O Windows não recebeu sua permissão, então Dispositivo inteiro foi desativado."
 }

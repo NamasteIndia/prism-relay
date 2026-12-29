@@ -1480,5 +1480,8 @@
   "Downloading the engine…": "Λήψη της μηχανής…",
   "Starting…": "Εκκίνηση…",
   "Try again": "Δοκιμή ξανά",
-  "Restart Prism Relay for the change to count for torrents.": "Επανεκκινήστε το Prism Relay για να ισχύσει η αλλαγή στα torrent."
+  "Restart Prism Relay for the change to count for torrents.": "Επανεκκινήστε το Prism Relay για να ισχύσει η αλλαγή στα torrent.",
+  "Whole device": "Ολόκληρη η συσκευή",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Όλα τα προγράμματα σε αυτόν τον υπολογιστή, όπως η λειτουργία TUN του sing-box ή του v2rayN. Τα Windows ζητούν άδεια σε κάθε εκκίνηση. Οι λήψεις στο Prism Relay ακολουθούν ακόμη τους παραπάνω διακόπτες.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Τα Windows δεν έλαβαν την άδειά σας, οπότε η επιλογή «Ολόκληρη η συσκευή» απενεργοποιήθηκε."
 }

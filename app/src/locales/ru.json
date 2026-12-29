@@ -1528,5 +1528,8 @@
   "Downloading the engine…": "Скачивание движка…",
   "Starting…": "Запуск…",
   "Try again": "Повторить",
-  "Restart Prism Relay for the change to count for torrents.": "Перезапустите Prism Relay, чтобы изменение действовало для торрентов."
+  "Restart Prism Relay for the change to count for torrents.": "Перезапустите Prism Relay, чтобы изменение действовало для торрентов.",
+  "Whole device": "Всё устройство",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "Все программы на этом компьютере, как режим TUN в sing-box или v2rayN. Windows запрашивает разрешение при каждом запуске. Загрузки в Prism Relay по-прежнему следуют переключателям выше.",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows не получила вашего разрешения, поэтому режим «Всё устройство» выключен."
 }

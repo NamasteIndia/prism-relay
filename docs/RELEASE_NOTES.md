@@ -11,6 +11,11 @@ and video downloads.
 - **Switches for what goes through it:** files and videos (on), torrents, and the browser. Each has its own switch, and sites you
   list, as well as your home network, always connect directly. If the server stops working, downloads fail
   instead of connecting directly.
+- **Whole device.** One more switch sends every program on this computer through the server, like the TUN mode of
+  sing-box or v2rayN. Windows asks for permission each time it starts, and connects as before when you turn it off or close Prism
+  Relay. Downloads in Prism Relay still follow their own switches. While it is on, IPv6 is blocked, and programs that need UDP
+  (some games and calls) don't work through a server on a Cloudflare Worker.
+- **Off means off.** While Use V2Ray is off, nothing of it is downloaded or runs in the background.
 - **See whether it works.** The page shows the ping and the address and country that websites see, or the reason why it doesn't
   work.
 - While V2Ray carries your files, the proxy and the Cloudflare relay are not used for them. Cloudflare's terms don't allow VPN

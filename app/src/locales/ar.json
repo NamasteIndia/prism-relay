@@ -1576,5 +1576,8 @@
   "Downloading the engine…": "جارٍ تنزيل المحرّك…",
   "Starting…": "جارٍ البدء…",
   "Try again": "إعادة المحاولة",
-  "Restart Prism Relay for the change to count for torrents.": "أعد تشغيل Prism Relay ليسري التغيير على التورنت."
+  "Restart Prism Relay for the change to count for torrents.": "أعد تشغيل Prism Relay ليسري التغيير على التورنت.",
+  "Whole device": "الجهاز بأكمله",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "كل البرامج على هذا الكمبيوتر، مثل وضع TUN في sing-box أو v2rayN. يطلب Windows الإذن في كل مرة يبدأ فيها. تظل تنزيلات Prism Relay تتبع المفاتيح أعلاه.",
+  "Windows didn't get your permission, so Whole device was turned off.": "لم يحصل Windows على إذنك، لذلك أُوقف خيار الجهاز بأكمله."
 }

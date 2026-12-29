@@ -1480,5 +1480,8 @@
   "Downloading the engine…": "ইঞ্জিন ডাউনলোড হচ্ছে…",
   "Starting…": "শুরু হচ্ছে…",
   "Try again": "আবার চেষ্টা করুন",
-  "Restart Prism Relay for the change to count for torrents.": "টরেন্টে পরিবর্তন কার্যকর করতে Prism Relay পুনরায় চালু করুন।"
+  "Restart Prism Relay for the change to count for torrents.": "টরেন্টে পরিবর্তন কার্যকর করতে Prism Relay পুনরায় চালু করুন।",
+  "Whole device": "পুরো ডিভাইস",
+  "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "এই কম্পিউটারের সব প্রোগ্রাম, sing-box বা v2rayN-এর TUN মোডের মতো। প্রতিবার শুরু হওয়ার সময় Windows অনুমতি চায়। Prism Relay-এর ডাউনলোড তবুও উপরের সুইচগুলো মেনে চলে।",
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows আপনার অনুমতি পায়নি, তাই পুরো ডিভাইস বন্ধ করা হয়েছে।"
 }
