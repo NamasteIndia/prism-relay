@@ -101,7 +101,7 @@ export function RelayCard() {
 
 function Address({ ip, country }: { ip: string; country?: string | null }) {
   return (
-    <span className="rcard__addr" data-tip={country ? t("IP Geolocation by DB-IP") : undefined}>
+    <span className="rcard__addr" data-tip={country ? "ipinfo.io" : undefined}>
       {country && (
         <>
           <Flag code={country} /> {countryName(country)}

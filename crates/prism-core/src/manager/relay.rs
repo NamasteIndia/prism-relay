@@ -29,10 +29,12 @@ const TIMEOUT: Duration = Duration::from_secs(8);
 const HEARD_LATELY: Duration = Duration::from_secs(10);
 const PINGS_KEPT: usize = 30;
 
-/// Answers with the caller's address and nothing else, from outside Cloudflare: what a site
-/// elsewhere sees.
-const CHECK_IP: &str = "https://checkip.amazonaws.com/";
-/// The same from Cloudflare's own page, when the Worker may not fetch the other one.
+/// The caller's address and country, from outside Cloudflare. It goes by the connection; others
+/// (checkip.amazonaws.com) believe the headers Cloudflare adds, which name the same address for every Worker.
+const WHERE_AM_I: &str = "https://ipinfo.io/json";
+/// The same over the torrents' tunnel, which is plain TCP.
+const WHERE_AM_I_HTTP: &str = "http://ipinfo.io/json";
+/// Cloudflare's own page about the visitor, when the Worker may not fetch the other one.
 const TRACE: &str = "https://www.cloudflare.com/cdn-cgi/trace";
 const CLOUDFLARE_STATUS: &str = "https://www.cloudflarestatus.com/api/v2/status.json";
 
@@ -386,14 +388,14 @@ fn local(ip: std::net::IpAddr) -> bool {
 /// through it.
 async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String, Option<String>)> {
     tracing::info!(
-        "connection: asking checkip.amazonaws.com through the relay which address sites see"
+        "connection: asking ipinfo.io through the relay which address sites see"
     );
-    if let Ok(r) = ask(client, cfg, Some(CHECK_IP)).send().await
+    if let Ok(r) = ask(client, cfg, Some(WHERE_AM_I)).send().await
         && r.status().is_success()
         && let Ok(text) = r.text().await
-        && let Ok(ip) = text.trim().parse()
+        && let Some(found) = ipinfo_answer(&text)
     {
-        return Some(with_country(ip));
+        return Some(found);
     }
     tracing::info!(
         "connection: asking www.cloudflare.com through the relay which address sites see"
@@ -408,19 +410,28 @@ async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String,
 /// The address (and country) torrent peers see: the same question over the torrents' tunnel.
 async fn peers_see(relay: &RelayConfig) -> Option<(String, Option<String>)> {
     tracing::info!(
-        "connection: asking checkip.amazonaws.com through the relay's tunnel which address peers see"
+        "connection: asking ipinfo.io through the relay's tunnel which address peers see"
     );
-    match prism_engine::tunnel_exit_ip(relay).await {
-        Ok(ip) => Some(with_country(ip)),
-        Err(e) => {
-            tracing::info!("connection: the relay's tunnel gave no address: {e}");
-            None
+    let page = Url::parse(WHERE_AM_I_HTTP).ok()?;
+    // Now and then the tunnel refuses a connection; the next one works.
+    for _ in 0..3 {
+        match prism_engine::tunnel_get(relay, &page).await {
+            Ok(text) => return ipinfo_answer(&text),
+            Err(e) => tracing::info!("connection: the relay's tunnel gave no address: {e}"),
         }
     }
+    None
 }
 
-fn with_country(ip: std::net::IpAddr) -> (String, Option<String>) {
-    (ip.to_string(), crate::geo::country(ip))
+/// `{"ip": "…", "country": "JP", …}`
+fn ipinfo_answer(text: &str) -> Option<(String, Option<String>)> {
+    let v: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
+    let ip: std::net::IpAddr = v["ip"].as_str()?.parse().ok()?;
+    let country = v["country"]
+        .as_str()
+        .filter(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()))
+        .map(str::to_string);
+    Some((ip.to_string(), country))
 }
 
 fn trace_answer(text: &str) -> Option<(String, Option<String>)> {
@@ -544,6 +555,17 @@ mod tests {
         // A Worker with a region runs elsewhere than where it was reached.
         let placed = headers(&[("cf-ray", "8f2c1a0b9d3e4f5a-BOM"), ("cf-placement", "remote-SIN")]);
         assert_eq!(colo_of(&placed).as_deref(), Some("SIN"));
+    }
+
+    #[test]
+    fn the_exit_address_is_read_from_ipinfo() {
+        let text = r#"{"ip": "192.0.2.4", "city": "Tokyo", "country": "JP", "org": "AS13335"}"#;
+        assert_eq!(
+            ipinfo_answer(text),
+            Some(("192.0.2.4".into(), Some("JP".into())))
+        );
+        assert_eq!(ipinfo_answer(r#"{"status": 429}"#), None);
+        assert_eq!(ipinfo_answer("<html>"), None);
     }
 
     #[test]

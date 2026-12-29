@@ -10,7 +10,7 @@
 //! [`TcpTunnel::switch`] moves it to another relay (another region) while it runs: connections
 //! through the one before are closed, so that no peer goes on seeing the old address.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -178,22 +178,23 @@ async fn switched(relay: &mut watch::Receiver<Arc<Relay>>) {
     }
 }
 
-/// Answers with the caller's address and nothing else. Not behind Cloudflare, which Workers
-/// can't open TCP connections to.
-const CHECK_IP_HOST: &str = "checkip.amazonaws.com";
-
-/// The address peers see when the relay opens a TCP connection for the tunnel. It can differ
-/// from the one websites see when the relay fetches a file.
-pub async fn tunnel_exit_ip(relay: &RelayConfig) -> Result<IpAddr, EngineError> {
+/// The body of a small page read with plain HTTP over the tunnel, so that it is asked from the
+/// address torrent peers see. That can differ from the one a site sees when the relay fetches
+/// a file.
+pub async fn tunnel_get(relay: &RelayConfig, url: &Url) -> Result<String, EngineError> {
     let relay = Relay::new(relay)?;
-    exit_ip(&relay, CHECK_IP_HOST, 80)
-        .await
-        .map_err(EngineError::network)
+    get(&relay, url).await.map_err(EngineError::network)
 }
 
-async fn exit_ip(relay: &Relay, host: &str, port: u16) -> Result<IpAddr, String> {
-    let mut ws = relay.open(host, port).await?;
-    let ask = format!("GET / HTTP/1.0\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+async fn get(relay: &Relay, url: &Url) -> Result<String, String> {
+    let host = url.host_str().ok_or("no host")?;
+    let mut ws = relay
+        .open(host, url.port_or_known_default().unwrap_or(80))
+        .await?;
+    let ask = format!(
+        "GET {} HTTP/1.0\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n\r\n",
+        url.path()
+    );
     ws.send(Message::binary(ask.into_bytes()))
         .await
         .map_err(|e| e.to_string())?;
@@ -205,17 +206,19 @@ async fn exit_ip(relay: &Relay, host: &str, port: u16) -> Result<IpAddr, String>
                 Message::Close(_) => break,
                 _ => {}
             }
-            // The answer is a few hundred bytes.
-            if answer.len() > 16 * 1024 {
+            if answer.len() > 64 * 1024 {
                 break;
             }
         }
     };
     let _ = tokio::time::timeout(OPEN_TIMEOUT, read).await;
     let text = String::from_utf8_lossy(&answer);
-    text.split_once("\r\n\r\n")
-        .and_then(|(_, body)| body.trim().parse().ok())
-        .ok_or_else(|| "no address in the answer".to_string())
+    let (head, body) = text.split_once("\r\n\r\n").ok_or("no answer")?;
+    let status = head.split_whitespace().nth(1).unwrap_or("?");
+    if status != "200" {
+        return Err(format!("HTTP {status}"));
+    }
+    Ok(body.to_string())
 }
 
 /// Starts the local SOCKS5 server. It serves until the process ends. Each connection through it
@@ -540,7 +543,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn asks_which_address_peers_see() {
+    async fn reads_a_page_from_where_peers_see_it() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {
@@ -556,8 +559,8 @@ mod tests {
             ..Default::default()
         })
         .unwrap();
-        let ip = exit_ip(&relay, "127.0.0.1", addr.port()).await;
-        assert_eq!(ip, Ok(IpAddr::from([203, 0, 113, 7])));
+        let page = Url::parse(&format!("http://{addr}/ip")).unwrap();
+        assert_eq!(get(&relay, &page).await.as_deref(), Ok("203.0.113.7\n"));
     }
 
     #[tokio::test]

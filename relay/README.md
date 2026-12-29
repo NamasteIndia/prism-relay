@@ -81,14 +81,19 @@ region needs its own copy, once:
 4. In Prism Relay, choose the region under **Relay region** and enter the address that the first command
    printed.
 
+After a new deployment or key, the Worker can answer with errors or "Wrong key" for a few minutes until
+Cloudflare has it everywhere.
+
 From then on, switching is one click. Running torrents reconnect through the new region at once;
 files use it from the next download or resume on.
 
 What to expect:
 
-- **It is a region, not a promised country.** Cloudflare runs the Worker near the region, but its address
-  can count as another country. Settings › Proxy shows the address and country that sites see and, with
-  *Torrents too* on, that torrent peers see. The country comes from DB-IP's database; a site may use another.
+- **It is a region, not a promised country.** In a test with a Tokyo copy, reached from Singapore, ordinary sites
+  and torrent-style connections saw Japan. Sites that use Cloudflare themselves can still see the country you
+  reach Cloudflare from, and some sites read a general Cloudflare address that counts as the US. Settings ›
+  Proxy shows the address and country that ipinfo.io sees and, with *Torrents too* on, that torrent
+  peers see.
 - **It isn't a VPN.** Your browser, videos, FTP, the DHT, UDP trackers and peers that connect to you don't go
   through it.
 - A region far from you and from the file's server is slower. All copies share your account's request limit.

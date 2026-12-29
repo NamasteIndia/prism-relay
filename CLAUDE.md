@@ -81,7 +81,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   (`relay/wrangler.toml`, one environment per entry of `REGIONS` in `app/src/lib/relay.ts`). `proxy.relayRegions` holds their
   addresses, `proxy.relayRegion` the one in use; always take the address from `Proxy::relay_address` /
   `relayAddress`, never from `relayUrl`. `TcpTunnel::switch` moves running torrents over. What sites and
-  peers see is asked from checkip.amazonaws.com, through the Worker's fetch and its tunnel.
+  peers see is asked from ipinfo.io, through the Worker's fetch and its tunnel (checkip.amazonaws.com seems to believe
+  Cloudflare's headers and names one address for every Worker). Measured from a Singapore VPN with a Tokyo copy: ipinfo.io and the tunnel see
+  Japan, sites behind Cloudflare still see the country the user reaches Cloudflare from.
 - Relay status (`manager/relay.rs`, since 1.4.0): the Worker is asked with its key but no link, which every
   version of it answers; only while something asks (`relay_status`, or `relay` in the popup's `downloads`
   answer), at most every 10 s. Without an answer in time it is `busy`, not unreachable, while downloads or the torrent

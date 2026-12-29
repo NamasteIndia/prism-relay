@@ -10,7 +10,8 @@ and video downloads.
   own copy of the Worker, set up once with two commands (see the relay guide); after that you switch in one click, and
   running torrents reconnect through the new region at once.
 - **See which country you appear in.** Settings › Proxy shows the address and country that websites see, and the ones torrent peers
-  see, and warns when they aren't the region's. It is a region, not a promised country, and not a VPN.
+  see, and warns when they aren't the region's. It is a region, not a promised country, and not a VPN: sites that use
+  Cloudflare themselves can still see where you connect from.
 
 ## What's new in 1.5.1
 
