@@ -5,12 +5,13 @@ $ErrorActionPreference = "Stop"
 New-Item $Out -ItemType Directory -Force | Out-Null
 $setups = New-Item (Join-Path $Out "setups") -ItemType Directory -Force
 
-function Get-Release([string]$Repo, [string]$Pattern) {
+function Get-Release([string]$Repo, [string]$Pattern, [string]$Except = "^$") {
   $to = Join-Path $setups ($Repo -replace "/", "-")
   gh release download --repo $Repo --pattern $Pattern --dir $to --clobber
   if ($LASTEXITCODE) { gh release view --repo $Repo --json tagName,assets --jq '.tagName, .assets[].name'; throw "no $Pattern in $Repo" }
   $tag = gh release view --repo $Repo --json tagName --jq .tagName
-  $file = @(Get-ChildItem $to)[0]
+  $file = @(Get-ChildItem $to | Where-Object Name -notmatch $Except)[0]
+  if (-not $file) { gh release view --repo $Repo --json assets --jq ".assets[].name" | Write-Host; throw "no installer for x64" }
   Write-Host "$Repo $tag $($file.Name) $((Get-FileHash $file.FullName).Hash)"
   $file.FullName
 }
@@ -24,7 +25,7 @@ function Try-Step([string]$Name, [scriptblock]$Do) {
 }
 
 Try-Step "Prism Relay" { Install-Setup (Get-Release "NamasteIndia/prism-download-manager" "*_x64-setup.exe") "/S" }
-Try-Step "Motrix" { Install-Setup (Get-Release "agalwood/Motrix" "Motrix-Setup-*.exe") "/S" }
+Try-Step "Motrix" { Install-Setup (Get-Release "agalwood/Motrix" "Motrix-Setup-*.exe" "arm64|ia32") "/S" }
 Try-Step "AB Download Manager" { Expand-Archive (Get-Release "amir1376/ab-download-manager" "*windows_x64.zip") (Join-Path $Out "abdm") -Force }
 Try-Step "Gopeed" { Expand-Archive (Get-Release "GopeedLab/gopeed" "gopeed-web-*-windows-amd64.zip") (Join-Path $Out "gopeed") -Force }
 Try-Step "aria2" { Expand-Archive (Get-Release "aria2/aria2" "*win-64bit*.zip") (Join-Path $Out "aria2") -Force }
@@ -34,4 +35,5 @@ Try-Step "Free Download Manager" {
   Write-Host (Get-AuthenticodeSignature $file).SignerCertificate.Subject
   Install-Setup $file @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-")
 }
-Try-Step "Internet Download Manager" { choco install internet-download-manager -y --no-progress | Select-Object -Last 8 | Write-Host }
+Try-Step "Internet Download Manager" { choco install internet-download-manager -y --no-progress | Select-Object -Last 60 | Write-Host }
+exit 0

@@ -23,7 +23,7 @@ if ($fdm) {
 Get-Process fdm -ErrorAction 0 | Stop-Process -Force
 $m = (Get-ChildItem "C:\Program Files\Motrix","$env:LOCALAPPDATA\Programs\Motrix" -Filter Motrix.exe -ErrorAction 0 | select -First 1).FullName
 "motrix: $m"
-if ($m) { Start-Process $m; Start-Sleep 20; Shot motrix; Get-ChildItem $env:APPDATA\Motrix | % Name; Get-Content $env:APPDATA\Motrix\system.json; try { irm http://127.0.0.1:16800/jsonrpc -Method Post -Body '{"jsonrpc":"2.0","id":"1","method":"aria2.getGlobalOption","params":[]}' | ConvertTo-Json -Depth 5 } catch { "$_" } }
+if ($m) { Start-Process $m; Start-Sleep 20; Shot motrix; Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Filter "*motrix*" | % { Get-ChildItem $_.FullName -Recurse -Depth 1 | ? Length -lt 30000 | % { "== $($_.FullName)"; if ($_.Extension -match "json|conf|toml") { Get-Content $_.FullName } } }; netstat -ano | Select-String LISTENING; try { irm http://127.0.0.1:16800/jsonrpc -Method Post -Body '{"jsonrpc":"2.0","id":"1","method":"aria2.getGlobalOption","params":[]}' | ConvertTo-Json -Depth 5 } catch { "$_" } }
 Get-Process Motrix,aria2c -ErrorAction 0 | Stop-Process -Force
 $a = (Get-ChildItem C:\managers\abdm -Recurse -Filter ABDownloadManager.exe | select -First 1).FullName
 "abdm: $a"
