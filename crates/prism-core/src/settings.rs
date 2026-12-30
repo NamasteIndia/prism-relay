@@ -455,6 +455,18 @@ pub enum ProxyMode {
     Socks5,
 }
 
+/// What every program on this computer goes through (Settings › Proxy › Whole device).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TunnelThrough {
+    #[default]
+    Off,
+    /// The proxy from [`Proxy::address`].
+    Proxy,
+    /// The Worker in use, whose `TCP_TUNNEL` must be "on".
+    Relay,
+}
+
 /// A copy of the Worker that runs in one region (`relay/wrangler.toml`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -497,6 +509,13 @@ pub struct Proxy {
     /// The region in use (one of `relay_regions`); empty = `relay_url`, which runs near the user
     /// (or their VPN's server).
     pub relay_region: String,
+    /// The whole computer too (see `manager::tunnel`); not while V2Ray is on, which takes its place.
+    pub tunnel: TunnelThrough,
+    /// See [`V2ray::kill_switch`].
+    pub kill_switch: bool,
+    /// A Worker can't connect to sites on Cloudflare's own network. They connect directly while the
+    /// whole computer goes through it, or not at all with this.
+    pub tunnel_block_cloudflare: bool,
 }
 
 impl Proxy {
@@ -542,6 +561,9 @@ pub struct V2ray {
     /// Every program on this computer (see `manager::tunnel`). Prism Relay itself still follows
     /// the switches above.
     pub tunnel: bool,
+    /// While `tunnel` is on, nothing leaves this computer beside it, also when it breaks or the
+    /// app crashes (see `manager::killswitch`).
+    pub kill_switch: bool,
     /// Sites that connect directly, written like [`Proxy::bypass`].
     pub direct: Vec<String>,
     /// Where the engine listens on this computer.
@@ -558,6 +580,7 @@ impl Default for V2ray {
             torrents: false,
             browser: false,
             tunnel: false,
+            kill_switch: false,
             direct: Vec::new(),
             // Next to v2rayN's 10808, so that both can run.
             port: 10818,

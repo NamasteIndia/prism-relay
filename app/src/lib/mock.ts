@@ -182,7 +182,8 @@ function demoParam(name: string): string | null {
   return typeof location === "undefined" ? null : new URLSearchParams(location.search).get(name);
 }
 
-const demoV2ray = (): V2rayStatus => ({ state: "on", error: null, progress: null, pingMs: 62, exitIp: "203.0.113.80", exitCountry: "DE", version: "26.12.22", restartForTorrents: false, tunnel: demoParam("tunnel") === "1", tunnelDeclined: demoParam("tunnel") === "declined" });
+// Shown for whichever switch is on in the demo's settings.
+const demoV2ray = (): V2rayStatus => ({ way: settings.v2ray?.enabled || !settings.proxy.tunnel || settings.proxy.tunnel === "off" ? "v2ray" : settings.proxy.tunnel, blocked: false, state: "on", error: null, progress: null, pingMs: 62, exitIp: "203.0.113.80", exitCountry: "DE", version: "26.12.22", restartForTorrents: false, tunnel: demoParam("tunnel") === "1" || !settings.v2ray?.enabled, tunnelDeclined: demoParam("tunnel") === "declined" ? "v2ray" : null });
 
 const settings: Settings = {
   general: { launchAtStartup: true, startMinimized: false, closeToTray: true, hideTrayIcon: false, showCaptureDialog: true, skipDialogForCategorized: false, showProgressWindow: false, progressWindowInBackgroundOnly: false, showCompletionDialog: true, completionWindowInBackgroundOnly: false, notifications: true, notifyOnAdd: false, notifyOnStart: false, confirmDelete: true, useTrash: true, checkUpdates: true, language: "", removeDeletedFiles: false, hideDockIcon: false },

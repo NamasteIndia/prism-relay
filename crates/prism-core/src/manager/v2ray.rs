@@ -1,5 +1,6 @@
 //! Runs the V2Ray engine (Xray) while Settings › V2Ray is on: installs it the first time,
 //! starts it again when it stops or the server changes, and measures the connection.
+//! Settings › Proxy › Whole device uses the same engine for its tunnel, while V2Ray is off.
 //!
 //! It listens on a fixed port of this computer. While it isn't running, what should go through it
 //! fails and is tried again; nothing falls back to a direct connection.
@@ -8,13 +9,15 @@
 use super::tunnel;
 use super::{Core, jobs, relay};
 use crate::browser_proxy::BrowserProxy;
-use crate::settings::{Settings, V2rayServer};
-use crate::v2ray::{self, ENGINE_VERSION};
+use crate::settings::{Settings, TunnelThrough, V2rayServer};
+use crate::v2ray::{self, ENGINE_VERSION, OnCloudflare};
 use anyhow::{Context, Result, anyhow, ensure};
 use futures_util::StreamExt;
-use prism_engine::ProxyConfig;
+use prism_engine::{ProxyConfig, RelayConfig, TcpTunnel, TunnelRefusal};
 use prism_video::process::{Spawned, command};
 use serde::Serialize;
+use std::collections::HashMap;
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -45,9 +48,22 @@ pub enum V2rayState {
     Error,
 }
 
+/// What the engine leads to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Way {
+    #[default]
+    V2ray,
+    /// The proxy from Settings › Proxy, for the whole computer.
+    Proxy,
+    /// The Worker relay, for the whole computer.
+    Relay,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct V2rayStatus {
+    pub way: Way,
     pub state: V2rayState,
     pub error: Option<String>,
     /// Percent of the engine's download.
@@ -61,8 +77,10 @@ pub struct V2rayStatus {
     pub restart_for_torrents: bool,
     /// The whole computer goes through it.
     pub tunnel: bool,
-    /// The permission for that was declined, which turned the switch off.
-    pub tunnel_declined: bool,
+    /// The permission for that was declined, which turned this one's switch off.
+    pub tunnel_declined: Option<Way>,
+    /// The tunnel is down, and the kill switch keeps the computer offline until it is back.
+    pub blocked: bool,
 }
 
 pub struct Runner {
@@ -74,7 +92,11 @@ pub struct Runner {
     closing: AtomicBool,
     /// Counts the engine's starts, so that a measurement knows whether it is still about this one.
     run: AtomicU64,
-    declined: AtomicBool,
+    declined: parking_lot::Mutex<Option<Way>>,
+    /// The kill switch is set.
+    blocking: Arc<AtomicBool>,
+    /// Where the relay's hosts were found last.
+    hosts: parking_lot::Mutex<HashMap<String, Vec<IpAddr>>>,
     /// Runs the engine as administrator while the whole computer goes through it.
     #[cfg(windows)]
     helper: tokio::sync::Mutex<Option<tunnel::Helper>>,
@@ -90,6 +112,8 @@ impl Runner {
             closing: Default::default(),
             run: Default::default(),
             declined: Default::default(),
+            blocking: Default::default(),
+            hosts: Default::default(),
             #[cfg(windows)]
             helper: Default::default(),
         }
@@ -111,29 +135,118 @@ impl Runner {
 /// What the engine is started with.
 #[derive(Clone, PartialEq)]
 struct Wanted {
+    way: Way,
+    /// For the engine without the tunnel, whose helper makes its own.
     config: String,
     port: u16,
     address: String,
     kind: &'static str,
+    /// Empty for the relay, which is a proxy of this app: its address is known when it starts.
     link: String,
-    /// The whole computer, but for these sites.
-    tunnel: Option<Vec<String>>,
+    relay: Option<RelayConfig>,
+    /// The whole computer.
+    tunnel: Option<Tunnel>,
+}
+
+#[derive(Clone, PartialEq)]
+struct Tunnel {
+    /// But for these sites.
+    direct: Vec<String>,
+    /// The kill switch.
+    block: bool,
+    cloudflare: Option<OnCloudflare>,
+}
+
+impl Wanted {
+    fn blocks(&self) -> bool {
+        self.tunnel.as_ref().is_some_and(|t| t.block)
+    }
 }
 
 fn wanted(s: &Settings) -> Result<Option<Wanted>, String> {
-    let Some(server) = s.v2ray.chosen().filter(|_| s.v2ray.enabled) else {
+    if !s.v2ray.enabled {
+        return if cfg!(windows) {
+            proxy_tunnel(s)
+        } else {
+            Ok(None)
+        };
+    }
+    let Some(server) = s.v2ray.chosen() else {
         return Ok(None);
     };
     let link = server.link.clone();
     let server = v2ray::parse(&link)?;
     Ok(Some(Wanted {
+        way: Way::V2ray,
         config: v2ray::config(&server, s.v2ray.port).to_string(),
         port: s.v2ray.port,
         address: server.address,
         kind: server.kind,
         link,
-        tunnel: (cfg!(windows) && s.v2ray.tunnel).then(|| s.v2ray.direct.clone()),
+        relay: None,
+        tunnel: (cfg!(windows) && s.v2ray.tunnel).then(|| Tunnel {
+            direct: s.v2ray.direct.clone(),
+            block: s.v2ray.kill_switch,
+            cloudflare: None,
+        }),
     }))
+}
+
+/// Settings › Proxy › Whole device. Without the proxy or the relay it leads to, it is off.
+fn proxy_tunnel(s: &Settings) -> Result<Option<Wanted>, String> {
+    let p = &s.proxy;
+    let tunnel = |direct: &[String], cloudflare| {
+        Some(Tunnel {
+            direct: direct.to_vec(),
+            block: p.kill_switch,
+            cloudflare,
+        })
+    };
+    let (config, port) = (String::new(), s.v2ray.port);
+    match p.tunnel {
+        TunnelThrough::Off => Ok(None),
+        TunnelThrough::Proxy => {
+            let Some(link) = jobs::url_of(jobs::own_proxy(s)) else {
+                return Ok(None);
+            };
+            let server = v2ray::parse_proxy(&link)?;
+            // The tests' proxy is one that connects directly.
+            if v2ray::is_this_computer(&server.address) && !cfg!(test) {
+                return Err("This proxy is a program on this computer, and its own connection would go in circles. Use that program's own whole-device (TUN) mode instead.".into());
+            }
+            Ok(Some(Wanted {
+                way: Way::Proxy,
+                config,
+                port,
+                address: server.address,
+                kind: server.kind,
+                link,
+                relay: None,
+                tunnel: tunnel(&p.bypass, None),
+            }))
+        }
+        TunnelThrough::Relay => {
+            let Some(relay) = jobs::relay_config(s) else {
+                return Ok(None);
+            };
+            let on_cloudflare = if p.tunnel_block_cloudflare {
+                OnCloudflare::Block
+            } else {
+                OnCloudflare::Direct
+            };
+            let url = url::Url::parse(&relay.url).map_err(|_| "The Worker URL can't be read")?;
+            Ok(Some(Wanted {
+                way: Way::Relay,
+                config,
+                port,
+                address: url.host_str().unwrap_or_default().to_string(),
+                kind: "Worker",
+                link: String::new(),
+                tunnel: tunnel(&p.relay_exclude, Some(on_cloudflare)),
+                relay: Some(relay),
+            }))
+        }
+    }
 }
 
 /// Why the engine isn't running.
@@ -160,12 +273,21 @@ fn lasting(e: impl std::fmt::Display) -> Failure {
 impl Core {
     pub fn v2ray_status(&self) -> V2rayStatus {
         let taken = self.0.torrent_route.get().map(|r| *r == "v2ray");
+        let s = self.settings();
+        let now = self.0.v2ray.status.lock().clone();
+        let runs = matches!(now.state, V2rayState::On | V2rayState::NoAnswer);
         V2rayStatus {
+            way: match s.proxy.tunnel {
+                _ if s.v2ray.enabled => Way::V2ray,
+                TunnelThrough::Off => Way::V2ray,
+                TunnelThrough::Proxy => Way::Proxy,
+                TunnelThrough::Relay => Way::Relay,
+            },
             version: ENGINE_VERSION.into(),
-            restart_for_torrents: taken
-                .is_some_and(|t| t != self.settings().v2ray.carries_torrents()),
-            tunnel_declined: self.0.v2ray.declined.load(Ordering::SeqCst),
-            ..self.0.v2ray.status.lock().clone()
+            restart_for_torrents: taken.is_some_and(|t| t != s.v2ray.carries_torrents()),
+            tunnel_declined: *self.0.v2ray.declined.lock(),
+            blocked: !runs && self.0.v2ray.blocking.load(Ordering::SeqCst),
+            ..now
         }
     }
 
@@ -235,7 +357,9 @@ impl Core {
         r.closing.store(true, Ordering::SeqCst);
         r.browser.lock().off();
         r.wake.notify_one();
-        for _ in 0..20 {
+        // Leaving before the helper has ended would look like a crash to it, and the kill switch
+        // would stay.
+        for _ in 0..120 {
             if r.status.lock().state == V2rayState::Off {
                 break;
             }
@@ -253,12 +377,27 @@ impl Core {
     async fn run_v2ray(&self) {
         let r = &self.0.v2ray;
         let mut failures = 0u32;
+        // The app may have crashed before, and left a kill switch behind.
+        #[cfg(windows)]
+        let mut left_behind = true;
         loop {
             let now = self.v2ray_wanted();
-            // Without the switch, its helper isn't needed any more.
             #[cfg(windows)]
-            if !matches!(&now, Ok(Some(w)) if w.tunnel.is_some()) {
-                r.helper.lock().await.take();
+            {
+                // Without the switch, its helper isn't needed any more.
+                if matches!(&now, Ok(None)) || matches!(&now, Ok(Some(w)) if w.tunnel.is_none()) {
+                    let helper = r.helper.lock().await.take();
+                    if let Some(helper) = helper {
+                        helper.release().await;
+                    }
+                }
+                let blocks = match &now {
+                    Ok(w) => w.as_ref().is_some_and(Wanted::blocks),
+                    Err(_) => true,
+                };
+                if !blocks && std::mem::take(&mut left_behind) {
+                    tokio::spawn(tunnel::release_held());
+                }
             }
             let failure = match &now {
                 Ok(None) => {
@@ -293,7 +432,7 @@ impl Core {
             };
             let mut pause = None;
             if let Some(f) = failure {
-                tracing::warn!("V2Ray: {}", f.why);
+                tracing::warn!("the V2Ray engine: {}", f.why);
                 r.set(V2rayState::Error, Some(f.why));
                 if f.retry {
                     pause = Some(Duration::from_secs(3 << failures.min(5)));
@@ -394,13 +533,23 @@ impl Core {
                 w.port
             )));
         }
+        let (link, relay) = match &w.relay {
+            None => (w.link.clone(), None),
+            Some(relay) => {
+                let relay = self.open_relay(relay).await?;
+                (format!("socks5://{}", relay.0.addr()), Some(relay))
+            }
+        };
         let said = Said::default();
         let mut process = match &w.tunnel {
             None => Engine::Own(Box::new(spawn_engine(&exe, &w.config, &said).await?)),
             #[cfg(windows)]
-            Some(direct) => self.start_tunnel(w, &exe, direct).await?,
+            Some(tunnel) => self.start_tunnel(w, link, &exe, tunnel).await?,
             #[cfg(not(windows))]
-            Some(_) => return Err(lasting("not available for this computer")),
+            Some(_) => {
+                drop(link);
+                return Err(lasting("not available for this computer"));
+            }
         };
         let began = Instant::now();
         while TcpStream::connect(("127.0.0.1", w.port)).await.is_err() {
@@ -417,12 +566,21 @@ impl Core {
             }
         }
         tracing::info!(
-            "connection: V2Ray connected through a {} server at {}, listening on port {}{}",
+            "connection: {} connected through a {} server at {}, listening on port {}{}{}",
+            match w.way {
+                Way::V2ray => "V2Ray",
+                Way::Proxy | Way::Relay => "the whole-device tunnel",
+            },
             w.kind,
             w.address,
             w.port,
             if w.tunnel.is_some() {
                 ", for the whole computer"
+            } else {
+                ""
+            },
+            if w.blocks() {
+                ", with the kill switch"
             } else {
                 ""
             }
@@ -433,7 +591,11 @@ impl Core {
         let run = r.run.fetch_add(1, Ordering::SeqCst) + 1;
         let (core, port) = (self.clone(), w.port);
         tokio::spawn(async move { core.measure_v2ray(port, run).await });
-        Ok(Running { process, said })
+        Ok(Running {
+            process,
+            said,
+            _relay: relay,
+        })
     }
 
     /// Has the helper run the engine, starting the helper first if there is none.
@@ -441,23 +603,29 @@ impl Core {
     async fn start_tunnel(
         &self,
         w: &Wanted,
+        link: String,
         exe: &Path,
-        direct: &[String],
+        tunnel: &Tunnel,
     ) -> Result<Engine, Failure> {
         let r = &self.0.v2ray;
         let mut kept = r.helper.lock().await;
         let helper = match kept.as_ref().filter(|h| !h.is_gone()) {
             Some(h) => h.clone(),
             None => {
-                r.declined.store(false, Ordering::SeqCst);
-                match tunnel::Helper::launch().await {
+                *r.declined.lock() = None;
+                match tunnel::Helper::launch(r.blocking.clone()).await {
                     Ok(h) => kept.insert(h).clone(),
                     Err(tunnel::Refused::Declined) => {
                         // Asking again by itself would be a nuisance: the switch goes off, which
                         // starts the engine without the tunnel.
-                        r.declined.store(true, Ordering::SeqCst);
-                        self.update_settings(&serde_json::json!({"v2ray": {"tunnel": false}}))
-                            .map_err(lasting)?;
+                        *r.declined.lock() = Some(w.way);
+                        self.update_settings(&match w.way {
+                            Way::V2ray => serde_json::json!({"v2ray": {"tunnel": false}}),
+                            Way::Proxy | Way::Relay => {
+                                serde_json::json!({"proxy": {"tunnel": "off"}})
+                            }
+                        })
+                        .map_err(lasting)?;
                         return std::future::pending().await;
                     }
                     Err(tunnel::Refused::Other(e)) => {
@@ -471,11 +639,63 @@ impl Core {
         let _ = helper.orders.send(tunnel::Order::Start(tunnel::Start {
             run,
             engine: exe.parent().unwrap_or(exe).to_path_buf(),
-            link: w.link.clone(),
+            link,
             port: w.port,
-            direct: direct.to_vec(),
+            direct: tunnel.direct.clone(),
+            block: tunnel.block,
+            cloudflare: tunnel.cloudflare,
         }));
         Ok(Engine::Tunnel { helper, run })
+    }
+
+    /// A proxy of this app that leads to the Worker, which was asked whether it takes connections.
+    async fn open_relay(&self, relay: &RelayConfig) -> Result<RelayWay, Failure> {
+        let url = url::Url::parse(&relay.url).map_err(lasting)?;
+        let host = url.host_str().unwrap_or_default();
+        let port = url.port_or_known_default().unwrap_or(443);
+        let ips = self.find_host(host).await.map_err(passing)?;
+        let at: Vec<SocketAddr> = ips.iter().map(|ip| (*ip, port).into()).collect();
+        tracing::info!("connection: asking the relay at {host} whether it takes connections");
+        prism_engine::tunnel_check(relay, &at)
+            .await
+            .map_err(|e| match e {
+                TunnelRefusal::Off => lasting("The TCP tunnel is off in your Worker. Set its TCP_TUNNEL variable to on, deploy it again, then press Try again."),
+                TunnelRefusal::Key => lasting("The Worker refused the key"),
+                TunnelRefusal::Other(why) => passing(format!("The Worker doesn't answer: {why}")),
+            })?;
+        prism_engine::start_tcp_tunnel_at(relay, at)
+            .await
+            .map(RelayWay)
+            .map_err(passing)
+    }
+
+    /// The addresses of `host`. Windows can't look them up while the kill switch waits for the
+    /// tunnel, so this app then asks Google's resolver itself.
+    async fn find_host(&self, host: &str) -> Result<Vec<IpAddr>> {
+        let host = host.trim_start_matches('[').trim_end_matches(']');
+        if let Ok(ip) = host.parse() {
+            return Ok(vec![ip]);
+        }
+        let asked =
+            tokio::time::timeout(Duration::from_secs(4), tokio::net::lookup_host((host, 443)));
+        let mut ips: Vec<IpAddr> = match asked.await {
+            Ok(Ok(found)) => found.map(|a| a.ip()).collect(),
+            _ => Vec::new(),
+        };
+        // The tunnel takes in IPv4 only.
+        if ips.iter().any(IpAddr::is_ipv4) {
+            ips.retain(IpAddr::is_ipv4);
+        }
+        if ips.is_empty() {
+            ips = ask_google(host).await.unwrap_or_default();
+        }
+        let known = &self.0.v2ray.hosts;
+        if ips.is_empty() {
+            let before = known.lock().get(host).cloned();
+            return before.with_context(|| format!("{host} wasn't found"));
+        }
+        known.lock().insert(host.to_string(), ips.clone());
+        Ok(ips)
     }
 
     /// Whether data comes back through the server, how fast, and which address sites see.
@@ -493,14 +713,14 @@ impl Core {
         }
         match ping {
             Ok(ms) => {
-                tracing::info!("connection: V2Ray answered in {ms} ms");
+                tracing::info!("connection: the engine's server answered in {ms} ms");
                 st.state = V2rayState::On;
                 st.ping_ms = Some(ms);
                 st.error = None;
                 (st.exit_ip, st.exit_country) = exit.map_or((None, None), |(ip, c)| (Some(ip), c));
             }
             Err(e) => {
-                tracing::info!("connection: no answer through V2Ray: {e:#}");
+                tracing::info!("connection: no answer through the engine: {e:#}");
                 st.state = V2rayState::NoAnswer;
                 st.ping_ms = None;
                 st.error = Some(format!("{e:#}"));
@@ -624,8 +844,18 @@ async fn spawn_engine(exe: &Path, config: &str, said: &Said) -> Result<Spawned, 
     Ok(process)
 }
 
+/// Ends with the engine that leads to it.
+struct RelayWay(TcpTunnel);
+
+impl Drop for RelayWay {
+    fn drop(&mut self) {
+        self.0.close();
+    }
+}
+
 struct Running {
     process: Engine,
+    _relay: Option<RelayWay>,
     /// The last thing the engine wrote.
     said: Said,
 }
@@ -720,8 +950,32 @@ fn through(port: u16) -> Result<reqwest::Client> {
         .build()?)
 }
 
+async fn ask_google(host: &str) -> Result<Vec<IpAddr>> {
+    tracing::info!("connection: asking 8.8.8.8 for the address of {host}");
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .https_only(true)
+        .timeout(Duration::from_secs(6))
+        .build()?;
+    let mut url = url::Url::parse("https://8.8.8.8/resolve?type=A")?;
+    url.query_pairs_mut().append_pair("name", host);
+    let answer = client.get(url).send().await?.error_for_status()?;
+    Ok(addresses_in(&answer.text().await?))
+}
+
+/// The addresses in the answer of Google's DNS over JSON.
+fn addresses_in(answer: &str) -> Vec<IpAddr> {
+    let v: serde_json::Value = serde_json::from_str(answer).unwrap_or_default();
+    let records = v["Answer"].as_array();
+    records
+        .into_iter()
+        .flatten()
+        .filter_map(|r| r["data"].as_str()?.parse().ok())
+        .collect()
+}
+
 async fn ping(port: u16) -> Result<u32> {
-    tracing::info!("connection: asking www.gstatic.com through V2Ray whether it works");
+    tracing::info!("connection: asking www.gstatic.com through the engine whether it works");
     let client = through(port)?;
     let mut ms = 0;
     // The first answer also carries the time to connect.
@@ -746,7 +1000,7 @@ async fn ping(port: u16) -> Result<u32> {
 }
 
 async fn exit(port: u16) -> Option<(String, Option<String>)> {
-    tracing::info!("connection: asking ipinfo.io through V2Ray which address sites see");
+    tracing::info!("connection: asking ipinfo.io through the engine which address sites see");
     let r = through(port).ok()?.get(WHERE_AM_I).send().await.ok()?;
     relay::ipinfo_answer(&r.text().await.ok()?)
 }
@@ -817,6 +1071,62 @@ mod tests {
         core.shutdown().await;
     }
 
+    #[test]
+    fn what_the_whole_device_goes_through() {
+        let mut s = Settings::default();
+        s.apply_patch(&serde_json::json!({"proxy": {
+            "mode": "socks5", "address": "proxy.example:1080", "username": "me", "password": "pw",
+            "bypass": ["bank.example"], "killSwitch": true,
+            "relayEnabled": true, "relayUrl": "https://dl.me.workers.dev/", "relayKey": "k",
+            "relayExclude": ["shop.example"],
+        }}))
+        .unwrap();
+        let tunnel = |s: &Settings| proxy_tunnel(s).unwrap_or_else(|e| panic!("{e}"));
+        assert!(tunnel(&s).is_none());
+
+        s.proxy.tunnel = TunnelThrough::Proxy;
+        let w = tunnel(&s).unwrap();
+        assert!(w.way == Way::Proxy && w.blocks() && w.relay.is_none());
+        assert_eq!(w.link, "socks5h://me:pw@proxy.example:1080");
+        // What is logged and shown.
+        assert_eq!(w.address, "proxy.example:1080");
+        let t = w.tunnel.unwrap();
+        assert_eq!(t.direct, ["bank.example"]);
+        assert!(t.cloudflare.is_none());
+
+        s.proxy.tunnel = TunnelThrough::Relay;
+        let w = tunnel(&s).unwrap();
+        assert_eq!(w.address, "dl.me.workers.dev");
+        assert_eq!(w.relay.unwrap().key, "k");
+        let t = w.tunnel.unwrap();
+        assert_eq!(t.direct, ["shop.example"]);
+        assert_eq!(t.cloudflare, Some(OnCloudflare::Direct));
+        s.proxy.tunnel_block_cloudflare = true;
+        let t = tunnel(&s).unwrap().tunnel.unwrap();
+        assert_eq!(t.cloudflare, Some(OnCloudflare::Block));
+
+        // Off with what it leads to, and V2Ray takes its place.
+        s.proxy.relay_enabled = false;
+        assert!(tunnel(&s).is_none());
+        s.proxy.tunnel = TunnelThrough::Proxy;
+        s.proxy.mode = crate::settings::ProxyMode::System;
+        assert!(tunnel(&s).is_none());
+        s.proxy.mode = crate::settings::ProxyMode::Socks5;
+        s.v2ray.enabled = true;
+        assert!(matches!(wanted(&s), Ok(None)));
+    }
+
+    #[test]
+    fn addresses_from_google() {
+        let answer = r#"{"Status":0,"Answer":[{"name":"a.dev.","type":5,"data":"b.dev."},
+            {"name":"b.dev.","type":1,"TTL":300,"data":"104.21.1.2"}]}"#;
+        assert_eq!(
+            addresses_in(answer),
+            ["104.21.1.2".parse::<IpAddr>().unwrap()]
+        );
+        assert!(addresses_in("<html>").is_empty());
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn switched_off_it_starts_nothing() {
         let dir = tempfile::tempdir().unwrap();
@@ -826,7 +1136,7 @@ mod tests {
         // Everything but the main switch is on, also after a change and "Try again".
         for direct in ["a.example", "b.example"] {
             core.update_settings(&serde_json::json!({"v2ray": {
-                "files": true, "torrents": true, "browser": true, "tunnel": true,
+                "files": true, "torrents": true, "browser": true, "tunnel": true, "killSwitch": true,
                 "port": port, "direct": [direct],
             }}))
             .unwrap();
@@ -847,14 +1157,17 @@ mod tests {
         core.shutdown().await;
     }
 
-    /// The other end: the same program as a server.
-    async fn far_end(exe: &Path, port: u16, access_log: &str) -> Spawned {
+    /// The other end: the same program as a server, and as a proxy with a password on `socks`.
+    async fn far_end(exe: &Path, port: u16, socks: u16, access_log: &str) -> Spawned {
         let config = serde_json::json!({
             "log": {"loglevel": "warning", "access": access_log},
             "inbounds": [{
                 "listen": "127.0.0.1", "port": port, "protocol": "vless",
                 "settings": {"clients": [{"id": ID}], "decryption": "none"},
                 "streamSettings": {"network": "ws", "wsSettings": {"path": "/"}},
+            }, {
+                "listen": "127.0.0.1", "port": socks, "protocol": "socks",
+                "settings": {"auth": "password", "accounts": [{"user": "me", "pass": "p@w"}]},
             }],
             // Local addresses are refused otherwise.
             "outbounds": [{"protocol": "freedom", "settings": {"finalRules": [{"action": "allow"}]}}],
@@ -878,7 +1191,17 @@ mod tests {
         /// Another program, which knows nothing of the proxy: the answer's code, and the
         /// address it came from.
         async fn curl(url: &str) -> (String, String) {
+            curl_from("", url).await
+        }
+        /// `from` is the address of a network adapter, to go around the tunnel.
+        async fn curl_from(from: &str, url: &str) -> (String, String) {
+            let from: &[&str] = if from.is_empty() {
+                &[]
+            } else {
+                &["--interface", from]
+            };
             let out = command(Path::new("curl.exe"))
+                .args(from)
                 .args([
                     "-sS",
                     "-m",
@@ -899,10 +1222,15 @@ mod tests {
         }
         let dir = tempfile::tempdir().unwrap();
         let core = core(&dir.path().join("data")).await;
-        let (port, server_port) = (free_port(), free_port());
+        let (port, server_port, socks) = (free_port(), free_port(), free_port());
+        let own_ip = {
+            let s = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+            s.connect("8.8.8.8:53").unwrap();
+            s.local_addr().unwrap().ip().to_string()
+        };
         let log = dir.path().join("access.log");
         let exe = core.v2ray_engine().await.unwrap();
-        let _server = far_end(&exe, server_port, &log.to_string_lossy()).await;
+        let _server = far_end(&exe, server_port, socks, &log.to_string_lossy()).await;
         core.v2ray_add(&format!(
             "vless://{ID}@127.0.0.1:{server_port}?type=ws&security=none&path=%2F&encryption=none#test"
         ))
@@ -957,10 +1285,60 @@ mod tests {
         let seen = std::fs::read_to_string(&log).unwrap();
         assert!(!seen.contains(&format!("{}:443", got.1)), "{got:?}");
 
-        // Off: the adapter is gone, and the computer connects as before.
-        core.update_settings(&serde_json::json!({"v2ray": {"enabled": false}}))
+        // Around the tunnel, by the address of the network adapter: only the kill switch stops that.
+        const GOOGLE: &str = "https://www.google.com/generate_204";
+        assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "204");
+        core.update_settings(&serde_json::json!({"v2ray": {"killSwitch": true}}))
+            .unwrap();
+        // It starts again with it.
+        let blocks = |core: &Core| core.0.v2ray.blocking.load(Ordering::SeqCst);
+        let s = until(&core, 60, |s| blocks(&core) && s.ping_ms.is_some()).await;
+        assert!(blocks(&core) && s.ping_ms.is_some() && !s.blocked, "{s:?}");
+        assert_eq!(curl(GOOGLE).await.0, "204");
+        assert_eq!(curl("https://example.com/").await.0, "200");
+        assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "000");
+
+        // The same through a proxy with a password, without asking for permission again.
+        core.update_settings(&serde_json::json!({
+            "v2ray": {"enabled": false},
+            "proxy": {
+                "mode": "socks5", "address": format!("127.0.0.1:{socks}"),
+                "username": "me", "password": "p@w", "bypass": ["example.com"],
+                "tunnel": "proxy", "killSwitch": true,
+            },
+        }))
+        .unwrap();
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let s = until(&core, 60, |s| s.way == Way::Proxy && s.ping_ms.is_some()).await;
+        assert!(s.tunnel && s.ping_ms.is_some(), "{s:?}");
+        let got = curl(GOOGLE).await;
+        assert_eq!(got.0, "204");
+        let seen = std::fs::read_to_string(&log).unwrap();
+        assert!(seen.contains(&format!("{}:443", got.1)), "{got:?}");
+        assert_eq!(curl("https://example.com/").await.0, "200");
+        assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "000");
+
+        // The app crashes: the engine ends, and nothing gets out until the app is back.
+        let helper = core.0.v2ray.helper.lock().await.clone().unwrap();
+        helper.crash.abort();
+        drop(helper);
+        let s = until(&core, 10, |s| s.state == V2rayState::Error).await;
+        assert_eq!(s.state, V2rayState::Error);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert_eq!(curl("https://8.8.8.8/").await.0, "000");
+        assert_eq!(curl(GOOGLE).await.0, "000");
+        tunnel::release_held().await;
+        tokio::time::sleep(Duration::from_secs(4)).await;
+        assert_eq!(curl(GOOGLE).await.0, "204");
+
+        // On once more, and off: the adapter is gone, and the computer connects as before.
+        core.v2ray_test().await;
+        let s = until(&core, 60, |s| s.ping_ms.is_some()).await;
+        assert!(s.tunnel && blocks(&core), "{s:?}");
+        core.update_settings(&serde_json::json!({"proxy": {"tunnel": "off"}}))
             .unwrap();
         until(&core, 10, |s| s.state == V2rayState::Off).await;
+        assert!(!blocks(&core));
         assert!(core.0.v2ray.helper.lock().await.is_none());
         tokio::time::sleep(Duration::from_secs(3)).await;
         let running = command(Path::new("tasklist")).output().await.unwrap();
@@ -1008,7 +1386,7 @@ mod tests {
             println!("{name} {is}");
             assert_eq!(is, *sum, "{name}");
         }
-        let _server = far_end(&exe, server_port, "none").await;
+        let _server = far_end(&exe, server_port, free_port(), "none").await;
 
         let files = prism_testserver::TestServer::start(Default::default())
             .await

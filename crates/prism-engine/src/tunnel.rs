@@ -45,8 +45,56 @@ struct Relay {
     url: Url,
     host: String,
     port: u16,
-    tls: Option<(tokio_rustls::TlsConnector, rustls::pki_types::ServerName<'static>)>,
+    tls: Option<(
+        tokio_rustls::TlsConnector,
+        rustls::pki_types::ServerName<'static>,
+    )>,
     key: Option<String>,
+    /// Where `host` is, when it was looked up before; empty = by its name.
+    addrs: Vec<SocketAddr>,
+}
+
+/// Why the Worker doesn't open a connection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TunnelRefusal {
+    /// Its `TCP_TUNNEL` isn't "on".
+    Off,
+    /// It has another key.
+    Key,
+    /// Anything else, in words. Trying again may help.
+    Other(String),
+}
+
+impl std::fmt::Display for TunnelRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Off => "the Worker's TCP tunnel is off (TCP_TUNNEL)",
+            Self::Key => "the Worker refused the key",
+            Self::Other(why) => why,
+        })
+    }
+}
+
+impl From<String> for TunnelRefusal {
+    fn from(why: String) -> Self {
+        Self::Other(why)
+    }
+}
+
+/// What the Worker answered instead of opening the WebSocket.
+fn refusal(e: tokio_tungstenite::tungstenite::Error) -> TunnelRefusal {
+    if let tokio_tungstenite::tungstenite::Error::Http(answer) = &e {
+        let why = answer.headers().get("x-relay-error");
+        match why.and_then(|v| v.to_str().ok()) {
+            Some("tunnel-off") => return TunnelRefusal::Off,
+            Some("key") => return TunnelRefusal::Key,
+            _ => {}
+        }
+        if answer.status().as_u16() == 429 {
+            return TunnelRefusal::Other("the Worker's daily limit is used up".into());
+        }
+    }
+    TunnelRefusal::Other(format!("WebSocket to the relay: {e}"))
 }
 
 impl Relay {
@@ -95,18 +143,22 @@ impl Relay {
             port,
             tls,
             key,
+            addrs: Vec::new(),
         })
     }
 
     /// A WebSocket the Worker has connected to `host:port`.
-    async fn open(&self, host: &str, port: u16) -> Result<Ws, String> {
+    async fn open(&self, host: &str, port: u16) -> Result<Ws, TunnelRefusal> {
         let mut url = self.url.clone();
         url.query_pairs_mut()
             .append_pair("host", host)
             .append_pair("port", &port.to_string());
-        let tcp = TcpStream::connect((self.host.as_str(), self.port))
-            .await
-            .map_err(|e| format!("connect to the relay: {e}"))?;
+        let tcp = if self.addrs.is_empty() {
+            TcpStream::connect((self.host.as_str(), self.port)).await
+        } else {
+            TcpStream::connect(&self.addrs[..]).await
+        }
+        .map_err(|e| format!("connect to the relay: {e}"))?;
         let _ = tcp.set_nodelay(true);
         let io: Box<dyn Io> = match &self.tls {
             Some((connector, name)) => Box::new(
@@ -128,7 +180,7 @@ impl Relay {
         }
         let (mut ws, _) = tokio_tungstenite::client_async(req, io)
             .await
-            .map_err(|e| format!("WebSocket to the relay: {e}"))?;
+            .map_err(refusal)?;
         match tokio::time::timeout(OPEN_TIMEOUT, ws.next()).await {
             Ok(Some(Ok(Message::Text(t)))) if t.as_str() == "ok" => {
                 crate::heard::heard_from(&self.host);
@@ -139,9 +191,10 @@ impl Relay {
                 f.map(|f| f.reason.as_str().to_string()).unwrap_or_default()
             )),
             Ok(Some(Err(e))) => Err(e.to_string()),
-            Ok(_) => Err("the relay closed the connection".into()),
-            Err(_) => Err("the relay didn't connect in time".into()),
+            Ok(_) => Err("the relay closed the connection".to_string()),
+            Err(_) => Err("the relay didn't connect in time".to_string()),
         }
+        .map_err(TunnelRefusal::Other)
     }
 }
 
@@ -149,12 +202,18 @@ impl Relay {
 pub struct TcpTunnel {
     addr: SocketAddr,
     relay: watch::Sender<Arc<Relay>>,
+    accepting: tokio::task::AbortHandle,
 }
 
 impl TcpTunnel {
     /// Where it listens (`127.0.0.1:<port>`).
     pub fn addr(&self) -> SocketAddr {
         self.addr
+    }
+
+    /// Takes no new connections any more. Open ones go on until either side ends them.
+    pub fn close(&self) {
+        self.accepting.abort();
     }
 
     /// Sends new connections through `relay` and closes those through the one before. `false`
@@ -190,7 +249,8 @@ async fn get(relay: &Relay, url: &Url) -> Result<String, String> {
     let host = url.host_str().ok_or("no host")?;
     let mut ws = relay
         .open(host, url.port_or_known_default().unwrap_or(80))
-        .await?;
+        .await
+        .map_err(|e| e.to_string())?;
     let ask = format!(
         "GET {} HTTP/1.0\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n\r\n",
         url.path()
@@ -221,18 +281,44 @@ async fn get(relay: &Relay, url: &Url) -> Result<String, String> {
     Ok(body.to_string())
 }
 
-/// Starts the local SOCKS5 server. It serves until the process ends. Each connection through it
+/// Whether the relay, found at `addrs`, opens connections: asks it for one that carries nothing.
+pub async fn tunnel_check(relay: &RelayConfig, addrs: &[SocketAddr]) -> Result<(), TunnelRefusal> {
+    let relay = Relay {
+        addrs: addrs.to_vec(),
+        ..Relay::new(relay).map_err(|e| e.to_string())?
+    };
+    let mut ws = tokio::time::timeout(OPEN_TIMEOUT, relay.open("8.8.8.8", 443))
+        .await
+        .map_err(|_| "the relay didn't answer in time".to_string())??;
+    let _ = ws.close(None).await;
+    Ok(())
+}
+
+/// Starts the local SOCKS5 server. It serves until the process ends or [`TcpTunnel::close`]. Each connection through it
 /// is a WebSocket to the relay, which must allow it (`TCP_TUNNEL = "on"` in the Worker's
 /// settings).
 pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<TcpTunnel, EngineError> {
-    let (sender, relay) = watch::channel(Arc::new(Relay::new(relay)?));
+    start_tcp_tunnel_at(relay, Vec::new()).await
+}
+
+/// [`start_tcp_tunnel`] to a relay whose addresses are known: while this computer's own name
+/// lookups go through the tunnel, it can't look up its way out.
+pub async fn start_tcp_tunnel_at(
+    relay: &RelayConfig,
+    addrs: Vec<SocketAddr>,
+) -> Result<TcpTunnel, EngineError> {
+    let relay = Relay {
+        addrs,
+        ..Relay::new(relay)?
+    };
+    let (sender, relay) = watch::channel(Arc::new(relay));
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(|e| EngineError::network(format!("tunnel: {e}")))?;
     let addr = listener
         .local_addr()
         .map_err(|e| EngineError::network(format!("tunnel: {e}")))?;
-    tokio::spawn(async move {
+    let accepting = tokio::spawn(async move {
         loop {
             match listener.accept().await {
                 Ok((conn, _)) => {
@@ -253,6 +339,7 @@ pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<TcpTunnel, EngineEr
     Ok(TcpTunnel {
         addr,
         relay: sender,
+        accepting: accepting.abort_handle(),
     })
 }
 
@@ -327,7 +414,7 @@ async fn serve(
     let relay = relays.borrow_and_update().clone();
     let opened = tokio::select! {
         r = relay.open(&host, port) => r,
-        () = switched(&mut relays) => Err("the relay was switched".into()),
+        () = switched(&mut relays) => Err("the relay was switched".to_string().into()),
     };
     match opened {
         Ok(ws) => {
@@ -359,7 +446,11 @@ where
                 Ok(0) | Err(_) => break,
                 Ok(n) => n,
             };
-            if ws_tx.send(Message::binary(buf[..n].to_vec())).await.is_err() {
+            if ws_tx
+                .send(Message::binary(buf[..n].to_vec()))
+                .await
+                .is_err()
+            {
                 break;
             }
         }
@@ -411,24 +502,25 @@ mod tests {
                 tokio::spawn(async move {
                     let target = Arc::new(Mutex::new(None::<(String, u16)>));
                     let t = target.clone();
-                    let cb = move |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
-                        let mut s = seen.lock().unwrap();
-                        s.uri = Some(req.uri().to_string());
-                        s.key = req
-                            .headers()
-                            .get("x-proxy-key")
-                            .and_then(|v| v.to_str().ok())
-                            .map(str::to_string);
-                        let url = Url::parse(&format!("http://x{}", req.uri())).unwrap();
-                        let q = |k: &str| {
-                            url.query_pairs()
-                                .find(|(n, _)| n == k)
-                                .map(|(_, v)| v.to_string())
+                    let cb =
+                        move |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
+                            let mut s = seen.lock().unwrap();
+                            s.uri = Some(req.uri().to_string());
+                            s.key = req
+                                .headers()
+                                .get("x-proxy-key")
+                                .and_then(|v| v.to_str().ok())
+                                .map(str::to_string);
+                            let url = Url::parse(&format!("http://x{}", req.uri())).unwrap();
+                            let q = |k: &str| {
+                                url.query_pairs()
+                                    .find(|(n, _)| n == k)
+                                    .map(|(_, v)| v.to_string())
+                            };
+                            *t.lock().unwrap() =
+                                Some((q("host").unwrap(), q("port").unwrap().parse().unwrap()));
+                            Ok(resp)
                         };
-                        *t.lock().unwrap() =
-                            Some((q("host").unwrap(), q("port").unwrap().parse().unwrap()));
-                        Ok(resp)
-                    };
                     let mut ws = tokio_tungstenite::accept_hdr_async(conn, cb).await.unwrap();
                     let (host, port) = target.lock().unwrap().clone().unwrap();
                     match TcpStream::connect((host.as_str(), port)).await {
@@ -507,6 +599,53 @@ mod tests {
         assert_eq!(s.key.as_deref(), Some("s3cret"));
         let uri = s.uri.clone().unwrap();
         assert!(uri.starts_with("/tcp?host=127.0.0.1&port="), "{uri}");
+    }
+
+    /// A name that can't be looked up: only the given address leads there.
+    #[tokio::test]
+    async fn a_relay_at_a_known_address_and_closing() {
+        let worker = fake_worker(Arc::default()).await;
+        let echo = echo_server().await;
+        let cfg = RelayConfig {
+            url: "http://relay.invalid/".into(),
+            ..Default::default()
+        };
+        let tunnel = start_tcp_tunnel_at(&cfg, vec![worker]).await.unwrap();
+        let (mut c, code) = socks_connect(tunnel.addr(), echo).await;
+        assert_eq!(code, REP_OK);
+        tunnel.close();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(TcpStream::connect(tunnel.addr()).await.is_err());
+        let mut one = [0u8; 1];
+        c.write_all(b"a").await.unwrap();
+        c.read_exact(&mut one).await.unwrap();
+        assert_eq!(&one, b"a");
+    }
+
+    #[tokio::test]
+    async fn says_why_the_worker_refuses() {
+        for (why, expected) in [
+            ("tunnel-off", TunnelRefusal::Off),
+            ("key", TunnelRefusal::Key),
+        ] {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            tokio::spawn(async move {
+                let (mut c, _) = listener.accept().await.unwrap();
+                let mut asked = [0u8; 4096];
+                let _ = c.read(&mut asked).await;
+                let answer = format!(
+                    "HTTP/1.1 403 Forbidden\r\nx-relay-error: {why}\r\ncontent-length: 0\r\n\r\n"
+                );
+                c.write_all(answer.as_bytes()).await.unwrap();
+                let _ = c.read(&mut asked).await;
+            });
+            let cfg = RelayConfig {
+                url: "http://relay.invalid/".into(),
+                ..Default::default()
+            };
+            assert_eq!(tunnel_check(&cfg, &[addr]).await, Err(expected));
+        }
     }
 
     #[tokio::test]
@@ -608,7 +747,7 @@ mod tests {
         assert!(
             Relay::new(&RelayConfig {
                 exclude: Vec::new(),
-            strict: false,
+                strict: false,
                 url: "ftp://x/".into(),
                 key: String::new()
             })

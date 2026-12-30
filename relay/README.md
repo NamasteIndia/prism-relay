@@ -105,11 +105,27 @@ What to expect:
   Proxy shows the address and country that ipinfo.io sees and, with *Torrents too* on, that torrent
   peers see.
 - **It isn't a VPN.** Your browser, videos, FTP, the DHT, UDP trackers and peers that connect to you don't go
-  through it.
+  through it, unless you turn on [Whole device](#whole-device).
 - **Not every country works.** Each region in the list came out in its own country when tested from Singapore in
   December 2026. Cloudflare ran copies meant for some others, such as the United Arab Emirates or Austria, in a
   neighbouring country, so they aren't in the list.
 - A region far from you and from the file's server is slower. All copies share your account's request limit.
+
+<a id="whole-device"></a>
+
+## Whole device (for testing only)
+
+> **Warning.** Cloudflare's terms don't allow VPN or proxy services on Workers, and this is one. Cloudflare may
+> suspend the account, and every relay region in it. Use it only to test, on an account you can lose.
+
+**Settings › Proxy › Cloudflare Worker relay › Whole device** sends every program on the computer through the Worker in use.
+Set `TCP_TUNNEL` to `on` in it first, as for torrents below.
+
+- Workers can't connect to sites on Cloudflare's own network. They connect directly and see your real address, or
+  don't open at all with **Block sites on Cloudflare**.
+- UDP doesn't go through a Worker, so some games and calls don't work. IPv6 is blocked.
+- Every connection is one Worker request. The free plan stops at 100,000 a day, for downloads as well.
+- With **Kill switch**, the computer stays offline when the tunnel breaks, instead of connecting directly.
 
 ## Torrents (experimental, for testing only)
 

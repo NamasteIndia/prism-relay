@@ -74,5 +74,7 @@ pub use request::{
 };
 pub use resume::{MediaResumeState, RESUME_STATE_VERSION, ResumeKind, ResumeState, SegmentState};
 pub use small::{SmallFile, SmallResponse, fetch_small, fetch_small_file};
-pub use tunnel::{TcpTunnel, start_tcp_tunnel, tunnel_get};
+pub use tunnel::{
+    TcpTunnel, TunnelRefusal, start_tcp_tunnel, start_tcp_tunnel_at, tunnel_check, tunnel_get,
+};
 pub use url::Url;

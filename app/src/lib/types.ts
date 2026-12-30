@@ -348,6 +348,11 @@ export interface Settings {
     /** The Worker's copies in other regions, and the one in use ("" = `relayUrl`, near the user). */
     relayRegions?: { id: string; url: string }[];
     relayRegion?: string;
+    /** What every program on this computer goes through; missing before 1.9.0. */
+    tunnel?: "off" | "proxy" | "relay";
+    killSwitch?: boolean;
+    /** Sites a Worker can't reach don't open, instead of connecting directly. */
+    tunnelBlockCloudflare?: boolean;
   };
   /** Settings › V2Ray; not in settings from before 1.7.0. */
   v2ray?: {
@@ -360,6 +365,8 @@ export interface Settings {
     browser: boolean;
     /** Every program on this computer. */
     tunnel?: boolean;
+    /** Nothing leaves the computer beside the tunnel. */
+    killSwitch?: boolean;
     /** Sites that connect directly. */
     direct: string[];
     port: number;
@@ -571,6 +578,8 @@ export interface RegionPing {
 
 /** The V2Ray engine (manager/v2ray.rs). */
 export interface V2rayStatus {
+  /** What the engine leads to: a V2Ray server, or the proxy or relay for the whole computer. */
+  way: "v2ray" | "proxy" | "relay";
   state: "off" | "noServer" | "installing" | "starting" | "on" | "noAnswer" | "error";
   error: string | null;
   /** Percent of the engine's download. */
@@ -584,8 +593,10 @@ export interface V2rayStatus {
   restartForTorrents: boolean;
   /** The whole computer goes through it. */
   tunnel: boolean;
-  /** Windows' permission prompt for that was declined, which turned the switch off. */
-  tunnelDeclined: boolean;
+  /** Windows' permission prompt for that was declined, which turned this one's switch off. */
+  tunnelDeclined: "v2ray" | "proxy" | "relay" | null;
+  /** The tunnel is down, and the kill switch keeps the computer offline. */
+  blocked: boolean;
 }
 
 /** Bytes per second over the last minute, oldest first. */
