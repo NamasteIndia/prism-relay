@@ -1503,5 +1503,11 @@
   "Could not clear the relay usage": "无法清除中继用量",
   "Export CSV…": "导出 CSV…",
   "Clear…": "清除…",
-  "Nothing on these days.": "这些天没有数据。"
+  "Nothing on these days.": "这些天没有数据。",
+  "Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.": "Cloudflare 的免费 VPN，一键即用。它也能承载 Cloudflare 上的网站和 UDP，但给你的地址位于你所在的国家或附近。",
+  "Get WARP": "获取 WARP",
+  "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "这会将你的电脑作为新的 WARP 设备注册到 Cloudflare，并开启 V2Ray。Prism Relay 不是 Cloudflare 的应用，它使用的接口并非由 Cloudflare 官方提供，随时可能失效或被封锁。",
+  "Read Cloudflare's terms": "阅读 Cloudflare 的条款",
+  "Agree and connect": "同意并连接",
+  "Could not get Cloudflare WARP": "无法获取 Cloudflare WARP"
 }

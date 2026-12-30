@@ -1503,5 +1503,11 @@
   "Could not clear the relay usage": "リレーの使用量を消去できませんでした",
   "Export CSV…": "CSV を書き出す…",
   "Clear…": "消去…",
-  "Nothing on these days.": "この期間のデータはありません。"
+  "Nothing on these days.": "この期間のデータはありません。",
+  "Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.": "Cloudflare の無料 VPN をワンクリックで使えます。Cloudflare 上のサイトや UDP も通りますが、割り当てられるアドレスは自分の国かその近くのものです。",
+  "Get WARP": "WARP を取得",
+  "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "このコンピューターを新しい WARP デバイスとして Cloudflare に登録し、V2Ray をオンにします。Prism Relay は Cloudflare のアプリではなく、Cloudflare が公式には提供していないインターフェイスを使います。いつでも動作しなくなったり、ブロックされたりする可能性があります。",
+  "Read Cloudflare's terms": "Cloudflare の規約を読む",
+  "Agree and connect": "同意して接続",
+  "Could not get Cloudflare WARP": "Cloudflare WARP を取得できませんでした"
 }

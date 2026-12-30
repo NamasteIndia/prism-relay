@@ -583,7 +583,7 @@ fn parse_wireguard(link: &str) -> Result<Server, String> {
     }
     let name = decoded(url.fragment().unwrap_or_default());
     let name = match name.trim() {
-        "" if host.ends_with(".cloudflareclient.com") => "Cloudflare WARP".to_string(),
+        "" if is_warp(&address) => "Cloudflare WARP".to_string(),
         "" => host,
         name => name.to_string(),
     };
@@ -607,7 +607,14 @@ fn reserved(v: &str) -> Option<[u8; 3]> {
     bytes.try_into().ok()
 }
 
-/// The host in a WireGuard server's link. The engine would look it up through the very tunnel
+/// Whether the server at `address` (`host:port`) is Cloudflare WARP's.
+pub fn is_warp(address: &str) -> bool {
+    let host = address.rsplit_once(':').map_or(address, |(h, _)| h);
+    host.to_ascii_lowercase().ends_with(".cloudflareclient.com")
+}
+
+/// The host in a WireGuard server's link. The engine would pick one of its addresses at random, also
+/// an IPv6 one that can't be reached, and with the whole device look it up through the very tunnel
 /// that leads there.
 pub fn wireguard_host(link: &str) -> Option<String> {
     let url = Url::parse(link.trim()).ok()?;

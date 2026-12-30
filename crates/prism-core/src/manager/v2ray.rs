@@ -93,6 +93,8 @@ pub struct Runner {
     /// Counts the engine's starts, so that a measurement knows whether it is still about this one.
     run: AtomicU64,
     declined: parking_lot::Mutex<Option<Way>>,
+    /// Held while Cloudflare WARP is registered.
+    pub(super) registering: tokio::sync::Mutex<()>,
     /// The kill switch is set.
     blocking: Arc<AtomicBool>,
     /// Where the relay's hosts were found last.
@@ -112,6 +114,7 @@ impl Runner {
             closing: Default::default(),
             run: Default::default(),
             declined: Default::default(),
+            registering: Default::default(),
             blocking: Default::default(),
             hosts: Default::default(),
             #[cfg(windows)]
@@ -332,7 +335,14 @@ impl Core {
     /// Measures again, or starts the engine again if it failed.
     pub async fn v2ray_test(&self) -> V2rayStatus {
         let state = self.v2ray_status().state;
+        let v = self.settings().v2ray;
+        let wireguard = v.enabled && v.chosen().is_some_and(|s| s.kind == "wireguard");
         match state {
+            // Some WireGuard servers, WARP's among them, answer again only on a new local port.
+            V2rayState::NoAnswer if wireguard => {
+                self.0.v2ray.again.store(true, Ordering::SeqCst);
+                self.0.v2ray.wake.notify_one();
+            }
             V2rayState::On | V2rayState::NoAnswer => {
                 let run = self.0.v2ray.run.load(Ordering::SeqCst);
                 self.measure_v2ray(self.settings().v2ray.port, run).await;
@@ -533,15 +543,16 @@ impl Core {
                 w.port
             )));
         }
+        let mut config = w.config.clone();
         let (link, relay) = match &w.relay {
             None => {
                 let mut link = w.link.clone();
-                if w.tunnel.is_some()
-                    && let Some(host) = v2ray::wireguard_host(&link)
-                {
+                if let Some(host) = v2ray::wireguard_host(&link) {
                     let ips = self.find_host(&host).await.map_err(passing)?;
                     link = v2ray::wireguard_at(&link, ips[0])
                         .ok_or_else(|| lasting("The server's address can't be read"))?;
+                    let server = v2ray::parse(&link).map_err(lasting)?;
+                    config = v2ray::config(&server, w.port).to_string();
                 }
                 (link, None)
             }
@@ -562,7 +573,7 @@ impl Core {
             None => 0,
         };
         let mut process = match &w.tunnel {
-            None => Engine::Own(Box::new(spawn_engine(&exe, &w.config, &said).await?)),
+            None => Engine::Own(Box::new(spawn_engine(&exe, &config, &said).await?)),
             #[cfg(windows)]
             Some(tunnel) => self.start_tunnel(w, link, &exe, tunnel, stats).await?,
             #[cfg(not(windows))]
@@ -949,8 +960,8 @@ fn forget_others(tools: &Path, keep: &Path) {
     }
 }
 
-/// For the engine's download: the way downloads go without V2Ray.
-fn own_client(s: &Settings) -> Result<reqwest::Client> {
+/// For the engine's download and WARP's registration: the way downloads go without V2Ray.
+pub(super) fn own_client(s: &Settings) -> Result<reqwest::Client> {
     let b = reqwest::Client::builder()
         .https_only(true)
         .connect_timeout(Duration::from_secs(20))

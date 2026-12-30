@@ -23,6 +23,7 @@ pub mod tunnel;
 mod traffic;
 mod usage;
 mod v2ray;
+mod warp;
 
 pub(crate) use capture::wildcard;
 pub use capture::{

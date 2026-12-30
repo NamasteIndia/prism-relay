@@ -10,8 +10,9 @@ and video downloads.
   as V2Ray's.
 - **Whole device through WireGuard carries UDP too**, so calls, games and QUIC work, and sites on Cloudflare go through the server
   like all others. IPv6 stays blocked, as with the other servers.
-- **Cloudflare WARP** should work this way, with a configuration made by another tool such as wgcf. Prism Relay doesn't create one: Cloudflare
-  offers no official way to, and may block such tools at any time. WARP gives you an address in your own country, so it doesn't replace the relay's regions.
+- **Cloudflare WARP in one click.** Get WARP in Settings › V2Ray registers your computer with Cloudflare's free VPN and connects, once you
+  agree to Cloudflare's terms. Prism Relay isn't Cloudflare's app, and Cloudflare offers no official way to do this, so it may stop working or be
+  blocked at any time. WARP gives you an address in or near your own country, so it doesn't replace the relay's regions.
 - Configurations with several peers and AmneziaWG servers aren't supported.
 
 ## What's new in 1.10.0

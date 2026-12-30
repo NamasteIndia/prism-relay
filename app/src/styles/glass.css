@@ -269,6 +269,11 @@
 .v2srv__dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-tertiary); transition: border var(--dur-fast); }
 [aria-checked="true"] > .v2srv__dot { border: 5px solid var(--accent-solid); }
 .v2add { display: grid; justify-items: end; gap: 8px; width: 340px; flex: none; }
+.v2warp { display: grid; gap: 10px; padding: 0 16px 14px; font-size: 12px; color: var(--text-secondary); }
+.v2warp p { margin: 0; }
+.v2warp .linklike { text-decoration: underline; text-underline-offset: 2px; }
+.v2warp + .srow { border-top: 1px solid var(--divider); }
+.v2warp div { display: flex; justify-content: flex-end; gap: 8px; }
 .v2note { margin: 0; font-size: 12px; color: var(--text-tertiary); }
 
 /* ---- speeds and Settings › Resource usage ------------------------------------------------ */

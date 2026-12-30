@@ -259,6 +259,7 @@ fn main() {
             commands::relay_region_pings,
             commands::v2ray_status,
             commands::v2ray_add,
+            commands::v2ray_warp,
             commands::v2ray_test,
             commands::speeds,
             commands::usage_now,
