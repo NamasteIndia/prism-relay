@@ -1,7 +1,15 @@
-# Prism Relay 1.9.0 — One beam. Many rays. Any route.
+# Prism Relay 1.9.1 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.9.1
+
+- **Claude and some other apps connect again with Whole device through the relay.** Workers can't connect to sites on
+  Cloudflare, so Prism Relay connects to those directly. It knew them by Cloudflare's own list of addresses, but some companies,
+  such as the one behind Claude, use Cloudflare with addresses of their own. When the Worker can't connect to an address, Prism Relay now
+  asks that address directly whether it is on Cloudflare, and connects directly if it is. With Block sites on Cloudflare on,
+  nothing is asked and nothing connects directly.
 
 ## What's new in 1.9.0
 

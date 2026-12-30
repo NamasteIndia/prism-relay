@@ -536,7 +536,9 @@ impl Core {
         let (link, relay) = match &w.relay {
             None => (w.link.clone(), None),
             Some(relay) => {
-                let relay = self.open_relay(relay).await?;
+                let direct =
+                    matches!(&w.tunnel, Some(t) if t.cloudflare == Some(OnCloudflare::Direct));
+                let relay = self.open_relay(relay, direct).await?;
                 (format!("socks5://{}", relay.0.addr()), Some(relay))
             }
         };
@@ -649,7 +651,8 @@ impl Core {
     }
 
     /// A proxy of this app that leads to the Worker, which was asked whether it takes connections.
-    async fn open_relay(&self, relay: &RelayConfig) -> Result<RelayWay, Failure> {
+    /// `direct`: sites on Cloudflare are connected to directly.
+    async fn open_relay(&self, relay: &RelayConfig, direct: bool) -> Result<RelayWay, Failure> {
         let url = url::Url::parse(&relay.url).map_err(lasting)?;
         let host = url.host_str().unwrap_or_default();
         let port = url.port_or_known_default().unwrap_or(443);
@@ -661,9 +664,9 @@ impl Core {
             .map_err(|e| match e {
                 TunnelRefusal::Off => lasting("The TCP tunnel is off in your Worker. Set its TCP_TUNNEL variable to on, deploy it again, then press Try again."),
                 TunnelRefusal::Key => lasting("The Worker refused the key"),
-                TunnelRefusal::Other(why) => passing(format!("The Worker doesn't answer: {why}")),
+                e => passing(format!("The Worker doesn't answer: {e}")),
             })?;
-        prism_engine::start_tcp_tunnel_at(relay, at)
+        prism_engine::start_tcp_tunnel_at(relay, at, direct)
             .await
             .map(RelayWay)
             .map_err(passing)

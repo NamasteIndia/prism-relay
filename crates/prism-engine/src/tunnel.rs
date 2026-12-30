@@ -10,9 +10,10 @@
 //! [`TcpTunnel::switch`] moves it to another relay (another region) while it runs: connections
 //! through the one before are closed, so that no peer goes on seeing the old address.
 
+use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -61,6 +62,8 @@ pub enum TunnelRefusal {
     Off,
     /// It has another key.
     Key,
+    /// It answered, but couldn't connect to the address asked for.
+    Unreachable,
     /// Anything else, in words. Trying again may help.
     Other(String),
 }
@@ -70,6 +73,7 @@ impl std::fmt::Display for TunnelRefusal {
         f.write_str(match self {
             Self::Off => "the Worker's TCP tunnel is off (TCP_TUNNEL)",
             Self::Key => "the Worker refused the key",
+            Self::Unreachable => "the relay couldn't connect there",
             Self::Other(why) => why,
         })
     }
@@ -186,16 +190,89 @@ impl Relay {
                 crate::heard::heard_from(&self.host);
                 Ok(ws)
             }
-            Ok(Some(Ok(Message::Close(f)))) => Err(format!(
-                "the relay couldn't connect: {}",
-                f.map(|f| f.reason.as_str().to_string()).unwrap_or_default()
-            )),
+            Ok(Some(Ok(Message::Close(_)))) => return Err(TunnelRefusal::Unreachable),
             Ok(Some(Err(e))) => Err(e.to_string()),
             Ok(_) => Err("the relay closed the connection".to_string()),
             Err(_) => Err("the relay didn't connect in time".to_string()),
         }
         .map_err(TunnelRefusal::Other)
     }
+}
+
+/// How long an address that isn't on Cloudflare, or didn't say, is not asked again.
+const ASK_AGAIN: Duration = Duration::from_secs(60);
+
+/// How long an address may take to say whether it is on Cloudflare.
+const ASK_TIMEOUT: Duration = Duration::from_secs(4);
+
+/// The way around the relay for addresses on Cloudflare, which a Worker can't connect to. Many
+/// are in Cloudflare's published ranges, but companies also bring their own (Claude does), so an
+/// address the Worker couldn't reach is asked itself. Everything else stays refused.
+struct Around {
+    /// Whether an address is on Cloudflare, and when it was asked.
+    known: Mutex<HashMap<Ipv4Addr, (bool, Instant)>>,
+    /// Where it is asked, over plain HTTP.
+    port: u16,
+}
+
+impl Around {
+    fn new(port: u16) -> Self {
+        Self {
+            known: Mutex::default(),
+            port,
+        }
+    }
+
+    fn known(&self) -> std::sync::MutexGuard<'_, HashMap<Ipv4Addr, (bool, Instant)>> {
+        self.known.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether `ip` was found to be on Cloudflare before.
+    fn knows(&self, ip: Ipv4Addr) -> bool {
+        matches!(self.known().get(&ip), Some((true, _)))
+    }
+
+    /// Whether `ip` is on Cloudflare, asking it if it wasn't a moment ago.
+    async fn leads_to(&self, ip: Ipv4Addr) -> bool {
+        let before = self.known().get(&ip).copied();
+        match before {
+            Some((true, _)) => return true,
+            Some((false, at)) if at.elapsed() < ASK_AGAIN => return false,
+            _ => {}
+        }
+        tracing::info!(
+            "connection: the relay can't reach {ip}, asking it whether it is on Cloudflare"
+        );
+        let on = tokio::time::timeout(ASK_TIMEOUT, on_cloudflare((ip, self.port).into()))
+            .await
+            .is_ok_and(|r| r.unwrap_or(false));
+        if on {
+            tracing::info!("connection: {ip} is on Cloudflare, connecting to it directly");
+        }
+        let mut known = self.known();
+        known.retain(|_, (on, at)| *on || at.elapsed() < ASK_AGAIN);
+        known.insert(ip, (on, Instant::now()));
+        on
+    }
+}
+
+/// Whether a web server at `at` says that it is Cloudflare's.
+async fn on_cloudflare(at: SocketAddr) -> std::io::Result<bool> {
+    let mut conn = TcpStream::connect(at).await?;
+    let ask = format!(
+        "GET /cdn-cgi/trace HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+        at.ip()
+    );
+    conn.write_all(ask.as_bytes()).await?;
+    let mut answer = Vec::new();
+    conn.take(8 * 1024).read_to_end(&mut answer).await?;
+    let answer = String::from_utf8_lossy(&answer);
+    let head = answer.split("\r\n\r\n").next().unwrap_or_default();
+    Ok(head.lines().any(|line| {
+        line.split_once(':').is_some_and(|(name, value)| {
+            name.eq_ignore_ascii_case("server") && value.trim().eq_ignore_ascii_case("cloudflare")
+        })
+    }))
 }
 
 /// A running local SOCKS5 server whose connections go through a relay.
@@ -298,15 +375,26 @@ pub async fn tunnel_check(relay: &RelayConfig, addrs: &[SocketAddr]) -> Result<(
 /// is a WebSocket to the relay, which must allow it (`TCP_TUNNEL = "on"` in the Worker's
 /// settings).
 pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<TcpTunnel, EngineError> {
-    start_tcp_tunnel_at(relay, Vec::new()).await
+    start(relay, Vec::new(), None).await
 }
 
 /// [`start_tcp_tunnel`] to a relay whose addresses are known: while this computer's own name
-/// lookups go through the tunnel, it can't look up its way out.
+/// lookups go through the tunnel, it can't look up its way out. With `cloudflare_direct`,
+/// addresses the Worker can't connect to because they are on Cloudflare are connected to directly.
 pub async fn start_tcp_tunnel_at(
     relay: &RelayConfig,
     addrs: Vec<SocketAddr>,
+    cloudflare_direct: bool,
 ) -> Result<TcpTunnel, EngineError> {
+    start(relay, addrs, cloudflare_direct.then(|| Around::new(80))).await
+}
+
+async fn start(
+    relay: &RelayConfig,
+    addrs: Vec<SocketAddr>,
+    around: Option<Around>,
+) -> Result<TcpTunnel, EngineError> {
+    let around = around.map(Arc::new);
     let relay = Relay {
         addrs,
         ..Relay::new(relay)?
@@ -322,9 +410,9 @@ pub async fn start_tcp_tunnel_at(
         loop {
             match listener.accept().await {
                 Ok((conn, _)) => {
-                    let relay = relay.clone();
+                    let (relay, around) = (relay.clone(), around.clone());
                     tokio::spawn(async move {
-                        if let Err(e) = serve(conn, relay).await {
+                        if let Err(e) = serve(conn, relay, around.as_deref()).await {
                             tracing::debug!("tunnel connection: {e}");
                         }
                     });
@@ -362,6 +450,7 @@ fn bad(m: &str) -> std::io::Error {
 async fn serve(
     mut conn: TcpStream,
     mut relays: watch::Receiver<Arc<Relay>>,
+    around: Option<&Around>,
 ) -> std::io::Result<()> {
     let _ = conn.set_nodelay(true);
     let mut head = [0u8; 2];
@@ -411,6 +500,12 @@ async fn serve(
     if host.is_empty() || port == 0 {
         return reply(&mut conn, REP_FAILURE).await;
     }
+    let around = around.and_then(|a| Some((a, host.parse::<Ipv4Addr>().ok()?)));
+    if let Some((a, ip)) = around
+        && a.knows(ip)
+    {
+        return go_around(conn, ip, port).await;
+    }
     let relay = relays.borrow_and_update().clone();
     let opened = tokio::select! {
         r = relay.open(&host, port) => r,
@@ -427,8 +522,26 @@ async fn serve(
         }
         Err(e) => {
             tracing::debug!("tunnel to {host}:{port}: {e}");
+            if let (TunnelRefusal::Unreachable, Some((a, ip))) = (e, around)
+                && a.leads_to(ip).await
+            {
+                return go_around(conn, ip, port).await;
+            }
             reply(&mut conn, REP_REFUSED).await
         }
+    }
+}
+
+/// Carries a connection directly instead of through the relay.
+async fn go_around(mut conn: TcpStream, ip: Ipv4Addr, port: u16) -> std::io::Result<()> {
+    match tokio::time::timeout(OPEN_TIMEOUT, TcpStream::connect((ip, port))).await {
+        Ok(Ok(mut site)) => {
+            let _ = site.set_nodelay(true);
+            reply(&mut conn, REP_OK).await?;
+            tokio::io::copy_bidirectional(&mut conn, &mut site).await?;
+            Ok(())
+        }
+        _ => reply(&mut conn, REP_REFUSED).await,
     }
 }
 
@@ -480,7 +593,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
     use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 
     /// What the fake Worker saw.
@@ -610,7 +722,7 @@ mod tests {
             url: "http://relay.invalid/".into(),
             ..Default::default()
         };
-        let tunnel = start_tcp_tunnel_at(&cfg, vec![worker]).await.unwrap();
+        let tunnel = start_tcp_tunnel_at(&cfg, vec![worker], true).await.unwrap();
         let (mut c, code) = socks_connect(tunnel.addr(), echo).await;
         assert_eq!(code, REP_OK);
         tunnel.close();
@@ -620,6 +732,94 @@ mod tests {
         c.write_all(b"a").await.unwrap();
         c.read_exact(&mut one).await.unwrap();
         assert_eq!(&one, b"a");
+    }
+
+    /// A Worker that connects nowhere, as for addresses on Cloudflare.
+    async fn worker_that_reaches_nothing() -> SocketAddr {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            while let Ok((conn, _)) = listener.accept().await {
+                let mut ws = tokio_tungstenite::accept_async(conn).await.unwrap();
+                let _ = ws.close(None).await;
+            }
+        });
+        addr
+    }
+
+    /// A web server that names itself `name`.
+    async fn web_server(name: &'static str) -> u16 {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            while let Ok((mut c, _)) = listener.accept().await {
+                let mut asked = [0u8; 1024];
+                let _ = c.read(&mut asked).await;
+                let answer = format!("HTTP/1.1 403 Forbidden\r\nServer: {name}\r\n\r\nno");
+                let _ = c.write_all(answer.as_bytes()).await;
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn only_addresses_on_cloudflare_go_around_the_relay() {
+        let echo = echo_server().await;
+        let cfg = RelayConfig {
+            url: format!("http://{}/", worker_that_reaches_nothing().await),
+            ..Default::default()
+        };
+        for (around, expected) in [
+            (Some(web_server("cloudflare").await), REP_OK),
+            (Some(web_server("nginx").await), REP_REFUSED),
+            // Blocked, or a torrent's tunnel.
+            (None, REP_REFUSED),
+        ] {
+            let tunnel = start(&cfg, Vec::new(), around.map(Around::new))
+                .await
+                .unwrap();
+            // The second time it is known.
+            for _ in 0..2 {
+                let (mut c, code) = socks_connect(tunnel.addr(), echo).await;
+                assert_eq!(code, expected);
+                if code == REP_OK {
+                    let mut one = [0u8; 1];
+                    c.write_all(b"a").await.unwrap();
+                    c.read_exact(&mut one).await.unwrap();
+                    assert_eq!(&one, b"a");
+                }
+            }
+        }
+    }
+
+    /// A relay that is down says nothing about the address: it must not be connected to directly.
+    #[tokio::test]
+    async fn a_relay_that_is_down_is_no_reason_to_go_around_it() {
+        let closed = {
+            let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            l.local_addr().unwrap()
+        };
+        let cfg = RelayConfig {
+            url: format!("http://{closed}/"),
+            ..Default::default()
+        };
+        let around = Around::new(web_server("cloudflare").await);
+        let tunnel = start(&cfg, Vec::new(), Some(around)).await.unwrap();
+        let (_c, code) = socks_connect(tunnel.addr(), echo_server().await).await;
+        assert_eq!(code, REP_REFUSED);
+    }
+
+    /// Claude's address is Anthropic's own but on Cloudflare; GitHub's isn't on Cloudflare.
+    #[tokio::test]
+    #[ignore = "asks real servers"]
+    async fn real_cloudflare() {
+        for (host, expected) in [("claude.ai", true), ("github.com", false)] {
+            let mut found = tokio::net::lookup_host((host, 80)).await.unwrap();
+            let at = found.find(SocketAddr::is_ipv4).unwrap();
+            let on = on_cloudflare(at).await.unwrap();
+            println!("{host} at {at}: on Cloudflare = {on}");
+            assert_eq!(on, expected, "{host} at {at}");
+        }
     }
 
     #[tokio::test]

@@ -106,7 +106,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 - Whole device from Settings › Proxy (`proxy.tunnel`: `proxy` or `relay`, since 1.9.0) uses V2Ray's engine, runner, helper and local port, only
   while V2Ray is off (`proxy_tunnel` in `manager/v2ray.rs`; `Way` in its status says which). The relay is a SOCKS5 server of the app
   (`start_tcp_tunnel_at`) that the engine leads to; its host is looked up before the tunnel starts, as Windows' lookups then go through it.
-  Workers can't connect to `CLOUDFLARE`'s addresses: direct, or blocked with `tunnelBlockCloudflare`. Keep the terms warning.
+  Workers can't connect to `CLOUDFLARE`'s addresses: direct, or blocked with `tunnelBlockCloudflare`. Companies' own addresses on Cloudflare
+  (Claude's) aren't in its list: `Around` in the engine's `tunnel.rs` asks an address the Worker couldn't reach, never while blocked
+  or for torrents, and never goes direct for any other failure. Keep the terms warning.
 - Kill switch (`killSwitch` in `v2ray` and `proxy`, `manager/killswitch.rs`): WFP filters in a dynamic session of the helper, set before the engine
   starts. Only `Order::Release` ends them; a broken pipe is a crash and they stay until `release_held` (the app's next start) or a
   restart of Windows. Every way out of the app must go through `Core::shutdown`. Never make the filters persistent.
