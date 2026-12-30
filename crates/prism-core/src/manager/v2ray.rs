@@ -543,15 +543,16 @@ impl Core {
                 w.port
             )));
         }
+        let mut config = w.config.clone();
         let (link, relay) = match &w.relay {
             None => {
                 let mut link = w.link.clone();
-                if w.tunnel.is_some()
-                    && let Some(host) = v2ray::wireguard_host(&link)
-                {
+                if let Some(host) = v2ray::wireguard_host(&link) {
                     let ips = self.find_host(&host).await.map_err(passing)?;
                     link = v2ray::wireguard_at(&link, ips[0])
                         .ok_or_else(|| lasting("The server's address can't be read"))?;
+                    let server = v2ray::parse(&link).map_err(lasting)?;
+                    config = v2ray::config(&server, w.port).to_string();
                 }
                 (link, None)
             }
@@ -572,7 +573,7 @@ impl Core {
             None => 0,
         };
         let mut process = match &w.tunnel {
-            None => Engine::Own(Box::new(spawn_engine(&exe, &w.config, &said).await?)),
+            None => Engine::Own(Box::new(spawn_engine(&exe, &config, &said).await?)),
             #[cfg(windows)]
             Some(tunnel) => self.start_tunnel(w, link, &exe, tunnel, stats).await?,
             #[cfg(not(windows))]

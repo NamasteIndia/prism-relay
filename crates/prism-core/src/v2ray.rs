@@ -613,7 +613,8 @@ pub fn is_warp(address: &str) -> bool {
     host.to_ascii_lowercase().ends_with(".cloudflareclient.com")
 }
 
-/// The host in a WireGuard server's link. The engine would look it up through the very tunnel
+/// The host in a WireGuard server's link. The engine would pick one of its addresses at random, also
+/// an IPv6 one that can't be reached, and with the whole device look it up through the very tunnel
 /// that leads there.
 pub fn wireguard_host(link: &str) -> Option<String> {
     let url = Url::parse(link.trim()).ok()?;
