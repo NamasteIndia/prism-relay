@@ -26,7 +26,7 @@ pub struct Speeds {
 }
 
 impl Speeds {
-    fn push(&mut self, download: u64, upload: u64) {
+    pub(crate) fn push(&mut self, download: u64, upload: u64) {
         for (list, v) in [(&mut self.download, download), (&mut self.upload, upload)] {
             if list.len() >= SPEEDS_KEPT {
                 list.pop_front();
@@ -85,6 +85,13 @@ impl Core {
             {
                 tracing::warn!("resource usage: {e}");
             }
+            if let Err(e) = core
+                .0
+                .db
+                .forget_traffic(&oldest.format("%Y-%m-%d").to_string())
+            {
+                tracing::warn!("relay usage: {e}");
+            }
             let mut tick = tokio::time::interval(Duration::from_secs(1));
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             let mut n = 0u64;
@@ -100,12 +107,14 @@ impl Core {
                 };
                 core.0.speeds.lock().push(down, up);
                 core.0.usage.lock().speeds(down, up, now_ms());
+                core.count_traffic();
                 if n.is_multiple_of(LOOK_EVERY) {
                     let c = core.clone();
                     let _ = tokio::task::spawn_blocking(move || {
                         c.usage_now();
                         if n > 0 && n.is_multiple_of(STORE_EVERY) {
                             c.store_usage();
+                            c.store_traffic();
                         }
                     })
                     .await;

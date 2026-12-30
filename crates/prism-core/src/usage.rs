@@ -120,7 +120,7 @@ pub fn is_day(s: &str) -> bool {
     s.len() == 10 && NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
 }
 
-fn hour_of(ms: i64) -> String {
+pub(crate) fn hour_of(ms: i64) -> String {
     Local
         .timestamp_millis_opt(ms)
         .earliest()

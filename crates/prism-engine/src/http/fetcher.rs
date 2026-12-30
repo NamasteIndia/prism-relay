@@ -21,6 +21,11 @@ use crate::progress::ProbeInfo;
 use crate::request::{HttpMethod, ProxyConfig};
 use crate::segmented::table::WorkerId;
 use crate::segmented::{ChunkStream, FailKind, FetchError, FetcherFactory, RangeFetcher};
+use crate::traffic::{Carried, moved};
+
+/// Marks an answer that came through the relay.
+#[derive(Clone, Copy)]
+struct Relayed;
 
 /// A response body being streamed.
 pub(crate) struct HttpStream {
@@ -43,10 +48,13 @@ impl ChunkStream for HttpStream {
                 FetchError::transient(EngineError::network(error_chain(&e)))
             }
         })?;
-        if chunk.is_some()
+        if let Some(chunk) = &chunk
             && let Some(host) = self.resp.url().host_str()
         {
             crate::heard::heard_from(host);
+            if self.resp.extensions().get::<Relayed>().is_some() {
+                moved(Carried::Link, host, chunk.len() as u64, 0, 0);
+            }
         }
         Ok(chunk)
     }
@@ -86,6 +94,14 @@ pub(crate) struct HttpFetcher {
 }
 
 impl HttpFetcher {
+    /// About how many bytes a request to `url` takes.
+    fn request_size(&self, url: &Url) -> u64 {
+        let headers = self.ctx.headers.iter();
+        let headers: usize = headers.map(|(k, v)| k.as_str().len() + v.len() + 4).sum();
+        let body = self.ctx.body.as_ref().map_or(0, |b| b.len());
+        (url.as_str().len() + headers + body) as u64
+    }
+
     /// Whether a request for `url` goes through the relay.
     fn relayed(&self, url: &Url) -> bool {
         self.ctx.relay_for(url, self.ctx.auth.uses_ntlm()).is_some()
@@ -318,7 +334,8 @@ impl HttpFetcher {
                         .into(),
                 }));
             }
-            let resp = if own_site && self.ctx.auth.uses_ntlm() && !self.ntlm_ready {
+            let relayed = self.relayed(url);
+            let mut resp = if own_site && self.ctx.auth.uses_ntlm() && !self.ntlm_ready {
                 self.ntlm_handshake(&client, url, range, if_range).await?
             } else {
                 let auth = if own_site {
@@ -331,6 +348,12 @@ impl HttpFetcher {
                     .await
                     .map_err(map_send_error)?
             };
+            if relayed {
+                if let Some(host) = resp.url().host_str() {
+                    moved(Carried::Link, host, 0, self.request_size(resp.url()), 1);
+                }
+                resp.extensions_mut().insert(Relayed);
+            }
             if own_site
                 && resp.status() == StatusCode::UNAUTHORIZED
                 && rounds < 2
@@ -823,9 +846,8 @@ pub(crate) fn probe_info(
             .relay
             .as_ref()
             .and_then(|_| {
-                super::relay::placement_colo(h).or_else(|| {
-                    header_string(h, header::HeaderName::from_static("x-relay-colo"))
-                })
+                super::relay::placement_colo(h)
+                    .or_else(|| header_string(h, header::HeaderName::from_static("x-relay-colo")))
             })
             .filter(|c| !c.is_empty() && c.len() <= 8),
     }

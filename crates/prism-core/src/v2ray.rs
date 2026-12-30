@@ -200,18 +200,25 @@ pub(crate) const PRIVATE: &[&str] = &[
 /// tunnel. Names are looked up through the server, at Google, because a Worker can't
 /// connect to Cloudflare's own resolver. QUIC is refused, so that browsers use TCP: a Worker
 /// carries no UDP but DNS. `cloudflare` is for our own Worker relay.
+///
+/// On `stats`, a port of this computer, the engine says how much it carried: `device` through the
+/// server, `around` directly, without the home network and `own`.
 pub fn tunnel_config(
     server: &Server,
     port: u16,
     direct: &[String],
     own: &[String],
     cloudflare: Option<OnCloudflare>,
+    stats: u16,
 ) -> Value {
     let mut c = config(server, port);
     if cfg!(test) {
         // `real_tunnel` prints which way each connection took.
         c["log"]["loglevel"] = json!("info");
     }
+    c["stats"] = json!({});
+    c["metrics"] = json!({"tag": "metrics", "listen": format!("127.0.0.1:{stats}")});
+    c["policy"] = json!({"system": {"statsOutboundUplink": true, "statsOutboundDownlink": true}});
     c["dns"] = json!({"servers": ["https://8.8.8.8/dns-query"], "queryStrategy": "UseIPv4"});
     c["inbounds"].as_array_mut().expect("a list").insert(
         0,
@@ -233,35 +240,42 @@ pub fn tunnel_config(
             "sniffing": {"enabled": true, "destOverride": ["http", "tls"], "routeOnly": true},
         }),
     );
-    // The first one is for everything no rule names.
+    // The first one is for everything no rule names. The computer's traffic has a second one to
+    // the same server, to be counted apart from what comes in at the port.
+    let mut device = server.outbound.clone();
+    device["tag"] = json!("device");
     c["outbounds"].as_array_mut().expect("a list").extend([
+        device,
+        json!({"tag": "around", "protocol": "freedom"}),
         json!({"tag": "direct", "protocol": "freedom"}),
         json!({"tag": "block", "protocol": "blackhole"}),
         json!({"tag": "dns", "protocol": "dns"}),
     ]);
     let (ips, sites) = excluded(direct);
-    let mut near: Vec<String> = PRIVATE.iter().map(|s| (*s).to_string()).collect();
-    near.extend(ips);
     let mut rules = vec![
         json!({"inboundTag": ["tun"], "port": "53", "outboundTag": "dns"}),
-        json!({"inboundTag": ["tun"], "ip": near, "outboundTag": "direct"}),
+        json!({"inboundTag": ["tun"], "ip": PRIVATE, "outboundTag": "direct"}),
     ];
     if !own.is_empty() {
         rules.push(json!({"inboundTag": ["tun"], "process": own, "outboundTag": "direct"}));
     }
+    if !ips.is_empty() {
+        rules.push(json!({"inboundTag": ["tun"], "ip": ips, "outboundTag": "around"}));
+    }
     if !sites.is_empty() {
-        rules.push(json!({"inboundTag": ["tun"], "domain": sites, "outboundTag": "direct"}));
+        rules.push(json!({"inboundTag": ["tun"], "domain": sites, "outboundTag": "around"}));
     }
     rules.push(json!({
         "inboundTag": ["tun"], "network": "udp", "port": "443", "outboundTag": "block",
     }));
     if let Some(way) = cloudflare {
         let to = match way {
-            OnCloudflare::Direct => "direct",
+            OnCloudflare::Direct => "around",
             OnCloudflare::Block => "block",
         };
         rules.push(json!({"inboundTag": ["tun"], "ip": CLOUDFLARE, "outboundTag": to}));
     }
+    rules.push(json!({"inboundTag": ["tun"], "outboundTag": "device"}));
     c["routing"] = json!({"rules": rules});
     c
 }
@@ -551,24 +565,29 @@ pub(crate) mod tests {
     fn the_tunnel_leaves_out_the_home_network_excluded_sites_and_the_app() {
         let s = parse("trojan://p@a.example:443").unwrap();
         let direct = ["*.Bank.example", "203.0.113.7", "shop.*", "<local>", ""].map(String::from);
-        let c = tunnel_config(&s, 10818, &direct, &["prism-relay.exe".into()], None);
+        let c = tunnel_config(&s, 10818, &direct, &["prism-relay.exe".into()], None, 10819);
         assert_eq!(c["inbounds"][0]["protocol"], "tun");
         assert_eq!(c["inbounds"][1]["port"], 10818);
-        // What no rule names goes to the first one.
+        // What no rule names goes to the first one, the computer's traffic to its like.
         assert_eq!(c["outbounds"][0]["protocol"], "trojan");
+        assert_eq!(c["outbounds"][1]["protocol"], "trojan");
+        assert_eq!(c["outbounds"][1]["tag"], "device");
+        assert_eq!(c["metrics"]["listen"], "127.0.0.1:10819");
         let rules = c["routing"]["rules"].as_array().unwrap();
         // Its own proxy port is left to the server.
         assert!(rules.iter().all(|r| r["inboundTag"] == json!(["tun"])));
         assert_eq!(rules[0]["outboundTag"], "dns");
         let near = rules[1]["ip"].as_array().unwrap();
-        assert!(near.contains(&json!("192.168.0.0/16")) && near.contains(&json!("203.0.113.7")));
+        assert!(near.contains(&json!("192.168.0.0/16")));
         assert_eq!(rules[2]["process"], json!(["prism-relay.exe"]));
+        assert_eq!(rules[3]["ip"], json!(["203.0.113.7"]));
         assert_eq!(
-            rules[3]["domain"],
+            rules[4]["domain"],
             json!(["domain:bank.example", r"regexp:^shop\..*$"])
         );
-        assert_eq!(rules[4]["outboundTag"], "block");
-        assert_eq!(rules.len(), 5);
+        assert_eq!(rules[5]["outboundTag"], "block");
+        assert_eq!(rules[6]["outboundTag"], "device");
+        assert_eq!(rules.len(), 7);
     }
 
     #[test]
@@ -603,13 +622,13 @@ pub(crate) mod tests {
         let s = parse_any("socks5://127.0.0.1:5000").unwrap();
         let direct = ["https://Shop.example/a?b".to_string()];
         for (way, tag) in [
-            (OnCloudflare::Direct, "direct"),
+            (OnCloudflare::Direct, "around"),
             (OnCloudflare::Block, "block"),
         ] {
-            let c = tunnel_config(&s, 10818, &direct, &[], Some(way));
+            let c = tunnel_config(&s, 10818, &direct, &[], Some(way), 10819);
             let rules = c["routing"]["rules"].as_array().unwrap();
             assert_eq!(rules[2]["domain"], json!(["domain:shop.example"]));
-            let last = rules.last().unwrap();
+            let last = &rules[rules.len() - 2];
             assert!(
                 last["ip"]
                     .as_array()

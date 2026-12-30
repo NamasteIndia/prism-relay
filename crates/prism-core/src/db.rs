@@ -9,6 +9,7 @@
 use crate::manager::StoredShare;
 use crate::model::*;
 use crate::stats::{StatEntry, Statistics, TOP_HOSTS, Total};
+use crate::traffic::{Amount, RegionTotal, Slot, TrafficHistory, TrafficPoint, WayTotal};
 use crate::usage::{Hour, UsageBy, UsageHistory, UsagePoint};
 use parking_lot::Mutex;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -152,7 +153,12 @@ impl Db {
                 upload REAL NOT NULL, upload_peak INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS shares (
                 info_hash TEXT PRIMARY KEY, name TEXT NOT NULL, item_id TEXT, path TEXT NOT NULL,
-                size INTEGER NOT NULL, uploaded INTEGER NOT NULL, secs REAL NOT NULL);",
+                size INTEGER NOT NULL, uploaded INTEGER NOT NULL, secs REAL NOT NULL);
+            -- 6: what the relay and the whole-device tunnel carried (Settings > Relay usage).
+            CREATE TABLE IF NOT EXISTS traffic (
+                hour TEXT NOT NULL, kind TEXT NOT NULL, way TEXT NOT NULL, region TEXT NOT NULL,
+                received INTEGER NOT NULL, sent INTEGER NOT NULL, requests INTEGER NOT NULL,
+                PRIMARY KEY (hour, kind, way, region));",
         )?;
         conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?1)",
@@ -331,6 +337,125 @@ impl Db {
         self.conn
             .lock()
             .execute("DELETE FROM usage WHERE hour < ?1", params![day])?;
+        Ok(())
+    }
+
+    // ----- relay usage ----------------------------------------------------------------------
+
+    /// Adds amounts to the hours they belong to.
+    pub fn add_traffic(&self, rows: &[(Slot, Amount)]) -> DbResult<()> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        {
+            let mut add = tx.prepare(
+                "INSERT INTO traffic VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT(hour, kind, way, region) DO UPDATE SET
+                    received = received + excluded.received,
+                    sent = sent + excluded.sent,
+                    requests = requests + excluded.requests",
+            )?;
+            for (s, a) in rows {
+                add.execute(params![
+                    s.hour,
+                    s.kind.name(),
+                    s.way,
+                    s.region,
+                    a.received as i64,
+                    a.sent as i64,
+                    a.requests as i64,
+                ])?;
+            }
+        }
+        tx.commit()
+    }
+
+    /// The days `from` to `to`, both included, grouped by hour, day or month. Requests are counted
+    /// from the hour `requests_from` on.
+    pub fn traffic(
+        &self,
+        from: &str,
+        to: &str,
+        by: UsageBy,
+        requests_from: &str,
+    ) -> DbResult<TrafficHistory> {
+        const DAYS: &str = "FROM traffic WHERE substr(hour, 1, 10) BETWEEN ?1 AND ?2";
+        let conn = self.conn.lock();
+        // A name, received and sent, for each group.
+        let sums = |what: &str,
+                    only: &str,
+                    order: &str|
+         -> DbResult<Vec<(String, String, Amount)>> {
+            let mut stmt = conn.prepare(&format!(
+                "SELECT {what}, SUM(received), SUM(sent) {DAYS} {only} GROUP BY 1, 2 ORDER BY {order}"
+            ))?;
+            stmt.query_map(params![from, to], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    Amount {
+                        received: r.get::<_, i64>(2)?.max(0) as u64,
+                        sent: r.get::<_, i64>(3)?.max(0) as u64,
+                        requests: 0,
+                    },
+                ))
+            })?
+            .collect()
+        };
+        let mut history = TrafficHistory::default();
+        for (key, kind, amount) in
+            sums(&format!("substr(hour, 1, {}), kind", by.key_len()), "", "1")?
+        {
+            if history.points.last().is_none_or(|p| p.key != key) {
+                history.points.push(TrafficPoint {
+                    key,
+                    ..Default::default()
+                });
+            }
+            if let Some(p) = history.points.last_mut() {
+                p.of(&kind).add(amount);
+            }
+            history.total.of(&kind).add(amount);
+        }
+        const MOST: &str = "SUM(received + sent) DESC, 1";
+        history.ways = sums("way, ''", "AND kind = 'device'", MOST)?
+            .into_iter()
+            .map(|(way, _, a)| WayTotal {
+                way,
+                received: a.received,
+                sent: a.sent,
+            })
+            .collect();
+        history.regions = sums("region, ''", "AND way = 'relay'", MOST)?
+            .into_iter()
+            .map(|(region, _, a)| RegionTotal {
+                region,
+                bytes: a.received + a.sent,
+            })
+            .collect();
+        history.since =
+            conn.query_row("SELECT substr(MIN(hour), 1, 10) FROM traffic", [], |r| {
+                r.get(0)
+            })?;
+        history.requests_today = conn
+            .query_row(
+                "SELECT COALESCE(SUM(requests), 0) FROM traffic WHERE hour >= ?1",
+                params![requests_from],
+                |r| r.get::<_, i64>(0),
+            )?
+            .max(0) as u64;
+        Ok(history)
+    }
+
+    pub fn clear_traffic(&self) -> DbResult<()> {
+        self.conn.lock().execute("DELETE FROM traffic", [])?;
+        Ok(())
+    }
+
+    /// Forgets the hours before `day`.
+    pub fn forget_traffic(&self, day: &str) -> DbResult<()> {
+        self.conn
+            .lock()
+            .execute("DELETE FROM traffic WHERE hour < ?1", params![day])?;
         Ok(())
     }
 
@@ -848,6 +973,65 @@ mod tests {
         db.clear_usage().unwrap();
         let none = db.usage("2026-01-01", "2026-12-31", UsageBy::Day).unwrap();
         assert_eq!(none, UsageHistory::default());
+    }
+
+    #[test]
+    fn relay_usage_is_added_up_by_kind_way_and_region() {
+        use crate::traffic::Kind;
+        let db = Db::open_in_memory().unwrap();
+        let row = |hour: &str, kind, way, region: &str, received| {
+            (
+                Slot {
+                    hour: hour.into(),
+                    kind,
+                    way,
+                    region: region.into(),
+                },
+                Amount {
+                    received,
+                    sent: 1,
+                    requests: 2,
+                },
+            )
+        };
+        let rows = [
+            row("2026-11-30T23", Kind::Link, "relay", "", 10),
+            row("2026-12-01T05", Kind::Link, "relay", "tokyo", 100),
+            row("2026-12-01T06", Kind::Torrent, "relay", "tokyo", 50),
+            row("2026-12-01T06", Kind::Device, "relay", "", 30),
+            row("2026-12-01T07", Kind::Device, "direct", "", 7),
+        ];
+        db.add_traffic(&rows).unwrap();
+        db.add_traffic(&rows[..2]).unwrap();
+        let h = db
+            .traffic("2026-11-01", "2026-12-31", UsageBy::Day, "2026-12-01T06")
+            .unwrap();
+        assert_eq!(h.points.len(), 2);
+        assert_eq!(h.points[1].key, "2026-12-01");
+        assert_eq!((h.points[1].link.received, h.points[1].link.sent), (200, 2));
+        assert_eq!(h.points[1].device.received, 37);
+        assert_eq!((h.total.link.received, h.total.torrent.received), (220, 50));
+        let ways: Vec<_> = h
+            .ways
+            .iter()
+            .map(|w| (w.way.as_str(), w.received))
+            .collect();
+        assert_eq!(ways, [("relay", 30), ("direct", 7)]);
+        let regions: Vec<_> = h
+            .regions
+            .iter()
+            .map(|r| (r.region.as_str(), r.bytes))
+            .collect();
+        assert_eq!(regions, [("tokyo", 253), ("", 53)]);
+        assert_eq!(h.since.as_deref(), Some("2026-11-30"));
+        assert_eq!(h.requests_today, 6);
+        let day = |by| db.traffic("2026-12-01", "2026-12-01", by, "2027").unwrap();
+        assert_eq!(day(UsageBy::Hour).points.len(), 3);
+        assert_eq!(day(UsageBy::Month).points.len(), 1);
+        db.forget_traffic("2026-12-01").unwrap();
+        assert_eq!(day(UsageBy::Day).since.as_deref(), Some("2026-12-01"));
+        db.clear_traffic().unwrap();
+        assert_eq!(day(UsageBy::Day), TrafficHistory::default());
     }
 
     #[test]

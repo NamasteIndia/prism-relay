@@ -25,6 +25,7 @@ import { copyText, pickFile, pickFolder, pickSavePath } from "../../lib/win";
 import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
 import { TorrentsSection } from "./TorrentsSection";
+import { TrafficSection } from "./TrafficSection";
 import { UsageSection } from "./UsageSection";
 import { V2raySection } from "./V2raySection";
 import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
@@ -55,6 +56,7 @@ export const SECTIONS: Section[] = (
     { id: "advanced", label: tk("Advanced"), icon: "options" },
     { id: "shortcuts", label: tk("Keyboard shortcuts"), icon: "list" },
     { id: "statistics", label: tk("Statistics"), icon: "stats" },
+    { id: "traffic", label: tk("Relay usage"), icon: "proxy" },
     { id: "usage", label: tk("Resource usage"), icon: "activity" },
     { id: "about", label: tk("About Prism Relay"), icon: "info" },
   ] as Section[]
@@ -672,6 +674,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       return <Shortcuts />;
     case "statistics":
       return <StatisticsSection />;
+    case "traffic":
+      return <TrafficSection />;
     case "usage":
       return <UsageSection />;
     case "about":

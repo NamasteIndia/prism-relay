@@ -22,6 +22,8 @@ import type {
   Statistics,
   SniffedStream,
   StartMode,
+  TrafficHistory,
+  TrafficNow,
   UsageBy,
   UsageHistory,
   UsageNow,
@@ -323,6 +325,11 @@ export const api = {
   /** Averages and peaks between two days (`2026-12-29`), both included. */
   usageHistory: (from: string, to: string, by: UsageBy) => invoke<UsageHistory>("usage_history", { from, to, by }),
   clearUsage: () => invoke<void>("clear_usage"),
+  /** What went through the relay and the whole-device tunnel: the last minute's speeds. */
+  trafficNow: () => invoke<TrafficNow>("traffic_now"),
+  trafficHistory: (from: string, to: string, by: UsageBy) => invoke<TrafficHistory>("traffic_history", { from, to, by }),
+  clearTraffic: () => invoke<void>("clear_traffic"),
+  exportTraffic: (path: string, from: string, to: string, by: UsageBy) => invoke<void>("export_traffic", { path, from, to, by }),
   clearStatistics: () => invoke<void>("clear_statistics"),
   redownload: (id: string) => invoke<void>("redownload", { id }),
   updateItem: (id: string, patch: ItemPatch) => invoke<DownloadItem>("update_item", { id, patch }),
