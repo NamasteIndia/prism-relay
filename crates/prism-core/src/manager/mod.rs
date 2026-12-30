@@ -10,6 +10,8 @@ mod capture;
 mod control;
 mod grab;
 mod jobs;
+#[cfg(windows)]
+mod killswitch;
 mod limits;
 mod peek;
 mod queues;
@@ -34,7 +36,7 @@ pub(crate) use sharing::StoredShare;
 pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
 pub use trackers::TrackerListStatus;
 pub use usage::Speeds;
-pub use v2ray::{V2rayState, V2rayStatus};
+pub use v2ray::{V2rayState, V2rayStatus, Way};
 
 use crate::categories;
 use crate::db::Db;
@@ -1758,9 +1760,12 @@ impl Core {
         s.video.ffmpeg_path = current.video.ffmpeg_path;
         // Nor whether agents and scripts may control Prism (#232).
         s.automation = current.automation;
-        // Nor whether V2Ray, another program, runs.
+        // Nor whether V2Ray, another program, runs, or what the whole computer goes through.
         s.v2ray.enabled = current.v2ray.enabled;
         s.v2ray.tunnel = current.v2ray.tunnel;
+        s.v2ray.kill_switch = current.v2ray.kill_switch;
+        s.proxy.tunnel = current.proxy.tunnel;
+        s.proxy.kill_switch = current.proxy.kill_switch;
         self.replace_settings(s)
     }
 

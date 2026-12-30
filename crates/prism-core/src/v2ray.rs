@@ -23,7 +23,7 @@ pub fn engine_asset() -> Option<&'static str> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Server {
     pub name: String,
-    /// `vless`, `vmess` or `trojan`.
+    /// `vless`, `vmess` or `trojan`; `http` or `socks` for a proxy.
     pub kind: &'static str,
     /// `host:port`
     pub address: String,
@@ -56,6 +56,69 @@ pub fn parse(link: &str) -> Result<Server, String> {
     }
 }
 
+/// The proxy from Settings › Proxy as a server: `http://`, `https://` or `socks5://`, with its user
+/// name and password inside.
+pub fn parse_proxy(link: &str) -> Result<Server, String> {
+    const UNREADABLE: &str = "The proxy's address can't be read";
+    let url = Url::parse(link.trim()).map_err(|_| UNREADABLE)?;
+    let (kind, port) = match url.scheme() {
+        "http" => ("http", 80),
+        "https" => ("http", 443),
+        "socks5" | "socks5h" => ("socks", 1080),
+        other => return Err(format!("“{other}” proxies can't carry the whole device")),
+    };
+    let host = url.host_str().unwrap_or_default();
+    let host = decoded(host.trim_start_matches('[').trim_end_matches(']'));
+    if host.is_empty() {
+        return Err(UNREADABLE.into());
+    }
+    let port = url.port().unwrap_or(port);
+    let mut settings = json!({"address": host, "port": port});
+    if !url.username().is_empty() {
+        settings["user"] = json!(decoded(url.username()));
+        settings["pass"] = json!(decoded(url.password().unwrap_or_default()));
+    }
+    let mut outbound = json!({"protocol": kind, "settings": settings});
+    if url.scheme() == "https" {
+        outbound["streamSettings"] = json!({
+            "network": "raw", "security": "tls", "tlsSettings": {"serverName": host},
+        });
+    }
+    Ok(Server {
+        name: host.clone(),
+        kind,
+        address: address(&host, port),
+        outbound,
+    })
+}
+
+/// A server's link or a proxy's address: what the tunnel's helper gets.
+pub fn parse_any(link: &str) -> Result<Server, String> {
+    match link.trim().split_once("://").map(|(s, _)| s) {
+        Some("http" | "https" | "socks5" | "socks5h") => parse_proxy(link),
+        _ => parse(link),
+    }
+}
+
+/// Whether the proxy at `address` (`host:port`) is a program on this computer. The tunnel would
+/// send that program's own connection back to it.
+pub fn is_this_computer(address: &str) -> bool {
+    let host = address.rsplit_once(':').map_or(address, |(h, _)| h);
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback() || ip.is_unspecified())
+}
+
+fn address(host: &str, port: u16) -> String {
+    if host.contains(':') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    }
+}
+
 /// The engine's whole configuration: a proxy for this computer only that leads to `server`.
 pub fn config(server: &Server, port: u16) -> Value {
     json!({
@@ -84,8 +147,40 @@ pub const TUNNEL_FILES: &[(&str, &str)] = &[
     ),
 ];
 
+/// The adapter's own address: what goes into the tunnel leaves from it.
+pub const TUNNEL_ADDRESS: std::net::Ipv4Addr = std::net::Ipv4Addr::new(172, 19, 0, 1);
+
+/// Cloudflare's network (cloudflare.com/ips-v4, and its resolver): Workers can't connect to it.
+const CLOUDFLARE: &[&str] = &[
+    "1.0.0.1/32",
+    "1.1.1.1/32",
+    "103.21.244.0/22",
+    "103.22.200.0/22",
+    "103.31.4.0/22",
+    "104.16.0.0/13",
+    "104.24.0.0/14",
+    "108.162.192.0/18",
+    "131.0.72.0/22",
+    "141.101.64.0/18",
+    "162.158.0.0/15",
+    "172.64.0.0/13",
+    "173.245.48.0/20",
+    "188.114.96.0/20",
+    "190.93.240.0/20",
+    "197.234.240.0/22",
+    "198.41.128.0/17",
+];
+
+/// What happens to sites on Cloudflare's network when the tunnel leads to a Worker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OnCloudflare {
+    Direct,
+    Block,
+}
+
 /// Addresses of home networks: they keep connecting directly.
-const PRIVATE: &[&str] = &[
+pub(crate) const PRIVATE: &[&str] = &[
     "10.0.0.0/8",
     "100.64.0.0/10",
     "169.254.0.0/16",
@@ -101,8 +196,14 @@ const PRIVATE: &[&str] = &[
 /// Only IPv4 goes in, and IPv6 is blocked: many servers can't reach it, and it would go around the
 /// tunnel. Names are looked up through the server, at Google, because a Worker can't
 /// connect to Cloudflare's own resolver. QUIC is refused, so that browsers use TCP: a Worker
-/// carries no UDP but DNS.
-pub fn tunnel_config(server: &Server, port: u16, direct: &[String], own: &[String]) -> Value {
+/// carries no UDP but DNS. `cloudflare` is for our own Worker relay.
+pub fn tunnel_config(
+    server: &Server,
+    port: u16,
+    direct: &[String],
+    own: &[String],
+    cloudflare: Option<OnCloudflare>,
+) -> Value {
     let mut c = config(server, port);
     if cfg!(test) {
         // `real_tunnel` prints which way each connection took.
@@ -119,7 +220,7 @@ pub fn tunnel_config(server: &Server, port: u16, direct: &[String], own: &[Strin
                 "name": "Prism Relay",
                 "desc": "Prism Relay",
                 "mtu": 1500,
-                "gateway": ["172.19.0.1/30"],
+                "gateway": [format!("{TUNNEL_ADDRESS}/30")],
                 "dns": ["8.8.8.8"],
                 "autoSystemRoutingTable": ["0.0.0.0/0"],
                 "autoOutboundsInterface": "auto",
@@ -151,6 +252,13 @@ pub fn tunnel_config(server: &Server, port: u16, direct: &[String], own: &[Strin
     rules.push(json!({
         "inboundTag": ["tun"], "network": "udp", "port": "443", "outboundTag": "block",
     }));
+    if let Some(way) = cloudflare {
+        let to = match way {
+            OnCloudflare::Direct => "direct",
+            OnCloudflare::Block => "block",
+        };
+        rules.push(json!({"inboundTag": ["tun"], "ip": CLOUDFLARE, "outboundTag": to}));
+    }
     c["routing"] = json!({"rules": rules});
     c
 }
@@ -160,6 +268,11 @@ fn excluded(direct: &[String]) -> (Vec<String>, Vec<String>) {
     let (mut ips, mut sites) = (Vec::new(), Vec::new());
     for entry in direct {
         let entry = entry.trim().to_ascii_lowercase();
+        // A pasted link counts by its host.
+        let entry = match entry.split_once("://") {
+            Some((_, rest)) => rest.split(['/', ':', '?']).next().unwrap_or_default(),
+            None => &entry,
+        };
         let name = entry.trim_start_matches("*.").trim_start_matches('.');
         if name.parse::<std::net::IpAddr>().is_ok() {
             ips.push(name.to_string());
@@ -287,11 +400,7 @@ fn finish(
     settings: Value,
     stream: Stream,
 ) -> Result<Server, String> {
-    let address = if host.contains(':') {
-        format!("[{host}]:{port}")
-    } else {
-        format!("{host}:{port}")
-    };
+    let address = address(&host, port);
     Ok(Server {
         name: Some(name.trim().to_string())
             .filter(|n| !n.is_empty())
@@ -439,7 +548,7 @@ pub(crate) mod tests {
     fn the_tunnel_leaves_out_the_home_network_excluded_sites_and_the_app() {
         let s = parse("trojan://p@a.example:443").unwrap();
         let direct = ["*.Bank.example", "203.0.113.7", "shop.*", "<local>", ""].map(String::from);
-        let c = tunnel_config(&s, 10818, &direct, &["prism-relay.exe".into()]);
+        let c = tunnel_config(&s, 10818, &direct, &["prism-relay.exe".into()], None);
         assert_eq!(c["inbounds"][0]["protocol"], "tun");
         assert_eq!(c["inbounds"][1]["port"], 10818);
         // What no rule names goes to the first one.
@@ -456,6 +565,56 @@ pub(crate) mod tests {
             json!(["domain:bank.example", r"regexp:^shop\..*$"])
         );
         assert_eq!(rules[4]["outboundTag"], "block");
+        assert_eq!(rules.len(), 5);
+    }
+
+    #[test]
+    fn a_proxy_carries_the_whole_device() {
+        let s = parse_any("socks5h://us%40er:p%3Aw@proxy.example:1081").unwrap();
+        assert_eq!(
+            (s.kind, s.address.as_str()),
+            ("socks", "proxy.example:1081")
+        );
+        assert_eq!(
+            s.outbound,
+            json!({"protocol": "socks", "settings": {
+                "address": "proxy.example", "port": 1081, "user": "us@er", "pass": "p:w",
+            }})
+        );
+        let s = parse_any("https://proxy.example").unwrap();
+        assert_eq!((s.kind, s.address.as_str()), ("http", "proxy.example:443"));
+        assert_eq!(s.outbound["streamSettings"]["security"], "tls");
+        assert!(s.outbound["settings"].get("user").is_none());
+        assert_eq!(parse_any("http://10.0.0.2").unwrap().address, "10.0.0.2:80");
+        assert!(parse_any("socks4://proxy.example:1080").is_err());
+        // Only links count as servers.
+        assert!(parse("socks5://proxy.example:1080").is_err());
+        for here in ["127.0.0.1:8080", "localhost:1080", "[::1]:1080"] {
+            assert!(is_this_computer(here), "{here}");
+        }
+        assert!(!is_this_computer("proxy.example:1080"));
+    }
+
+    #[test]
+    fn sites_a_worker_cannot_reach_go_around_it_or_nowhere() {
+        let s = parse_any("socks5://127.0.0.1:5000").unwrap();
+        let direct = ["https://Shop.example/a?b".to_string()];
+        for (way, tag) in [
+            (OnCloudflare::Direct, "direct"),
+            (OnCloudflare::Block, "block"),
+        ] {
+            let c = tunnel_config(&s, 10818, &direct, &[], Some(way));
+            let rules = c["routing"]["rules"].as_array().unwrap();
+            assert_eq!(rules[2]["domain"], json!(["domain:shop.example"]));
+            let last = rules.last().unwrap();
+            assert!(
+                last["ip"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("104.16.0.0/13"))
+            );
+            assert_eq!(last["outboundTag"], tag);
+        }
     }
 
     #[test]

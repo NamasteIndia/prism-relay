@@ -1,5 +1,5 @@
-//! Settings › V2Ray › Whole device: the engine with a network adapter of its own, which every
-//! program on this computer goes through.
+//! Whole device (Settings › V2Ray and Settings › Proxy): the engine with a network adapter of its
+//! own, which every program on this computer goes through.
 //!
 //! Only an administrator may add one, and Prism Relay doesn't run as one. So a second copy of it,
 //! the helper, is started with Windows' permission prompt (`prism-relay.exe --v2ray-tunnel <pipe>`).
@@ -7,21 +7,28 @@
 //! and ends with the pipe: a crash of the app can't leave the computer in the tunnel. It stays
 //! while the switch is on, so that choosing another server doesn't ask for permission again.
 //!
+//! With the kill switch it also sets [`super::killswitch`]'s filters, before the engine starts, and
+//! keeps them while the engine is down. Only [`Order::Release`] ends them: when the pipe breaks without
+//! it, the app crashed, and the helper goes on blocking until a new start of the app says otherwise
+//! ([`release_held`]).
+//!
 //! The helper trusts nothing in the user's folders: the engine's files must match
 //! [`v2ray::TUNNEL_FILES`] and run from a copy only administrators can change, and it makes the
 //! configuration itself from the server's link.
 
-use crate::v2ray;
+use super::killswitch::Block;
+use crate::v2ray::{self, OnCloudflare};
 use anyhow::{Context, Result, anyhow, ensure};
 use prism_video::process::{Spawned, command};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::windows::named_pipe::{ClientOptions, ServerOptions};
-use tokio::sync::{Mutex, mpsc};
+use tokio::sync::{Mutex, mpsc, watch};
 use windows_sys::Win32::Foundation::{ERROR_CANCELLED, GetLastError};
 use windows_sys::Win32::System::Com::{
     COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree, CoUninitialize,
@@ -36,6 +43,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
 pub const FLAG: &str = "--v2ray-tunnel";
 /// The helper's copies of the engine, in the programs folder.
 const COPIES: &str = "Prism Relay Tunnel";
+/// Exists for a moment when a helper that outlived its app may stop blocking.
+const RELEASE: &str = r"\\.\pipe\prism-relay-kill-switch";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Start {
@@ -43,16 +52,23 @@ pub(super) struct Start {
     pub run: u64,
     /// The folder of the downloaded engine.
     pub engine: PathBuf,
+    /// The server's link, or a proxy's address.
     pub link: String,
     pub port: u16,
     pub direct: Vec<String>,
+    /// The kill switch.
+    pub block: bool,
+    pub cloudflare: Option<OnCloudflare>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum Order {
     Start(Start),
+    /// Ends the engine. The kill switch stays.
     Stop,
+    /// Ends all, the kill switch too.
+    Release,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -62,6 +78,8 @@ pub(super) enum News {
     Said(u64, String),
     /// It stopped, or didn't start.
     Ended(u64, String),
+    /// Whether the kill switch is set.
+    Blocking(bool),
 }
 
 pub(super) enum Refused {
@@ -75,6 +93,20 @@ pub(super) enum Refused {
 pub(super) struct Helper {
     pub orders: mpsc::UnboundedSender<Order>,
     pub news: Arc<Mutex<mpsc::UnboundedReceiver<News>>>,
+    /// Closed once the helper has ended.
+    gone: watch::Receiver<()>,
+    /// Breaks the pipe like a crash of the app.
+    #[cfg(test)]
+    pub crash: tokio::task::AbortHandle,
+}
+
+/// Set while the kill switch is, and cleared with the pipe.
+struct Blocking(Arc<AtomicBool>);
+
+impl Drop for Blocking {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 impl Helper {
@@ -82,8 +114,15 @@ impl Helper {
         self.orders.is_closed()
     }
 
-    /// Shows Windows' permission prompt and waits for the helper.
-    pub async fn launch() -> Result<Helper, Refused> {
+    /// Ends the helper, and with it the tunnel and the kill switch.
+    pub async fn release(mut self) {
+        let _ = self.orders.send(Order::Release);
+        let _ = tokio::time::timeout(Duration::from_secs(5), self.gone.changed()).await;
+    }
+
+    /// Shows Windows' permission prompt and waits for the helper. `blocking` says from then on
+    /// whether the kill switch is set.
+    pub async fn launch(blocking: Arc<AtomicBool>) -> Result<Helper, Refused> {
         let name = format!(r"\\.\pipe\prism-relay-tunnel-{}", uuid::Uuid::new_v4());
         let mut pipe = ServerOptions::new()
             .first_pipe_instance(true)
@@ -100,21 +139,31 @@ impl Helper {
             .map_err(|e| Refused::Other(e.into()))?;
         let (orders, mut todo) = mpsc::unbounded_channel::<Order>();
         let (tell, news) = mpsc::unbounded_channel();
-        tokio::spawn(async move {
+        let (alive, gone) = watch::channel(());
+        let blocking = Blocking(blocking);
+        let _task = tokio::spawn(async move {
+            let _alive = alive;
             let (read, mut write) = tokio::io::split(&mut pipe);
             let mut lines = BufReader::new(read).lines();
+            let mut wanted = true;
             loop {
                 tokio::select! {
-                    order = todo.recv() => {
-                        let Some(order) = order else { break };
+                    order = todo.recv(), if wanted => {
+                        // Nobody needs it any more: not a crash.
+                        let order = order.unwrap_or(Order::Release);
+                        wanted = !matches!(order, Order::Release);
                         if send(&mut write, &order).await.is_err() {
                             break;
                         }
                     }
                     line = lines.next_line() => {
                         let Ok(Some(line)) = line else { break };
-                        if let Ok(n) = serde_json::from_str(&line) {
-                            let _ = tell.send(n);
+                        match serde_json::from_str(&line) {
+                            Ok(News::Blocking(on)) => blocking.0.store(on, Ordering::SeqCst),
+                            Ok(n) => {
+                                let _ = tell.send(n);
+                            }
+                            Err(_) => {}
                         }
                     }
                 }
@@ -123,6 +172,9 @@ impl Helper {
         Ok(Helper {
             orders,
             news: Arc::new(Mutex::new(news)),
+            gone,
+            #[cfg(test)]
+            crash: _task.abort_handle(),
         })
     }
 }
@@ -187,26 +239,51 @@ pub fn serve(pipe: &str) -> Result<()> {
         .block_on(work(pipe))
 }
 
+type Slot = Arc<parking_lot::Mutex<Option<Block>>>;
+
+/// Lets a helper that outlived a crashed app stop blocking, if there is one.
+pub(super) async fn release_held() {
+    if let Ok(pipe) = ServerOptions::new().create(RELEASE) {
+        let _ = tokio::time::timeout(Duration::from_millis(1500), pipe.connect()).await;
+    }
+}
+
+/// Goes on until [`release_held`], in a new start of the app or in its helper.
+async fn hold() {
+    while ClientOptions::new().open(RELEASE).is_err() {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+}
+
 async fn work(pipe: &str) -> Result<()> {
     let (read, mut write) = tokio::io::split(ClientOptions::new().open(pipe)?);
     let mut orders = BufReader::new(read).lines();
     let (tell, mut news) = mpsc::unbounded_channel();
     let mut engine: Option<tokio::task::JoinHandle<()>> = None;
+    let block = Slot::default();
+    let mut released = false;
     loop {
         tokio::select! {
             line = orders.next_line() => {
                 let Ok(Some(line)) = line else { break };
                 end(&mut engine).await;
-                if let Order::Start(start) = serde_json::from_str(&line)? {
-                    let tell = tell.clone();
-                    engine = Some(tokio::spawn(async move {
-                        let run = start.run;
-                        let why = match run_engine(start, &tell).await {
-                            Ok(status) => status,
-                            Err(e) => format!("{e:#}"),
-                        };
-                        let _ = tell.send(News::Ended(run, why));
-                    }));
+                match serde_json::from_str(&line)? {
+                    Order::Start(start) => {
+                        let (tell, block) = (tell.clone(), block.clone());
+                        engine = Some(tokio::spawn(async move {
+                            let run = start.run;
+                            let why = match run_engine(start, &tell, &block).await {
+                                Ok(status) => status,
+                                Err(e) => format!("{e:#}"),
+                            };
+                            let _ = tell.send(News::Ended(run, why));
+                        }));
+                    }
+                    Order::Stop => {}
+                    Order::Release => {
+                        released = true;
+                        break;
+                    }
                 }
             }
             Some(n) = news.recv() => {
@@ -217,6 +294,11 @@ async fn work(pipe: &str) -> Result<()> {
         }
     }
     end(&mut engine).await;
+    let blocks = block.lock().is_some();
+    if blocks && !released {
+        hold().await;
+    }
+    block.lock().take();
     // Its files can go once Windows has let go of them.
     if let Ok(copies) = copies() {
         for _ in 0..20 {
@@ -237,8 +319,8 @@ async fn end(engine: &mut Option<tokio::task::JoinHandle<()>>) {
     }
 }
 
-async fn run_engine(s: Start, tell: &mpsc::UnboundedSender<News>) -> Result<String> {
-    let server = v2ray::parse(&s.link).map_err(|e| anyhow!(e))?;
+async fn run_engine(s: Start, tell: &mpsc::UnboundedSender<News>, block: &Slot) -> Result<String> {
+    let server = v2ray::parse_any(&s.link).map_err(|e| anyhow!(e))?;
     // Prism Relay's own connections follow its own switches, and so do its video tools.
     let mut own = Vec::new();
     if let Some(name) = std::env::current_exe()?.file_name() {
@@ -252,9 +334,22 @@ async fn run_engine(s: Start, tell: &mpsc::UnboundedSender<News>) -> Result<Stri
         let tools = tools.trim_start_matches(r"\\?\").replace('\\', "/");
         own.push(format!("{tools}/"));
     }
-    let config = v2ray::tunnel_config(&server, s.port, &s.direct, &own).to_string();
+    let config = v2ray::tunnel_config(&server, s.port, &s.direct, &own, s.cloudflare);
+    let config = config.to_string();
     let engine = s.engine.clone();
     let exe = tokio::task::spawn_blocking(move || protected_copy(&engine)).await??;
+    if s.block {
+        // The one before allowed another copy of the engine. It goes once the new one is there.
+        let new = Block::new(&[&std::env::current_exe()?, &exe])
+            .context("the kill switch couldn't be set")?;
+        let before = block.lock().replace(new);
+        if before.is_none() {
+            release_held().await;
+        }
+    } else {
+        block.lock().take();
+    }
+    let _ = tell.send(News::Blocking(s.block));
     let mut cmd = command(&exe);
     cmd.args(["run", "-c", "stdin:"]).stdin(Stdio::piped());
     let mut process = Spawned::spawn(&mut cmd)?;

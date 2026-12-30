@@ -255,6 +255,7 @@
 .rcard__addr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .srow__t2 .linklike { text-decoration: underline; text-underline-offset: 2px; }
 .rcard__note { margin: 12px 0 0; font-size: 12px; color: var(--warning); }
+.rcard__note--row { margin: 0; padding: 0 16px 12px; }
 .rcard__facts .ok { color: var(--success); }
 .rcard__facts .warn { color: var(--warning); }
 

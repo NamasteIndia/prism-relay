@@ -1,7 +1,23 @@
-# Prism Relay 1.8.0 — One beam. Many rays. Any route.
+# Prism Relay 1.9.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.9.0
+
+- **Whole device, through your proxy or your relay.** Settings › Proxy has two new switches, both off by default. One sends
+  every program on this computer through your own HTTP or SOCKS5 proxy, the other through the relay region in use. Before, only
+  V2Ray could do that. Windows asks for permission each time it starts. The engine for it, Xray, is downloaded the first
+  time you turn one on, even when you don't use V2Ray.
+- **Kill switch**, for V2Ray's Whole device too, off by default. While it is on, Windows itself lets nothing out beside the tunnel:
+  not when the tunnel breaks, not while you change servers, and not when Prism Relay crashes. Your home network and Prism
+  Relay's own connections stay open. It works while the tunnel is on, not before it has started. If the computer stays offline
+  after a crash, start Prism Relay again or restart Windows.
+- **What the relay can't do as a tunnel.** Workers can't connect to sites on Cloudflare's own network, and there are many.
+  Those connect directly and see your real address, or don't open at all if you turn on Block sites on Cloudflare. Games and calls that
+  need UDP don't work, and each connection counts towards your plan's daily limit. Your Worker needs `TCP_TUNNEL` set to `on`.
+- Cloudflare's terms don't allow VPN or proxy services on Workers, and it can suspend the account for this. Use the relay version
+  only to test, on an account you can lose. Your own proxy doesn't have this problem.
 
 ## What's new in 1.8.0
 

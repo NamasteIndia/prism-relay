@@ -7,6 +7,7 @@ import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Swit
 import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
 import { RelayCard, RelayRegionRows } from "../../components/Relay";
+import { WholeDevice } from "../../components/WholeDevice";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
 import { api, type HfContext, type IntegrationStatus, type ToolStatus } from "../../lib/api";
@@ -478,6 +479,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               {s.proxy.mode === "socks5" && (
                 <Toggle title={t("Use it for torrents too")} hint={t("Connections to peers go through it. Takes effect after a restart.")} value={s.proxy.torrents} onChange={(v) => save({ proxy: { torrents: v } })} />
               )}
+              <WholeDevice way="proxy" s={s} />
             </>
           )}
         </Group>
@@ -498,6 +500,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               </Row>
               <Toggle title={t("Strict relay mode")} hint={t("If the Worker can't fetch a download, it fails instead of connecting directly. Videos, streams and FTP don't start unless you skip the relay for them or exclude their site. Torrents, video format lookups and the site grabber still connect directly.")} value={!!s.proxy.relayStrict} onChange={(v) => save({ proxy: { relayStrict: v } })} />
               <Toggle title={t("Torrents too (beta)")} hint={t("Peer connections and HTTP trackers go through your Worker (set TCP_TUNNEL to on there). The DHT and UDP trackers connect directly. Takes effect after a restart.")} value={!!s.proxy.relayTorrents} onChange={(v) => save({ proxy: { relayTorrents: v } })} />
+              <WholeDevice way="relay" s={s} />
             </>
           )}
         </Group>

@@ -1460,5 +1460,14 @@
   "Restart Prism Relay for the change to count for torrents.": "変更をトレントに反映するには、Prism Relay を再起動してください。",
   "Whole device": "デバイス全体",
   "Every program on this computer, like sing-box or v2rayN's TUN mode. Windows asks for permission each time it starts. Downloads in Prism Relay still follow the switches above.": "sing-box や v2rayN の TUN モードのように、このコンピューターのすべてのプログラムが対象です。開始するたびに Windows が許可を求めます。Prism Relay のダウンロードは引き続き上のスイッチに従います。",
-  "Windows didn't get your permission, so Whole device was turned off.": "Windows で許可されなかったため、「デバイス全体」をオフにしました。"
+  "Windows didn't get your permission, so Whole device was turned off.": "Windows で許可されなかったため、「デバイス全体」をオフにしました。",
+  "Kill switch": "キルスイッチ",
+  "If the tunnel breaks or Prism Relay crashes, this computer stays offline instead of connecting directly, until the tunnel is back or you turn off Whole device. Your home network and Prism Relay's own connections aren't blocked.": "トンネルが切れたり Prism Relay がクラッシュしたりしても、このコンピューターは直接接続せず、トンネルが復旧するか「デバイス全体」をオフにするまでオフラインのままになります。ホームネットワークと Prism Relay 自身の接続はブロックされません。",
+  "Every program on this computer goes through this proxy, not only downloads. Windows asks for permission each time it starts. Its engine, Xray, is downloaded from GitHub the first time. IPv6 is blocked, and games or calls that need UDP may not work.": "ダウンロードだけでなく、このコンピューターのすべてのプログラムがこのプロキシを経由します。起動のたびに Windows が許可を求めます。エンジンの Xray は初回に GitHub からダウンロードされます。IPv6 はブロックされ、UDP が必要なゲームや通話は動作しないことがあります。",
+  "Every program on this computer goes through your Worker (set TCP_TUNNEL to on there). Windows asks for permission each time it starts. Its engine, Xray, is downloaded from GitHub the first time. IPv6 is blocked, and games or calls that need UDP don't work.": "このコンピューターのすべてのプログラムがあなたの Worker を経由します(Worker で TCP_TUNNEL を on に設定してください)。起動のたびに Windows が許可を求めます。エンジンの Xray は初回に GitHub からダウンロードされます。IPv6 はブロックされ、UDP が必要なゲームや通話は動作しません。",
+  "Block sites on Cloudflare": "Cloudflare 上のサイトをブロック",
+  "A Worker can't connect to sites on Cloudflare's own network, and there are many. They connect directly and see your real address. With this on, they don't open at all.": "Worker は Cloudflare 自身のネットワークにあるサイトに接続できず、そうしたサイトは多数あります。それらは直接接続され、あなたの実際のアドレスが見えます。オンにすると、まったく開かなくなります。",
+  "Cloudflare's terms don't allow VPN or proxy services on Workers. It can suspend the account for this, and all your relay regions with it, so use a spare account.": "Cloudflare の規約では、Workers 上の VPN やプロキシサービスは認められていません。アカウントが停止され、すべてのリレー地域も使えなくなる可能性があるため、予備のアカウントを使ってください。",
+  "Not in use now: V2Ray is on and takes its place.": "現在は使われていません: V2Ray がオンで、代わりに動作しています。",
+  "The kill switch keeps this computer offline until the tunnel works again. Turn off Whole device to connect directly.": "トンネルが再び動作するまで、キルスイッチがこのコンピューターをオフラインに保ちます。直接接続するには「デバイス全体」をオフにしてください。"
 }

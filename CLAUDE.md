@@ -103,6 +103,13 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself
   what would show the prompt again, and give the helper nothing it would run or write unchecked. Prism Relay's own connections stay
   outside (the `process` rule), so its switches keep their meaning. `real_tunnel` in `ci.yml` tries it on the runner.
+- Whole device from Settings › Proxy (`proxy.tunnel`: `proxy` or `relay`, since 1.9.0) uses V2Ray's engine, runner, helper and local port, only
+  while V2Ray is off (`proxy_tunnel` in `manager/v2ray.rs`; `Way` in its status says which). The relay is a SOCKS5 server of the app
+  (`start_tcp_tunnel_at`) that the engine leads to; its host is looked up before the tunnel starts, as Windows' lookups then go through it.
+  Workers can't connect to `CLOUDFLARE`'s addresses: direct, or blocked with `tunnelBlockCloudflare`. Keep the terms warning.
+- Kill switch (`killSwitch` in `v2ray` and `proxy`, `manager/killswitch.rs`): WFP filters in a dynamic session of the helper, set before the engine
+  starts. Only `Order::Release` ends them; a broken pipe is a crash and they stay until `release_held` (the app's next start) or a
+  restart of Windows. Every way out of the app must go through `Core::shutdown`. Never make the filters persistent.
 - Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.

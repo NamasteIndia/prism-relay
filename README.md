@@ -266,6 +266,9 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   it on in both Prism Relay and the Worker. Don't rely on it, and don't use it on an account you need.
 - **A V2Ray server on a Cloudflare Worker** is against Cloudflare's terms, which don't allow VPN or proxy
   services on Workers. Cloudflare may suspend or close that account. A server you rent elsewhere follows its host's terms.
+- **Sending the whole device through the relay** is for testing only, and against the same terms: Cloudflare may suspend
+  the account, and all your relay regions with it. Sites on Cloudflare's own network then connect directly and see your real
+  address, unless you block them.
 - **The download relay** runs in your own Cloudflare account, under Cloudflare's terms and your
   plan's limits. Heavy use may be throttled or stopped. Whether a site allows downloads through a
   relay is up to that site.
