@@ -1,5 +1,6 @@
-//! V2Ray servers (Settings › V2Ray): reading `vless://`, `vmess://` and `trojan://` links, and the
-//! configuration for the engine, Xray, that connects to them. `manager::v2ray` installs and runs it.
+//! V2Ray servers (Settings › V2Ray): reading `vless://`, `vmess://`, `trojan://` and `wireguard://`
+//! links and WireGuard's own configurations, and the configuration for the engine, Xray, that connects
+//! to them. `manager::v2ray` installs and runs it.
 
 use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
@@ -23,7 +24,7 @@ pub fn engine_asset() -> Option<&'static str> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Server {
     pub name: String,
-    /// `vless`, `vmess` or `trojan`; `http` or `socks` for a proxy.
+    /// `vless`, `vmess`, `trojan` or `wireguard`; `http` or `socks` for a proxy.
     pub kind: &'static str,
     /// `host:port`
     pub address: String,
@@ -32,6 +33,7 @@ pub struct Server {
 }
 
 /// The links in pasted text: one a line, or all of them in base64, as subscriptions give them.
+/// WireGuard configurations become links; one that can't is given back for [`parse`] to say why.
 pub fn links_in(text: &str) -> Vec<String> {
     let split = |t: &str| -> Vec<String> {
         t.split_whitespace()
@@ -39,7 +41,15 @@ pub fn links_in(text: &str) -> Vec<String> {
             .map(str::to_string)
             .collect()
     };
-    let found = split(text);
+    // ASCII only, so that the positions stay the same.
+    let lower = text.to_ascii_lowercase();
+    let mut starts: Vec<usize> = lower.match_indices("[interface]").map(|(i, _)| i).collect();
+    let mut found = split(&text[..starts.first().copied().unwrap_or(text.len())]);
+    starts.push(text.len());
+    for at in starts.windows(2) {
+        let conf = &text[at[0]..at[1]];
+        found.push(wireguard_link(conf).unwrap_or_else(|_| conf.to_string()));
+    }
     if !found.is_empty() {
         return found;
     }
@@ -48,11 +58,15 @@ pub fn links_in(text: &str) -> Vec<String> {
 
 pub fn parse(link: &str) -> Result<Server, String> {
     let link = link.trim();
+    if link.starts_with('[') {
+        return parse_wireguard(&wireguard_link(link)?);
+    }
     match link.split_once("://").map(|(s, _)| s.to_ascii_lowercase()) {
         Some(s) if s == "vless" => parse_url(link, "vless"),
         Some(s) if s == "trojan" => parse_url(link, "trojan"),
         Some(s) if s == "vmess" => parse_vmess(link),
-        _ => Err("Only vless://, vmess:// and trojan:// links work".into()),
+        Some(s) if s == "wireguard" => parse_wireguard(link),
+        _ => Err("Only vless://, vmess://, trojan:// and wireguard:// links work".into()),
     }
 }
 
@@ -199,7 +213,7 @@ pub(crate) const PRIVATE: &[&str] = &[
 /// Only IPv4 goes in, and IPv6 is blocked: many servers can't reach it, and it would go around the
 /// tunnel. Names are looked up through the server, at Google, because a Worker can't
 /// connect to Cloudflare's own resolver. QUIC is refused, so that browsers use TCP: a Worker
-/// carries no UDP but DNS. `cloudflare` is for our own Worker relay.
+/// carries no UDP but DNS. WireGuard carries it all. `cloudflare` is for our own Worker relay.
 ///
 /// On `stats`, a port of this computer, the engine says how much it carried: `device` through the
 /// server, `around` directly, without the home network and `own`.
@@ -242,7 +256,14 @@ pub fn tunnel_config(
     );
     // The first one is for everything no rule names. The computer's traffic has a second one to
     // the same server, to be counted apart from what comes in at the port.
-    let mut device = server.outbound.clone();
+    let wireguard = server.kind == "wireguard";
+    let mut device = if wireguard {
+        // A WireGuard key is good for one connection: two of them cut each other off. So this one
+        // leads to the port, and shares the connection behind it.
+        json!({"protocol": "socks", "settings": {"address": "127.0.0.1", "port": port}})
+    } else {
+        server.outbound.clone()
+    };
     device["tag"] = json!("device");
     c["outbounds"].as_array_mut().expect("a list").extend([
         device,
@@ -265,9 +286,11 @@ pub fn tunnel_config(
     if !sites.is_empty() {
         rules.push(json!({"inboundTag": ["tun"], "domain": sites, "outboundTag": "around"}));
     }
-    rules.push(json!({
-        "inboundTag": ["tun"], "network": "udp", "port": "443", "outboundTag": "block",
-    }));
+    if !wireguard {
+        rules.push(json!({
+            "inboundTag": ["tun"], "network": "udp", "port": "443", "outboundTag": "block",
+        }));
+    }
     if let Some(way) = cloudflare {
         let to = match way {
             OnCloudflare::Direct => "around",
@@ -409,6 +432,200 @@ fn parse_vmess(link: &str) -> Result<Server, String> {
     finish("vmess", get("ps"), host, port, settings, stream)
 }
 
+const WIREGUARD: &str = "This WireGuard configuration";
+
+/// WireGuard's own configuration (`[Interface]` and `[Peer]`) as the link other apps make of it.
+fn wireguard_link(conf: &str) -> Result<String, String> {
+    let mut peers = 0;
+    let mut interface: HashMap<String, String> = HashMap::new();
+    let mut peer: HashMap<String, String> = HashMap::new();
+    for line in conf.lines() {
+        let line = line.split(['#', ';']).next().unwrap_or_default().trim();
+        if line.starts_with('[') {
+            if line.eq_ignore_ascii_case("[peer]") {
+                peers += 1;
+            }
+        } else if let Some((k, v)) = line.split_once('=') {
+            let part = if peers == 0 {
+                &mut interface
+            } else {
+                &mut peer
+            };
+            // `Address`, `DNS` and `AllowedIPs` may come more than once.
+            let all = part.entry(k.trim().to_ascii_lowercase()).or_default();
+            if !all.is_empty() {
+                all.push(',');
+            }
+            all.push_str(v.trim());
+        }
+    }
+    match peers {
+        0 => return Err(format!("{WIREGUARD} has no [Peer]")),
+        1 => {}
+        _ => return Err("WireGuard configurations with several peers aren't supported".into()),
+    }
+    // AmneziaWG: a server that expects these understands nothing else.
+    let other = |k: &str, usual: &str| interface.get(k).is_some_and(|v| v != usual);
+    if ["s1", "s2", "s3", "s4"].iter().any(|k| other(k, "0"))
+        || [("h1", "1"), ("h2", "2"), ("h3", "3"), ("h4", "4")]
+            .iter()
+            .any(|(k, usual)| other(k, usual))
+    {
+        return Err("AmneziaWG servers aren't supported, only plain WireGuard".into());
+    }
+    let endpoint = peer
+        .get("endpoint")
+        .ok_or(format!("{WIREGUARD} has no Endpoint"))?;
+    let mut url = Url::parse(&format!("wireguard://{endpoint}"))
+        .map_err(|_| format!("{WIREGUARD}'s Endpoint can't be read"))?;
+    let key = interface
+        .get("privatekey")
+        .ok_or(format!("{WIREGUARD} has no PrivateKey"))?;
+    url.set_username(key)
+        .map_err(|()| format!("{WIREGUARD}'s Endpoint can't be read"))?;
+    {
+        let mut q = url.query_pairs_mut();
+        for (part, from, to) in [
+            (&peer, "publickey", "publickey"),
+            (&peer, "presharedkey", "presharedkey"),
+            (&interface, "address", "address"),
+            (&interface, "dns", "dns"),
+            (&interface, "mtu", "mtu"),
+            (&interface, "reserved", "reserved"),
+            (&peer, "reserved", "reserved"),
+            (&peer, "allowedips", "allowedips"),
+            (&peer, "persistentkeepalive", "keepalive"),
+        ] {
+            if let Some(v) = part.get(from).filter(|v| !v.is_empty()) {
+                q.append_pair(to, v);
+            }
+        }
+    }
+    Ok(url.into())
+}
+
+/// `wireguard://<private key>@host:port?publickey=…&address=…&reserved=1,2,3&mtu=1280#name`
+fn parse_wireguard(link: &str) -> Result<Server, String> {
+    let url = Url::parse(link).map_err(|_| BROKEN)?;
+    let host = url.host_str().unwrap_or_default();
+    let host = decoded(host.trim_start_matches('[').trim_end_matches(']'));
+    if host.is_empty() {
+        return Err(BROKEN.into());
+    }
+    let p: HashMap<String, String> = url
+        .query_pairs()
+        .map(|(k, v)| (k.to_ascii_lowercase(), v.trim().to_string()))
+        .filter(|(_, v)| !v.is_empty())
+        .collect();
+    let list = |k: &str| -> Vec<&str> {
+        let all = p.get(k).map_or("", String::as_str).split(',');
+        all.map(str::trim).filter(|v| !v.is_empty()).collect()
+    };
+    // Some apps leave the `+` of base64 as it is, which reads as a space.
+    let key = |v: &str, what: &str| {
+        let v = v.trim().replace(' ', "+");
+        match base64_bytes(&v) {
+            Some(k) if k.len() == 32 => Ok(v),
+            _ => Err(format!("{WIREGUARD}'s {what} is missing or incomplete")),
+        }
+    };
+    let secret = key(&decoded(url.username()), "private key")?;
+    let public = p.get("publickey").map_or("", String::as_str);
+    let address = address(&host, url.port().unwrap_or(51820));
+    let mut peer = json!({"publicKey": key(public, "public key")?, "endpoint": address});
+    if let Some(shared) = p.get("presharedkey") {
+        peer["preSharedKey"] = json!(key(shared, "preshared key")?);
+    }
+    let is_range = |v: &&str| {
+        let ip = v.split_once('/').map_or(*v, |(ip, _)| ip);
+        ip.parse::<std::net::IpAddr>().is_ok()
+    };
+    let own = list("address");
+    if own.is_empty() || !own.iter().all(is_range) {
+        return Err(format!("{WIREGUARD}'s Address is missing or can't be read"));
+    }
+    let allowed = list("allowedips");
+    if !allowed.iter().all(is_range) {
+        return Err(format!("{WIREGUARD}'s AllowedIPs can't be read"));
+    }
+    if !allowed.is_empty() {
+        peer["allowedIPs"] = json!(allowed);
+    }
+    let number = |k: &str| -> Result<Option<u16>, String> {
+        let v = p.get(k).filter(|v| *v != "off");
+        v.map(|v| {
+            v.parse()
+                .map_err(|_| format!("{WIREGUARD}'s {k} can't be read"))
+        })
+        .transpose()
+    };
+    if let Some(secs) = number("keepalive")? {
+        peer["keepAlive"] = json!(secs);
+    }
+    let mut settings = json!({
+        "secretKey": secret,
+        "address": own,
+        "peers": [peer],
+        "mtu": number("mtu")?.filter(|n| *n != 0).unwrap_or(1420),
+        // Its own network stack everywhere, as on Windows.
+        "noKernelTun": true,
+    });
+    // `DNS` may name search domains too.
+    let mut dns = list("dns");
+    dns.retain(|v| v.parse::<std::net::IpAddr>().is_ok());
+    if !dns.is_empty() {
+        settings["remoteDNS"] = json!(dns);
+    }
+    if let Some(v) = p.get("reserved") {
+        settings["reserved"] = json!(reserved(v).ok_or(format!(
+            "{WIREGUARD}'s Reserved isn't three numbers up to 255"
+        ))?);
+    }
+    let name = decoded(url.fragment().unwrap_or_default());
+    let name = match name.trim() {
+        "" if host.ends_with(".cloudflareclient.com") => "Cloudflare WARP".to_string(),
+        "" => host,
+        name => name.to_string(),
+    };
+    Ok(Server {
+        name,
+        kind: "wireguard",
+        address,
+        outbound: json!({"protocol": "wireguard", "settings": settings}),
+    })
+}
+
+/// Cloudflare WARP's three bytes: `1, 2, 3`, `[1, 2, 3]`, or in base64.
+fn reserved(v: &str) -> Option<[u8; 3]> {
+    let bytes = if v.contains(',') {
+        let v = v.trim_start_matches('[').trim_end_matches(']');
+        let bytes: Result<Vec<u8>, _> = v.split(',').map(|n| n.trim().parse()).collect();
+        bytes.ok()?
+    } else {
+        base64_bytes(&v.replace(' ', "+"))?
+    };
+    bytes.try_into().ok()
+}
+
+/// The host in a WireGuard server's link. The engine would look it up through the very tunnel
+/// that leads there.
+pub fn wireguard_host(link: &str) -> Option<String> {
+    let url = Url::parse(link.trim()).ok()?;
+    let host = url.host_str().filter(|_| url.scheme() == "wireguard")?;
+    Some(decoded(host))
+}
+
+/// The same link with the host's address in its place.
+pub fn wireguard_at(link: &str, ip: std::net::IpAddr) -> Option<String> {
+    let mut url = Url::parse(link.trim()).ok()?;
+    let host = match ip {
+        std::net::IpAddr::V4(ip) => ip.to_string(),
+        std::net::IpAddr::V6(ip) => format!("[{ip}]"),
+    };
+    url.set_host(Some(&host)).ok()?;
+    Some(url.into())
+}
+
 fn finish(
     kind: &'static str,
     name: String,
@@ -530,8 +747,13 @@ impl Stream {
     }
 }
 
-/// Text in base64, in either alphabet, with or without padding and line breaks.
 fn base64_text(s: &str) -> Option<String> {
+    let text = String::from_utf8(base64_bytes(s)?).ok()?;
+    Some(text).filter(|t| !t.is_empty())
+}
+
+/// What base64 says, in either alphabet, with or without padding and line breaks.
+fn base64_bytes(s: &str) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(s.len() * 3 / 4);
     let (mut bits, mut n) = (0u32, 0);
     for b in s.bytes().filter(|b| !b.is_ascii_whitespace()) {
@@ -552,7 +774,7 @@ fn base64_text(s: &str) -> Option<String> {
             bits &= (1 << n) - 1;
         }
     }
-    String::from_utf8(out).ok().filter(|t| !t.is_empty())
+    Some(out)
 }
 
 #[cfg(test)]
@@ -701,6 +923,119 @@ pub(crate) mod tests {
         );
         assert_eq!(links_in(" trojan://a@b:1 \r\n\r\nnote").len(), 1);
         assert!(links_in("hello there").is_empty());
+    }
+
+    /// Made up for the tests: the client's private key, and the server's public one.
+    const SECRET: &str = "YBhideRheejlaHjbfe//A01tyTs1lnHKF5BWH2+4CUU=";
+    const PUBLIC: &str = "0lfTSF+pRYiDIT/ytlwsGpS9y6Z/X35pZHM2QMX91Aw=";
+
+    fn warp() -> String {
+        format!(
+            "[Interface]\r\nPrivateKey = {SECRET}\r\nAddress = 172.16.0.2/32\r\nAddress = 2606:4700:110::2/128\r\n\
+             DNS = 1.1.1.1, home.example\r\nMTU = 1280\r\nReserved = 240, 25, 146 # mine\r\n\r\n\
+             [Peer]\r\nPublicKey = {PUBLIC}\r\nAllowedIPs = 0.0.0.0/0, ::/0\r\n\
+             Endpoint = engage.cloudflareclient.com:2408\r\n"
+        )
+    }
+
+    #[test]
+    fn a_wireguard_configuration_becomes_a_link() {
+        let links = links_in(&format!("trojan://a@b:1\n{}{}", warp(), warp()));
+        assert_eq!(links.len(), 3);
+        assert_eq!(links[1], links[2]);
+        let s = parse(&links[1]).unwrap();
+        assert_eq!((s.name.as_str(), s.kind), ("Cloudflare WARP", "wireguard"));
+        assert_eq!(s.address, "engage.cloudflareclient.com:2408");
+        assert_eq!(
+            s.outbound["settings"],
+            json!({
+                "secretKey": SECRET,
+                "address": ["172.16.0.2/32", "2606:4700:110::2/128"],
+                "peers": [{
+                    "publicKey": PUBLIC, "endpoint": "engage.cloudflareclient.com:2408",
+                    "allowedIPs": ["0.0.0.0/0", "::/0"],
+                }],
+                "mtu": 1280, "noKernelTun": true, "remoteDNS": ["1.1.1.1"],
+                "reserved": [240, 25, 146],
+            })
+        );
+        assert_eq!(parse(&warp()).unwrap(), s);
+
+        // Before the whole device goes through it, its host is looked up.
+        let host = wireguard_host(&links[1]).unwrap();
+        assert_eq!(host, "engage.cloudflareclient.com");
+        for (ip, at) in [
+            ("162.159.192.1", "162.159.192.1:2408"),
+            ("2001:db8::1", "[2001:db8::1]:2408"),
+        ] {
+            let there = parse(&wireguard_at(&links[1], ip.parse().unwrap()).unwrap()).unwrap();
+            assert_eq!(there.address, at);
+            assert_eq!(there.outbound["settings"]["secretKey"], SECRET);
+        }
+        assert!(wireguard_host("trojan://a@b:1").is_none());
+    }
+
+    #[test]
+    fn wireguard_links_of_other_apps() {
+        // The public key's `+` and `/` left as they are, and the reserved bytes in base64.
+        let link = format!(
+            "wireguard://{}@[2001:db8::1]?PublicKey={PUBLIC}&address=10.0.0.2&reserved=8BmS&keepalive=25#Home",
+            SECRET.replace('/', "%2F").replace('=', "%3D")
+        );
+        let s = parse(&link).unwrap();
+        assert_eq!(
+            (s.name.as_str(), s.address.as_str()),
+            ("Home", "[2001:db8::1]:51820")
+        );
+        let settings = &s.outbound["settings"];
+        assert_eq!(settings["secretKey"], SECRET);
+        assert_eq!(settings["peers"][0]["publicKey"], PUBLIC);
+        assert_eq!(settings["peers"][0]["keepAlive"], 25);
+        assert_eq!(settings["reserved"], json!([240, 25, 146]));
+        assert_eq!(settings["mtu"], 1420);
+    }
+
+    #[test]
+    fn wireguard_that_cannot_work_says_why() {
+        for (from, to, why) in [
+            ("[Peer]", "[Other]", "no [Peer]"),
+            ("[Peer]", "[Peer]\n[Peer]", "several peers"),
+            ("Endpoint", "End", "no Endpoint"),
+            ("PrivateKey", "Key", "no PrivateKey"),
+            (SECRET, "c2hvcnQ=", "private key"),
+            (PUBLIC, "", "public key"),
+            ("Address", "Adr", "Address"),
+            ("240, 25, 146", "1, 2, 256", "Reserved"),
+            ("::/0", "all", "AllowedIPs"),
+            ("MTU = 1280", "H1 = 77", "AmneziaWG"),
+        ] {
+            let conf = warp().replace(from, to);
+            let links = links_in(&conf);
+            assert_eq!(links.len(), 1);
+            let e = parse(&links[0]).unwrap_err();
+            assert!(e.contains(why), "{from}: {e}");
+            assert!(!e.contains(SECRET));
+        }
+    }
+
+    #[test]
+    fn the_whole_device_shares_the_one_wireguard_connection() {
+        let s = parse(&warp()).unwrap();
+        let c = tunnel_config(&s, 10818, &[], &[], None, 10819);
+        let out = c["outbounds"].as_array().unwrap();
+        assert_eq!(
+            out.iter().filter(|o| o["protocol"] == "wireguard").count(),
+            1
+        );
+        // What comes in at the port has no rule, so it takes the first one.
+        assert_eq!(out[0]["protocol"], "wireguard");
+        assert_eq!(
+            out[1],
+            json!({"tag": "device", "protocol": "socks", "settings": {"address": "127.0.0.1", "port": 10818}})
+        );
+        // QUIC goes through.
+        let rules = c["routing"]["rules"].as_array().unwrap();
+        assert!(rules.iter().all(|r| r["outboundTag"] != "block"));
     }
 
     #[test]

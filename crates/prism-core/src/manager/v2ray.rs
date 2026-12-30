@@ -534,7 +534,17 @@ impl Core {
             )));
         }
         let (link, relay) = match &w.relay {
-            None => (w.link.clone(), None),
+            None => {
+                let mut link = w.link.clone();
+                if w.tunnel.is_some()
+                    && let Some(host) = v2ray::wireguard_host(&link)
+                {
+                    let ips = self.find_host(&host).await.map_err(passing)?;
+                    link = v2ray::wireguard_at(&link, ips[0])
+                        .ok_or_else(|| lasting("The server's address can't be read"))?;
+                }
+                (link, None)
+            }
             Some(relay) => {
                 let direct =
                     matches!(&w.tunnel, Some(t) if t.cloudflare == Some(OnCloudflare::Direct));
@@ -1197,6 +1207,34 @@ mod tests {
         server
     }
 
+    /// Made up for the tests.
+    const WG_SERVER: &str = "MITRIV6O6lGZ15AsrWsndDpSakIpbzaiHmnvwTAhXGE=";
+    const WG_CLIENT: &str = "YBhideRheejlaHjbfe//A01tyTs1lnHKF5BWH2+4CUU=";
+
+    /// The same as a WireGuard server on `port`, and the configuration that leads to it.
+    async fn wireguard_end(exe: &Path, port: u16, access_log: &str) -> (Spawned, String) {
+        let config = serde_json::json!({
+            "log": {"loglevel": "warning", "access": access_log},
+            "inbounds": [{
+                "listen": "127.0.0.1", "port": port, "protocol": "wireguard",
+                "settings": {
+                    "secretKey": WG_SERVER, "address": ["172.16.0.1/32"], "mtu": 1280,
+                    "noKernelTun": true,
+                    "peers": [{"publicKey": "HRyJ3k63534SPFBs6ujScbPtWswSrYYAlfRR0nBDICE=", "allowedIPs": ["172.16.0.2/32"]}],
+                },
+            }],
+            "outbounds": [{"protocol": "freedom", "settings": {"finalRules": [{"action": "allow"}]}}],
+        });
+        let Ok(server) = spawn_engine(exe, &config.to_string(), &Said::default()).await else {
+            panic!("the server doesn't start");
+        };
+        let conf = format!(
+            "[Interface]\nPrivateKey = {WG_CLIENT}\nAddress = 172.16.0.2/32\nMTU = 1280\n\
+             [Peer]\nPublicKey = 0lfTSF+pRYiDIT/ytlwsGpS9y6Z/X35pZHM2QMX91Aw=\nAllowedIPs = 0.0.0.0/0\nEndpoint = localhost:{port}\n"
+        );
+        (server, conf)
+    }
+
     /// Sends this whole computer through a server of its own for a moment (ci.yml runs it, as
     /// administrator). The server runs from the tools folder, whose programs connect directly.
     #[cfg(windows)]
@@ -1331,6 +1369,48 @@ mod tests {
         assert_eq!(curl("https://example.com/").await.0, "200");
         assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "000");
 
+        // The same through WireGuard, which carries UDP too.
+        let wg_log = dir.path().join("wireguard.log");
+        let (wireguard, conf) = wireguard_end(&exe, free_port(), &wg_log.to_string_lossy()).await;
+        let runs = core.0.v2ray.run.load(Ordering::SeqCst);
+        core.v2ray_add(&conf).unwrap();
+        let again = |s: &V2rayStatus| {
+            core.0.v2ray.run.load(Ordering::SeqCst) > runs + 1 && s.ping_ms.is_some()
+        };
+        let s = until(&core, 60, again).await;
+        assert!(s.tunnel && s.ping_ms.is_some(), "{s:?}");
+        // By turns: two connections with the same key would cut each other off.
+        for _ in 0..3 {
+            let got = curl(GOOGLE).await;
+            assert_eq!(got.0, "204");
+            let seen = std::fs::read_to_string(&wg_log).unwrap();
+            assert!(
+                seen.contains(&format!("tcp:{}:443", got.1)),
+                "{got:?}: {seen}"
+            );
+            let r = through(port).unwrap().get(GOOGLE).send().await.unwrap();
+            assert_eq!(r.status(), 204);
+        }
+        assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "000");
+        // Whether anybody answers there doesn't matter, only the way it takes.
+        let udp = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+        udp.send_to(b"hello", "8.8.4.4:443").unwrap();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let seen = std::fs::read_to_string(&wg_log).unwrap();
+        println!("{seen}");
+        // This test is the app itself, whose own connections go around the tunnel.
+        assert!(!seen.contains("udp:8.8.4.4:443"));
+        let sent = command(Path::new("powershell.exe"))
+            .args(["-NoProfile", "-Command", "$u = New-Object Net.Sockets.UdpClient; [void]$u.Send([byte[]](1..20), 20, '8.8.4.4', 443); Start-Sleep 2"])
+            .status()
+            .await
+            .unwrap();
+        assert!(sent.success());
+        let seen = std::fs::read_to_string(&wg_log).unwrap();
+        assert!(seen.contains("udp:8.8.4.4:443"), "{seen}");
+
+        drop(wireguard);
+
         // The same through a proxy with a password, without asking for permission again.
         core.update_settings(&serde_json::json!({
             "v2ray": {"enabled": false},
@@ -1437,6 +1517,43 @@ mod tests {
             .await
             .unwrap();
         assert!(got == data, "{} bytes", got.len());
+
+        // And through WireGuard. Its network has no way to 127.0.0.1, so to this computer's own address.
+        let own_ip = {
+            let s = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+            s.connect("8.8.8.8:53").unwrap();
+            s.local_addr().unwrap().ip()
+        };
+        let there = tokio::net::TcpListener::bind((own_ip, 0)).await.unwrap();
+        let url = format!("http://{}/", there.local_addr().unwrap());
+        tokio::spawn(async move {
+            use tokio::io::{AsyncReadExt, AsyncWriteExt};
+            while let Ok((mut s, _)) = there.accept().await {
+                let _ = s.read(&mut [0; 4096]).await;
+                let head =
+                    "HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n";
+                let _ = s.write_all(head.as_bytes()).await;
+                let _ = s.write_all(&[7; 1_000_000]).await;
+                let _ = s.shutdown().await;
+            }
+        });
+        let (_wireguard, conf) = wireguard_end(&exe, free_port(), "none").await;
+        assert_eq!(core.v2ray_add(&conf).unwrap(), 1);
+        assert_eq!(core.settings().v2ray.chosen().unwrap().kind, "wireguard");
+        let mut got = 0;
+        // The engine starts again with it.
+        for _ in 0..40 {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            if let Ok(r) = through(port).unwrap().get(&url).send().await
+                && let Ok(b) = r.bytes().await
+            {
+                got = b.len();
+                if got == 1_000_000 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(got, 1_000_000, "{:?}", core.v2ray_status());
 
         // Off: the engine is gone, and its port with it.
         core.update_settings(&serde_json::json!({"v2ray": {"enabled": false}}))

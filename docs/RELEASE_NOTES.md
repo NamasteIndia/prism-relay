@@ -1,7 +1,18 @@
-# Prism Relay 1.10.0 — One beam. Many rays. Any route.
+# Prism Relay 1.11.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.11.0
+
+- **WireGuard servers in Settings › V2Ray.** Paste a WireGuard configuration, from `[Interface]` to the last line, or a `wireguard://`
+  link. Files, torrents, the browser or the whole device then go through that server, with the same switches and kill switch
+  as V2Ray's.
+- **Whole device through WireGuard carries UDP too**, so calls, games and QUIC work, and sites on Cloudflare go through the server
+  like all others. IPv6 stays blocked, as with the other servers.
+- **Cloudflare WARP** should work this way, with a configuration made by another tool such as wgcf. Prism Relay doesn't create one: Cloudflare
+  offers no official way to, and may block such tools at any time. WARP gives you an address in your own country, so it doesn't replace the relay's regions.
+- Configurations with several peers and AmneziaWG servers aren't supported.
 
 ## What's new in 1.10.0
 

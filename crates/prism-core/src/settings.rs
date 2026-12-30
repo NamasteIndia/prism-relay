@@ -548,11 +548,11 @@ impl Proxy {
 pub struct V2rayServer {
     pub id: String,
     pub name: String,
-    /// `vless`, `vmess` or `trojan`.
+    /// `vless`, `vmess`, `trojan` or `wireguard`.
     pub kind: String,
     /// `host:port`
     pub address: String,
-    /// Holds the server's ID or password.
+    /// Holds the server's ID, password or private key.
     pub link: String,
 }
 
