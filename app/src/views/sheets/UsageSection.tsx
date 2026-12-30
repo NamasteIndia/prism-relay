@@ -60,7 +60,8 @@ function ticksFor(m: Metric, max: number): number[] {
   return Array.from({ length: Math.max(1, Math.ceil(max / step)) + 1 }, (_, i) => i * step);
 }
 
-function label(key: string, long = false): string {
+/** An hour, day or month of the history in words. */
+export function keyLabel(key: string, long = false): string {
   const f: Intl.DateTimeFormatOptions =
     key.length === 7 ? { month: long ? "long" : "short", year: "numeric" } : key.length === 10 ? { day: "numeric", month: "short", ...(long && { weekday: "short" }) } : { hour: "numeric", minute: "2-digit", ...(long && { day: "numeric", month: "short" }) };
   return new Intl.DateTimeFormat(getLocale(), f).format(at(key));
@@ -271,7 +272,7 @@ function UsageChart({ metric, name, keys, points }: { metric: Metric; name: stri
         <div className="schart__cols">
           {keys.map((key) => {
             const p = by.get(key);
-            const tip = p ? [label(key, true), t("Average {value}", { value: show(metric, p[metric]) }), t("Peak: {value}", { value: show(metric, peakOf(p, metric)) }), t("Open for {time}", { time: formatDuration(p.secs) })].join(" · ") : label(key, true);
+            const tip = p ? [keyLabel(key, true), t("Average {value}", { value: show(metric, p[metric]) }), t("Peak: {value}", { value: show(metric, peakOf(p, metric)) }), t("Open for {time}", { time: formatDuration(p.secs) })].join(" · ") : keyLabel(key, true);
             return (
               <div key={key} className="schart__col" data-tip={tip} data-tip-now="">
                 {p && (
@@ -286,9 +287,9 @@ function UsageChart({ metric, name, keys, points }: { metric: Metric; name: stri
         </div>
       </div>
       <div className="schart__x">
-        <span>{label(keys[0])}</span>
-        {keys.length > 2 && <span>{label(keys[middle])}</span>}
-        <span>{label(keys[keys.length - 1])}</span>
+        <span>{keyLabel(keys[0])}</span>
+        {keys.length > 2 && <span>{keyLabel(keys[middle])}</span>}
+        <span>{keyLabel(keys[keys.length - 1])}</span>
       </div>
     </div>
   );

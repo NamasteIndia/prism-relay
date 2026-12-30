@@ -8,6 +8,7 @@ use std::sync::{Mutex, PoisonError};
 pub enum Carried {
     /// A download from a link.
     Link,
+    /// A torrent's peers, through the tunnel.
     Torrent,
     /// The whole-device tunnel, through the relay.
     Device,
@@ -18,10 +19,13 @@ pub enum Carried {
 /// What went one way since the last [`take_traffic`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Moved {
+    /// Whose bytes they are.
     pub what: Carried,
     /// The relay's host; empty for [`Carried::Around`].
     pub host: String,
+    /// Bytes that came in.
     pub received: u64,
+    /// Bytes that went out.
     pub sent: u64,
     /// Requests the Worker answered.
     pub requests: u64,

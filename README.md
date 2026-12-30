@@ -52,6 +52,7 @@ Prism Relay is everything Prism is, plus:
 | 🌏 **Relay regions in 31 countries** | Send files and torrents through a copy of your Worker in Singapore, Japan, India, Germany, the UK, the US, Brazil, South Africa and more. The list shows each region's flag and its live ping from your computer, and switching is one click. You also see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
 | 📶 **The relay at a glance** | Its ping, address and data centre are in the status bar, in Settings and in the browser popup, and each download says whether the relay carries it. |
 | 🌱 **Seeding you control** | Share finished torrents up to a ratio or a time, with an upload limit and the total you have shared. It goes on after a restart. |
+| 📶 **Relay usage** | What your relay received and sent, live and by hour, day or month: links, torrents and Whole device apart. Amounts only, kept on your computer. |
 | 📈 **Resource usage** | The memory, processor time and speeds of Prism Relay, now and over the last two years. Measured and kept on your computer only. |
 | 🔄 **Updates from this edition** | The app updates itself from this repository's signed releases. |
 | ✨ **More glass, more motion** | A deeper liquid-glass layer and gentle animations, which step back when you turn off transparency or motion. |
@@ -149,6 +150,8 @@ All of them show made-up sample downloads and addresses.
 | **Torrents** — seeding, limits and trackers in one place | **Resource usage** — memory, processor and speeds over time |
 | ![Browser integration](docs/screenshots/settings-browser-integration.webp) | ![Settings › Appearance](docs/screenshots/settings-appearance.webp) |
 | **Browser integration** — step by step, with a repair button | **Appearance** — light or dark, and your accent colour |
+| ![Settings › Relay usage](docs/screenshots/settings-traffic.webp) | |
+| **Relay usage** — links, torrents and the whole device, live and by day | |
 
 ## 📊 Benchmarks
 

@@ -24,7 +24,7 @@ import type {
   SharedTorrent,
   RegionPing, RelayStatus, V2rayStatus,
   Speeds,
-  UsageNow,
+  TrafficHistory, TrafficNow, TrafficPoint, UsageNow,
   UsagePoint,
 } from "./types";
 
@@ -756,6 +756,69 @@ function demoUsage(from: string, to: string, by: "hour" | "day" | "month") {
   return { points: [...groups].map(([key, ps]) => sum(key, ps)), total: sum("", hours), since: usageCleared ? null : first };
 }
 
+/** Settings › Relay usage: a year of made-up traffic. */
+let trafficCleared = false;
+const demoLive = Object.fromEntries((["link", "torrent", "device"] as const).map((k, n) => [k, { download: Array.from({ length: 60 }, (_, i) => demoFlow(n, i)), upload: Array.from({ length: 60 }, (_, i) => demoFlow(n + 3, i)) }])) as unknown as TrafficNow;
+let demoSecond = 60;
+
+function demoFlow(n: number, i: number) {
+  const usual = [11.4, 3.2, 3.6, 0.21, 2.1, 0.3][n] * MB;
+  return Math.max(0, usual * (0.8 + 0.22 * Math.sin(i / 7 + n * 2) + 0.1 * Math.sin(i / 2.1 + n) + 0.12 * (demoRandom() - 0.5)));
+}
+
+function demoTrafficNow(): TrafficNow {
+  demoSecond++;
+  (["link", "torrent", "device"] as const).forEach((k, n) => {
+    demoLive[k] = { download: [...demoLive[k].download.slice(1), demoFlow(n, demoSecond)], upload: [...demoLive[k].upload.slice(1), demoFlow(n + 3, demoSecond)] };
+  });
+  return { ...demoLive };
+}
+
+function demoTraffic(from: string, to: string, by: "hour" | "day" | "month"): TrafficHistory {
+  const point = (key: string): TrafficPoint => ({ key, link: { received: 0, sent: 0 }, torrent: { received: 0, sent: 0 }, device: { received: 0, sent: 0 } });
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const points = new Map<string, TrafficPoint>();
+  const total = point("");
+  const first = Date.now() - 360 * 86_400_000;
+  const end = trafficCleared ? 0 : Math.min(Date.now(), new Date(`${to}T23:59:59`).getTime());
+  for (let at = Math.max(new Date(`${from}T00:00:00`).getTime(), first); at <= end; at += 3_600_000) {
+    const d = new Date(at);
+    const random = (n: number) => {
+      const x = Math.sin((Math.floor(at / 3_600_000) + n * 977) * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const day = (n: number) => {
+      const x = Math.sin((Math.floor(at / 86_400_000) + n * 131) * 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    if (d.getHours() < 7) continue;
+    const day_ = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const key = { hour: `${day_}T${pad(d.getHours())}`, day: day_, month: day_.slice(0, 7) }[by];
+    const p = points.get(key) ?? point(key);
+    points.set(key, p);
+    const received = { link: random(1) ** 2 * day(1) * 900 * MB, torrent: day(2) < 0.35 ? 0 : random(2) ** 2 * day(3) * 1100 * MB, device: (0.2 + random(3)) * (0.3 + day(4)) * 260 * MB };
+    const share = { link: 0.012, torrent: 0.25 + day(5) * 0.4, device: 0.08 + day(6) * 0.08 };
+    for (const k of ["link", "torrent", "device"] as const) {
+      for (const x of [p, total]) {
+        x[k].received += received[k];
+        x[k].sent += received[k] * share[k];
+      }
+    }
+  }
+  const device = (way: string, part: number) => ({ way, received: total.device.received * part, sent: total.device.sent * part });
+  const ways = [device("relay", 0.71), device("direct", 0.29)];
+  const relayed = (["link", "torrent"] as const).reduce((n, k) => n + total[k].received + total[k].sent, ways[0].received + ways[0].sent);
+  const any = total.device.received > 0;
+  return {
+    points: [...points.values()],
+    total,
+    ways: any ? ways : [],
+    regions: any ? [["frankfurt", 0.62], ["tokyo", 0.27], ["", 0.11]].map(([region, part]) => ({ region: String(region), bytes: relayed * Number(part) })) : [],
+    since: trafficCleared ? null : new Date(first).toISOString().slice(0, 10),
+    requestsToday: trafficCleared ? 0 : 18_240 + demoSecond * 3,
+  };
+}
+
 /** The demo's last minute; asked every second. */
 const demoSpeeds: Speeds = { download: Array.from({ length: 60 }, (_, i) => (24 + 9 * Math.sin(i / 6) + 3 * Math.sin(i * 1.7)) * MB), upload: Array(60).fill(0) };
 const demoPings = [52, 48, 61, 47, 55, 49, 130, 46, 51, 47];
@@ -1105,6 +1168,11 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   usage_history: ({ from, to, by }) => demoUsage(String(from), String(to), by as "hour" | "day" | "month"),
   clear_usage: () => {
     usageCleared = true;
+  },
+  traffic_now: () => demoTrafficNow(),
+  traffic_history: ({ from, to, by }) => demoTraffic(String(from), String(to), by as "hour" | "day" | "month"),
+  clear_traffic: () => {
+    trafficCleared = true;
   },
   clear_statistics: () => {
     statsCleared = true;

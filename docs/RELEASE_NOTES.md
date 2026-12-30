@@ -1,7 +1,20 @@
-# Prism Relay 1.9.1 — One beam. Many rays. Any route.
+# Prism Relay 1.10.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.10.0
+
+- **Settings › Relay usage.** How much your relay received and sent, with downloads from links, torrents and Whole device counted
+  apart. Three live graphs show the speeds right now.
+- **Any days you like.** Today by the hour, the last 7 or 30 days, the last 12 months, or your own dates from – to, by day or by month,
+  as a graph and as a table. Export CSV saves the days on screen for a spreadsheet.
+- **Where it went.** Totals for each relay region, and for Whole device how much went through the relay, your proxy, V2Ray or directly,
+  such as sites on Cloudflare, which a Worker can't connect to.
+- **Worker requests today**, beside the 100,000 a day of Cloudflare's free plan. Only this app's are counted, not those of other
+  devices with the same Worker.
+- Counting starts with this version: earlier traffic through the relay wasn't recorded. Only amounts are kept, on your computer, for about
+  two years, never addresses or file names, and Clear removes them.
 
 ## What's new in 1.9.1
 

@@ -115,6 +115,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 - Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.
+- Relay usage (`traffic.rs` in the engine and in core, `manager/traffic.rs`, table `traffic`, Settings › Relay usage, since 1.10.0):
+  the engine counts what the relay carries where it passes (`HttpStream::next_chunk`, the tunnel's `pump`), by `Carried`; anything new that
+  goes through the Worker must be counted there too. What the whole-device tunnel carries beside the relay is read from Xray's
+  `/debug/vars` on a free local port, from its outbounds `device` and `around`; with the relay only `around`, or it would count twice.
+  Prism Relay's own connections go out by `direct` and aren't counted as the device's. Stored by hour, amounts only, for 800 days.
 - Capture off: the extension's switches save at once (`options.ts`), and the app answers `captureOff` to messages with
   `source: "capture"` while `capture.enabled` is off.
 - Statistics group sites by registrable domain (`stats::site_domain`, `psl` crate, ICANN part only).

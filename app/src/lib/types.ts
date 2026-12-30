@@ -640,6 +640,30 @@ export interface UsageHistory {
   since: string | null;
 }
 
+/** What the relay and the whole-device tunnel carried (traffic.rs). */
+export type TrafficKind = "link" | "torrent" | "device";
+
+export interface TrafficAmount {
+  received: number;
+  sent: number;
+}
+
+export type TrafficNow = Record<TrafficKind, Speeds>;
+
+/** An hour (`2026-12-29T14`), day or month, or the whole range. */
+export type TrafficPoint = Record<TrafficKind, TrafficAmount> & { key: string };
+
+export interface TrafficHistory {
+  points: TrafficPoint[];
+  total: TrafficPoint;
+  /** The whole device's, by `relay`, `v2ray`, `proxy` or `direct`. */
+  ways: (TrafficAmount & { way: string })[];
+  /** "" is the main Worker. */
+  regions: { region: string; bytes: number }[];
+  since: string | null;
+  requestsToday: number;
+}
+
 export interface Bootstrap {
   version: string;
   items: DownloadItem[];

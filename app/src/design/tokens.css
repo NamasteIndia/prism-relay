@@ -29,6 +29,8 @@
    1. Theme-independent tokens
    -------------------------------------------------------------------------- */
 :root {
+  /* Settings › Relay usage: the same in every accent, so that a colour always means the same traffic. */
+  --traffic-link: #6461f2; --traffic-torrent: #14a3b8; --traffic-device: #d98a1f;
   /* ---- Typography ------------------------------------------------------ */
   --font-sans: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI",
     system-ui, -apple-system, "Helvetica Neue", Arial, "Microsoft YaHei UI", "Microsoft YaHei",

@@ -302,10 +302,80 @@
 .uchart__legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent-solid); }
 @media (max-width: 760px) { .umetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* ---- Settings › Relay usage --------------------------------------------------------------- */
+.tname { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-tertiary); }
+.tname i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tlive { display: grid; gap: 6px; padding: 12px 14px; min-width: 0; overflow: hidden; }
+.tlive__v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; white-space: nowrap; }
+.tlive__v b { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.tlive__v span { font-size: 12px; color: var(--text-secondary); }
+.tlive__v .icon { margin-inline-end: 4px; vertical-align: -0.1em; color: var(--text-tertiary); }
+.tlive svg:not(.icon) { display: block; width: 100%; height: 40px; }
+.tlive path { fill: none; stroke: var(--c); stroke-width: 1.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tlive .tlive__area { fill: var(--c); fill-opacity: 0.16; stroke: none; }
+.tlive .tlive__up { stroke-opacity: 0.45; }
+.tlive__move { animation: traffic-slide 1s linear backwards; }
+@keyframes traffic-slide { from { transform: translateX(var(--step)); } }
+.tdates { animation: traffic-in 260ms var(--ease-out) backwards; }
+@keyframes traffic-in { from { opacity: 0; transform: translateX(-8px); } }
+/* The choice slides to the one just picked. */
+@supports (anchor-scope: --pick) {
+  :is(.ubar, .tbar) .segmented { position: relative; isolation: isolate; anchor-scope: --pick; }
+  :is(.ubar, .tbar) .segmented__item[aria-selected="true"] { anchor-name: --pick; }
+  :is([data-theme], [data-theme="light"]) :is(.ubar, .tbar) .segmented__item[aria-selected="true"] { background: none; box-shadow: none; }
+  :is(.ubar, .tbar) .segmented::before {
+    content: ""; position: absolute; z-index: -1; position-anchor: --pick;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 6px; background: var(--surface-overlay);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px var(--border-subtle);
+    transition: inset 320ms var(--ease-out);
+  }
+  [data-theme="light"] :is(.ubar, .tbar) .segmented::before { background: #fff; box-shadow: 0 1px 2px rgb(16 20 40 / 0.12), 0 0 0 1px rgb(16 20 40 / 0.05); }
+}
+.ttiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 14px 16px 0; }
+.ttile { display: grid; align-content: start; justify-items: start; gap: 3px; padding: 10px 12px; min-width: 0; border-radius: 10px; background: var(--state-hover); }
+.ttile > b { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.tboth { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.tboth .icon { margin-inline-end: 2px; vertical-align: -0.12em; color: var(--text-tertiary); }
+.tbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 0; }
+.lgnd { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.lgnd .tname { color: var(--text-secondary); }
+.tchart .schart__plot { height: 190px; }
+/* Columns rise one after another, and change their height and shares when the direction changes. */
+.tcol { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 22px; overflow: hidden; border-radius: 4px 4px 0 0; transform-origin: bottom; transition: height 520ms var(--ease-out); animation: traffic-rise 620ms var(--ease-out) calc(var(--i) * 420ms) backwards; }
+@keyframes traffic-rise { from { transform: scaleY(0); opacity: 0.4; } }
+.uchart.tchart .schart__col i { position: static; flex: 0 1 0; width: 100%; max-width: none; min-height: 0; border-radius: 0; background: var(--c); animation: none; transition: flex-grow 520ms var(--ease-out); }
+.uchart.tchart .schart__col i[data-none] { margin-top: -2px; }
+.tchart .schart__grid span, .tchart .schart__x { animation: traffic-fade 420ms var(--ease-out) backwards; }
+@keyframes traffic-fade { from { opacity: 0; } }
+.ttable { padding: 8px 16px 14px; overflow-x: auto; }
+.ttable table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ttable th, .ttable td { padding: 7px 0 7px 10px; text-align: end; white-space: nowrap; font-weight: 400; }
+.ttable th:first-child { padding-inline-start: 0; text-align: start; }
+.ttable :is(tbody, tfoot) tr { border-top: 1px solid var(--divider); }
+.ttable tfoot :is(th, td) { font-weight: 600; }
+.ttable td .icon { margin-inline-end: 3px; vertical-align: -0.1em; color: var(--text-tertiary); }
+.ttable .up { color: var(--text-secondary); }
+.ttable tbody tr { transition: background-color var(--dur-fast); animation: traffic-row 380ms var(--ease-out) calc(var(--i) * 28ms) backwards; }
+.ttable tbody tr:hover { background: var(--state-hover); }
+@keyframes traffic-row { from { opacity: 0; transform: translateY(8px); } }
+.ttable .btn { margin-top: 10px; }
+.tbars .srank__bar i { transition: width 520ms var(--ease-out); }
+.tbars .tboth { gap: 10px; flex-wrap: nowrap; }
+.tmeter { height: 6px; margin-top: 10px; border-radius: 3px; overflow: hidden; background: rgb(var(--accent-rgb) / 0.12); }
+.tmeter i { display: block; height: 100%; border-radius: inherit; background: var(--accent-solid); transform: scaleX(var(--p)); transform-origin: left; transition: transform 700ms var(--ease-out); animation: glass-grow-x 700ms var(--ease-out) 120ms backwards; }
+[dir="rtl"] .tmeter i { transform-origin: right; }
+.tmeter[data-level="high"] i { background: var(--danger); }
+.treq { display: grid; justify-items: end; flex: none; }
+.treq b { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.treq small { font-size: 12px; color: var(--text-tertiary); }
+@media (max-width: 760px) { .ttiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ---- backing off ------------------------------------------------------------------ */
 /* Another window is in use (lib/window-away.ts): decoration stands still, and progress moves with
    its updates, four times a second, instead of gliding in between. */
 .win-away .win.canvas::before,
+.win-away .tlive__move,
 .win-away .status-dot--live,
 .win-away .rpulse,
 .win-away .progress[data-state="active"] .progress__fill::after { animation-play-state: paused; }
@@ -329,12 +399,12 @@
   .win > .sheet, .win > .sheet .thead { background: var(--surface-base); }
 }
 .reduce-motion .win.canvas::before { animation: none; }
-.reduce-motion :is(.sbody > *, .schart__col i, .srank__bar i, .side-item .icon, .rpulse, .rpulse i, .pings i) { animation: none; }
+.reduce-motion :is(.sbody > *, .schart__col i, .srank__bar i, .side-item .icon, .rpulse, .rpulse i, .pings i, .tlive__move, .tdates, .tcol, .tchart .schart__grid span, .tchart .schart__x, .ttable tbody tr, .tmeter i) { animation: none; }
 .reduce-motion :is(.card, .speedcard)::before { display: none; }
 .reduce-motion .tb-btn:hover, .reduce-motion .side-item:hover { transform: none; padding-inline-start: var(--space-2_5); }
 @media (prefers-reduced-motion: reduce) {
   .win.canvas::before { animation: none; }
-  :is(.sbody > *, .schart__col i, .srank__bar i, .side-item .icon, .rpulse, .rpulse i, .pings i) { animation: none; }
+  :is(.sbody > *, .schart__col i, .srank__bar i, .side-item .icon, .rpulse, .rpulse i, .pings i, .tlive__move, .tdates, .tcol, .tchart .schart__grid span, .tchart .schart__x, .ttable tbody tr, .tmeter i) { animation: none; }
   :is(.card, .speedcard)::before { display: none; }
   .tb-btn:hover:not([disabled]) { transform: none; }
   .side-item:hover:not([aria-current="true"]) { padding-inline-start: var(--space-2_5); }

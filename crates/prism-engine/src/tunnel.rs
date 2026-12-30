@@ -549,7 +549,7 @@ async fn serve(
 /// Carries a connection directly instead of through the relay.
 async fn go_around(mut conn: TcpStream, ip: Ipv4Addr, port: u16) -> std::io::Result<()> {
     match tokio::time::timeout(OPEN_TIMEOUT, TcpStream::connect((ip, port))).await {
-        Ok(Ok(mut site)) => {
+        Ok(Ok(site)) => {
             let _ = site.set_nodelay(true);
             reply(&mut conn, REP_OK).await?;
             let (near_rd, near_wr) = conn.into_split();
@@ -847,7 +847,9 @@ mod tests {
             ..Default::default()
         };
         let around = Around::new(web_server("cloudflare").await);
-        let tunnel = start(&cfg, Vec::new(), Some(around)).await.unwrap();
+        let tunnel = start(&cfg, Vec::new(), Some(around), Carried::Device)
+            .await
+            .unwrap();
         let (_c, code) = socks_connect(tunnel.addr(), echo_server().await).await;
         assert_eq!(code, REP_REFUSED);
     }

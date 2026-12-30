@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 
-const still = () => document.hidden || document.documentElement.classList.contains("reduce-motion") || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** Nothing should move: nobody sees it, or motion is reduced. */
+export const still = () => document.hidden || document.documentElement.classList.contains("reduce-motion") || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Makes a change of the page, with the browser blending the list from before into the one after
  *  (glass.css, "view changes"). Right away where that isn't available or motion is reduced. */
