@@ -124,7 +124,9 @@ What to expect:
 Set `TCP_TUNNEL` to `on` in it first, as for torrents below.
 
 - Workers can't connect to sites on Cloudflare's own network. They connect directly and see your real address, or
-  don't open at all with **Block sites on Cloudflare**.
+  don't open at all with **Block sites on Cloudflare**. Some companies use Cloudflare with addresses of their own, so an
+  address the Worker can't connect to is asked directly whether it is on Cloudflare, and sees your real address then
+  too. With the block on, it isn't asked.
 - UDP doesn't go through a Worker, so some games and calls don't work. IPv6 is blocked.
 - Every connection is one Worker request. The free plan stops at 100,000 a day, for downloads as well.
 - With **Kill switch**, the computer stays offline when the tunnel breaks, instead of connecting directly.

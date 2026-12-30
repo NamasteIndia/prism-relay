@@ -150,7 +150,9 @@ pub const TUNNEL_FILES: &[(&str, &str)] = &[
 /// The adapter's own address: what goes into the tunnel leaves from it.
 pub const TUNNEL_ADDRESS: std::net::Ipv4Addr = std::net::Ipv4Addr::new(172, 19, 0, 1);
 
-/// Cloudflare's network (cloudflare.com/ips-v4, and its resolver): Workers can't connect to it.
+/// Cloudflare's network (cloudflare.com/ips-v4, and its resolver), and Claude's own addresses, which
+/// are on it too: Workers can't connect to them. Other companies' own ones are found out by the
+/// engine's `tunnel.rs`.
 const CLOUDFLARE: &[&str] = &[
     "1.0.0.1/32",
     "1.1.1.1/32",
@@ -162,6 +164,7 @@ const CLOUDFLARE: &[&str] = &[
     "108.162.192.0/18",
     "131.0.72.0/22",
     "141.101.64.0/18",
+    "160.79.104.0/23",
     "162.158.0.0/15",
     "172.64.0.0/13",
     "173.245.48.0/20",
