@@ -93,6 +93,8 @@ pub struct Runner {
     /// Counts the engine's starts, so that a measurement knows whether it is still about this one.
     run: AtomicU64,
     declined: parking_lot::Mutex<Option<Way>>,
+    /// Held while Cloudflare WARP is registered.
+    pub(super) registering: tokio::sync::Mutex<()>,
     /// The kill switch is set.
     blocking: Arc<AtomicBool>,
     /// Where the relay's hosts were found last.
@@ -112,6 +114,7 @@ impl Runner {
             closing: Default::default(),
             run: Default::default(),
             declined: Default::default(),
+            registering: Default::default(),
             blocking: Default::default(),
             hosts: Default::default(),
             #[cfg(windows)]
@@ -332,7 +335,14 @@ impl Core {
     /// Measures again, or starts the engine again if it failed.
     pub async fn v2ray_test(&self) -> V2rayStatus {
         let state = self.v2ray_status().state;
+        let v = self.settings().v2ray;
+        let wireguard = v.enabled && v.chosen().is_some_and(|s| s.kind == "wireguard");
         match state {
+            // Some WireGuard servers, WARP's among them, answer again only on a new local port.
+            V2rayState::NoAnswer if wireguard => {
+                self.0.v2ray.again.store(true, Ordering::SeqCst);
+                self.0.v2ray.wake.notify_one();
+            }
             V2rayState::On | V2rayState::NoAnswer => {
                 let run = self.0.v2ray.run.load(Ordering::SeqCst);
                 self.measure_v2ray(self.settings().v2ray.port, run).await;
@@ -949,8 +959,8 @@ fn forget_others(tools: &Path, keep: &Path) {
     }
 }
 
-/// For the engine's download: the way downloads go without V2Ray.
-fn own_client(s: &Settings) -> Result<reqwest::Client> {
+/// For the engine's download and WARP's registration: the way downloads go without V2Ray.
+pub(super) fn own_client(s: &Settings) -> Result<reqwest::Client> {
     let b = reqwest::Client::builder()
         .https_only(true)
         .connect_timeout(Duration::from_secs(20))
