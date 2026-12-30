@@ -215,6 +215,12 @@ pub async fn v2ray_add(core: State<'_, Core>, text: String) -> CmdResult<usize> 
     core.v2ray_add(&text).map_err(err)
 }
 
+/// Uses Cloudflare WARP, registering this computer for it the first time. The interface asked first.
+#[tauri::command]
+pub async fn v2ray_warp(core: State<'_, Core>) -> CmdResult<()> {
+    core.v2ray_warp().await.map_err(err)
+}
+
 #[tauri::command]
 pub async fn v2ray_test(core: State<'_, Core>) -> CmdResult<prism_core::manager::V2rayStatus> {
     Ok(core.v2ray_test().await)

@@ -1527,5 +1527,11 @@
   "Could not clear the relay usage": "Δεν ήταν δυνατή η εκκαθάριση της χρήσης του relay",
   "Export CSV…": "Εξαγωγή CSV…",
   "Clear…": "Εκκαθάριση…",
-  "Nothing on these days.": "Τίποτα αυτές τις ημέρες."
+  "Nothing on these days.": "Τίποτα αυτές τις ημέρες.",
+  "Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.": "Το δωρεάν VPN της Cloudflare με ένα κλικ. Μεταφέρει και ιστότοπους στην Cloudflare και UDP, αλλά σας δίνει διεύθυνση στη χώρα σας ή κοντά της.",
+  "Get WARP": "Λήψη WARP",
+  "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "Αυτό καταχωρίζει τον υπολογιστή σας στην Cloudflare ως νέα συσκευή WARP και ενεργοποιεί το V2Ray. Το Prism Relay δεν είναι εφαρμογή της Cloudflare και χρησιμοποιεί μια διεπαφή που η Cloudflare δεν προσφέρει επίσημα: μπορεί να σταματήσει να λειτουργεί ή να αποκλειστεί ανά πάσα στιγμή.",
+  "Read Cloudflare's terms": "Διαβάστε τους όρους της Cloudflare",
+  "Agree and connect": "Συμφωνία και σύνδεση",
+  "Could not get Cloudflare WARP": "Δεν ήταν δυνατή η λήψη του Cloudflare WARP"
 }

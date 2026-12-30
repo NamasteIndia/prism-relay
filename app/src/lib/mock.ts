@@ -1149,6 +1149,7 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
   v2ray_status: () => demoV2ray(),
   v2ray_test: () => demoV2ray(),
   v2ray_add: () => 0,
+  v2ray_warp: () => undefined,
   relay_status: (): RelayStatus => {
     demoPings.push(44 + Math.round(Math.random() * 18));
     if (demoPings.length > 30) demoPings.shift();

@@ -1503,5 +1503,11 @@
   "Could not clear the relay usage": "Tidak dapat menghapus penggunaan relay",
   "Export CSV…": "Ekspor CSV…",
   "Clear…": "Hapus…",
-  "Nothing on these days.": "Tidak ada apa pun pada hari-hari ini."
+  "Nothing on these days.": "Tidak ada apa pun pada hari-hari ini.",
+  "Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.": "VPN gratis dari Cloudflare, sekali klik. Situs di Cloudflare dan UDP juga dilewatkan, tetapi Anda mendapat alamat di atau dekat negara Anda sendiri.",
+  "Get WARP": "Dapatkan WARP",
+  "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "Ini mendaftarkan komputer Anda ke Cloudflare sebagai perangkat WARP baru dan mengaktifkan V2Ray. Prism Relay bukan aplikasi Cloudflare dan memakai antarmuka yang tidak ditawarkan Cloudflare secara resmi: antarmuka itu bisa berhenti berfungsi atau diblokir kapan saja.",
+  "Read Cloudflare's terms": "Baca ketentuan Cloudflare",
+  "Agree and connect": "Setuju dan hubungkan",
+  "Could not get Cloudflare WARP": "Tidak dapat memperoleh Cloudflare WARP"
 }

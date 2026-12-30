@@ -1551,5 +1551,11 @@
   "Could not clear the relay usage": "Não foi possível limpar o uso do relay",
   "Export CSV…": "Exportar CSV…",
   "Clear…": "Limpar…",
-  "Nothing on these days.": "Nada nesses dias."
+  "Nothing on these days.": "Nada nesses dias.",
+  "Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.": "A VPN gratuita da Cloudflare, com um clique. Ela também transporta sites na Cloudflare e UDP, mas dá a você um endereço no seu próprio país ou perto dele.",
+  "Get WARP": "Obter WARP",
+  "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "Isto registra seu computador na Cloudflare como um novo dispositivo WARP e ativa o V2Ray. O Prism Relay não é o aplicativo da Cloudflare e usa uma interface que a Cloudflare não oferece oficialmente: ela pode parar de funcionar ou ser bloqueada a qualquer momento.",
+  "Read Cloudflare's terms": "Ler os termos da Cloudflare",
+  "Agree and connect": "Concordar e conectar",
+  "Could not get Cloudflare WARP": "Não foi possível obter o Cloudflare WARP"
 }

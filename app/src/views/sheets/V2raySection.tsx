@@ -8,6 +8,7 @@ import { Icon } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
 import { api } from "../../lib/api";
 import { t } from "../../lib/i18n";
+import { openUrl } from "../../lib/links";
 import type { Settings } from "../../lib/types";
 import { attempt } from "../../lib/ui";
 import { copyText } from "../../lib/win";
@@ -18,6 +19,46 @@ const save = (v2ray: Partial<V2ray>) => void patchSettings({ v2ray } as DeepPart
 
 /** Like the core: the first one if the chosen one is gone. */
 export const chosenServer = (v: V2ray) => v.servers.find((x) => x.id === v.server) ?? v.servers[0];
+
+/** One click to Cloudflare WARP, after a word on what that does. Gone once WARP is in the list. */
+function Warp() {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const get = async () => {
+    setBusy(true);
+    await attempt(api.v2rayWarp(), t("Could not get Cloudflare WARP"));
+    setBusy(false);
+  };
+  return (
+    <>
+      <Row title="Cloudflare WARP" hint={t("Cloudflare's free VPN, in one click. It carries sites on Cloudflare and UDP too, but gives you an address in or near your own country.")}>
+        <button type="button" className="btn" aria-expanded={asking} disabled={asking} onClick={() => setAsking(true)}>
+          {t("Get WARP")}
+        </button>
+      </Row>
+      {asking && (
+        <div className="v2warp">
+          <p>
+            {t("This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.")}{" "}
+            <button type="button" className="linklike" onClick={() => void attempt(openUrl("https://www.cloudflare.com/application/terms/"))}>
+              {t("Read Cloudflare's terms")}
+            </button>
+          </p>
+          <div>
+            <button type="button" className="btn" disabled={busy} onClick={() => setAsking(false)}>
+              {t("Cancel")}
+            </button>
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void get()}>
+              {busy ? t("Connecting…") : t("Agree and connect")}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+const isWarp = (address: string) => /\.cloudflareclient\.com:\d+$/i.test(address);
 
 /** Settings from before 1.7.0 don't have it. */
 const OFF: V2ray = { enabled: false, servers: [], server: "", files: true, torrents: false, browser: false, tunnel: false, direct: [], port: 10818 };
@@ -58,6 +99,7 @@ export function V2raySection({ s }: { s: Settings }) {
             ))}
           </div>
         )}
+        {!v.servers.some((x) => isWarp(x.address)) && <Warp />}
         <Row title={t("Add servers")} hint={t("Paste vless://, vmess://, trojan:// or wireguard:// links, one per line, or a whole WireGuard configuration")} align="start">
           <div className="v2add">
             <TextArea value={text} onChange={setText} label={t("Add servers")} placeholder="vless://…" rows={3} />

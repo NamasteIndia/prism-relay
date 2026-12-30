@@ -101,7 +101,11 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 - WireGuard servers (since 1.11.0) are a kind of V2Ray server: `v2ray.rs` turns a pasted configuration into a `wireguard://` link. A key is
   good for one connection, so with the whole device `device` leads to the engine's own port by SOCKS5 instead of being a second copy; never
   give the engine two outbounds with the same key. The server's host is looked up before the tunnel starts (`wireguard_host`), as the engine would ask
-  through the tunnel itself. Prism Relay doesn't register Cloudflare WARP devices: the interface for it is unofficial.
+  through the tunnel itself.
+- Cloudflare WARP (`manager/warp.rs`, "Get WARP" in Settings › V2Ray): registers a device through the interface of Cloudflare's app, which isn't
+  public, only after the user agreed, and reuses the one in the list. It asks by our own name: never imitate Cloudflare's app (headers, TLS
+  fingerprint) to get past a refusal. Keep the notice. `warp_for_real` tries it on a runner: run CI by hand with "Try Cloudflare WARP", sparingly, as
+  each run is a new device.
 - V2Ray for the whole device (`v2ray.tunnel`, `manager/tunnel.rs`): Xray's own `tun` inbound with Wintun, run by a second copy of
   the app as administrator (`--v2ray-tunnel <pipe>`, one UAC prompt per start of the app or switch). The helper checks the
   engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself

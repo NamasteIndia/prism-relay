@@ -46,7 +46,7 @@ Prism Relay is everything Prism is, plus:
 |---|---|
 | ☁ **Your own Cloudflare relay** | Send every download through a free Cloudflare Worker you own: around a slow route, a blocked host or a throttled connection. Segments and resume keep working. Built-in speed checks show which leg is slow, and a strict mode never falls back to a direct connection ([relay guide](relay/README.md)). |
 | 🧲 **Torrents through the relay (experimental)** | Peer connections and HTTP trackers can go through the same Worker. **For testing only: unstable, and likely against Cloudflare's terms** ([read this first](#disclaimer)). |
-| 🔀 **V2Ray and WireGuard built in** | Paste a `vless://`, `vmess://` or `trojan://` link, or a WireGuard configuration, in Settings › V2Ray and send files, torrents, the browser or the whole computer through that server, without another app. Cloudflare's terms don't allow such a server on a Worker ([read this](#disclaimer)). |
+| 🔀 **V2Ray and WireGuard built in** | Paste a `vless://`, `vmess://` or `trojan://` link, or a WireGuard configuration, in Settings › V2Ray, or get Cloudflare WARP in one click, and send files, torrents, the browser or the whole computer through that server, without another app. Cloudflare's terms don't allow such a server on a Worker ([read this](#disclaimer)). |
 | 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
 | 🌏 **Relay regions in 31 countries** | Send files and torrents through a copy of your Worker in Singapore, Japan, India, Germany, the UK, the US, Brazil, South Africa and more. The list shows each region's flag and its live ping from your computer, and switching is one click. You also see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
@@ -277,8 +277,8 @@ welcome here. Ideas and fixes for the rest of Prism help most people in the
   it on in both Prism Relay and the Worker. Don't rely on it, and don't use it on an account you need.
 - **A V2Ray server on a Cloudflare Worker** is against Cloudflare's terms, which don't allow VPN or proxy
   services on Workers. Cloudflare may suspend or close that account. A server you rent elsewhere follows its host's terms.
-- **Cloudflare WARP** as a WireGuard server needs a configuration from an unofficial tool, such as wgcf. Cloudflare may limit or
-  block that at any time.
+- **Cloudflare WARP in one click** registers your computer through an interface that Cloudflare doesn't offer officially, under
+  [Cloudflare's terms](https://www.cloudflare.com/application/terms/). It may stop working, or Cloudflare may block it, at any time.
 - **Sending the whole device through the relay** is for testing only, and against the same terms: Cloudflare may suspend
   the account, and all your relay regions with it. Sites on Cloudflare's own network then connect directly and see your real
   address, unless you block them.

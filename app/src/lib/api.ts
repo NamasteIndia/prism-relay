@@ -317,6 +317,8 @@ export const api = {
   v2rayStatus: () => invoke<V2rayStatus>("v2ray_status"),
   /** Adds the servers whose links are in the text; how many were new. */
   v2rayAdd: (text: string) => invoke<number>("v2ray_add", { text }),
+  /** Registers this computer with Cloudflare WARP unless it is already in the list, and turns V2Ray on with it. */
+  v2rayWarp: () => invoke<void>("v2ray_warp"),
   /** Measures again, or starts the engine again if it failed. */
   v2rayTest: () => invoke<V2rayStatus>("v2ray_test"),
   /** The last minute's total speeds, a value a second. */
