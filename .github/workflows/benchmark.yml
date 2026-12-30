@@ -18,21 +18,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/benchmark/install.ps1 -Out C:\managers
-      - name: Diagnose the internet file
-        shell: bash
-        run: |
-          set +e
-          for a in "curl/8" "Mozilla/5.0" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" "Motrix/2.0"; do
-            curl -s -m 15 -r 0-9 -A "$a" -o /dev/null -w "$a => %{http_code} %{size_download} B %{time_total}s %{errormsg}\n" https://ash-speed.hetzner.com/1GB.bin
-          done
-          for f in 4 6; do curl -$f -s -m 15 -r 0-9 -o /dev/null -w "IPv$f => %{http_code} %{time_total}s %{errormsg}\n" https://ash-speed.hetzner.com/1GB.bin; done
-          curl -s -m 15 -r 0-9 -H "Accept-Language: en-US" -H "Accept: */*" -H "Accept-Encoding: identity" -o /dev/null -w "headers => %{http_code} %{time_total}s\n" https://ash-speed.hetzner.com/1GB.bin
-          exit 0
       - name: Measure
         shell: pwsh
         run: |
           pip install --quiet psutil pillow
-          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds 2 --quick --only idm,edge,prism
+          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

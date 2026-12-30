@@ -180,11 +180,10 @@ class Idm(Tool):
 
         user.EnumWindows(each, 0)
         for window, text in found:
-            if text in ("IDM", "IDM browser integration", "Download complete", "Tip of the day") or text.startswith("Internet Download Manager 6.") and user.GetDlgItem(window, 7):
-                for answer in (7, 1, 2):  # No, OK, Cancel
-                    if user.GetDlgItem(window, answer):
-                        user.PostMessageW(window, 0x111, answer, 0)
-                        break
+            if user.GetDlgItem(window, 7) and text.startswith(("IDM", "Internet Download Manager 6.")):
+                user.PostMessageW(window, 0x111, 7, 0)  # No
+            elif text.lower() in ("idm", "idm browser integration", "download complete", "tip of the day"):
+                user.PostMessageW(window, 0x10, 0, 0)  # close
 
     def add(self, url, name):
         self.spawn(self.exe, "/d", url, "/p", self.folder, "/f", name, "/n")
@@ -460,13 +459,15 @@ def report(results, versions):
         lines += [f"### {rows[0]['title']}", "", "| App | Time (median) | Speed | Each run | Connections | Memory | Processor time |", "|---|---|---|---|---|---|---|"]
         table = []
         for t in names:
-            mine = [r for r in rows if r["tool"] == t]
+            mine = list({r["round"]: r for r in rows if r["tool"] == t}.values())  # the last try of each round
             ok = [r["seconds"] for r in mine if r["seconds"]]
             if not mine:
                 continue
             mid = statistics.median(ok) if len(ok) * 2 > len(mine) else None
             each = ", ".join(f"{r['seconds']:.1f}" if r["seconds"] else "✘" for r in mine)
             peak = max((r["peak"] or 0 for r in mine), default=0) or "—"
+            again = sum(r["attempt"] == 2 for r in mine)
+            each += f" ({again} on the second try)" if again else ""
             table.append((mid or 1e9, f"| {TOOLS[t].title} {versions[t]} | {f'{mid:.1f} s' if mid else 'not finished'} | {f'{rows[0]['size'] / MIB / mid:.1f} MiB/s' if mid else '—'} | {each} "
                           f"| {peak} | {statistics.median(r['memory'] for r in mine):.0f} MB | {statistics.median(r['cpu'] for r in mine):.1f} s |"))
         lines += [row for _, row in sorted(table)] + [""]
@@ -531,21 +532,23 @@ def main():
                     else:
                         host = f"127.0.{n + 1}.{10 * (1 + ids.index(i)) + [x[0] for x in SCENARIOS].index(sid)}"
                         url, want = f"http://{host}:{PORT}/{name}?size={size}&run={run}&{options}", expected(size)
-                    try:
-                        r = download(tool, url, name, size, want, limit, run)
-                    except Exception as e:
-                        r = {"seconds": None, "peak": None, "refused": None, "dropped": None, "sent": None, "memory": 0, "cpu": 0, "error": repr(e)}
-                        screenshot(f"{i}-{sid}-error")
-                    r = {"tool": i, "scenario": sid, "title": title, "round": n + 1, "size": size, **r}
-                    results.append(r)
-                    print("RESULT", json.dumps(r), flush=True)
-                    if not r["seconds"]:  # what is left of it must not disturb the next one
-                        tool.stop()
-                        clean(tool)
+                    # A failure gets one more try after a restart (some apps stumble when just installed), except
+                    # where connections break: there, giving up is the result.
+                    for attempt in (1, 2):
                         try:
-                            tool.start()
+                            r = download(tool, url, name, size, want, limit, run)
                         except Exception as e:
-                            print(f"::warning::{i} did not start again: {e}")
+                            r = {"seconds": None, "peak": None, "refused": None, "dropped": None, "sent": None, "memory": 0, "cpu": 0, "error": repr(e)}
+                            screenshot(f"{i}-{sid}-error")
+                        r = {"tool": i, "scenario": sid, "title": title, "round": n + 1, "attempt": attempt, "size": size, **r}
+                        results.append(r)
+                        print("RESULT", json.dumps(r), flush=True)
+                        if r["seconds"]:
+                            break
+                        tool.stop()  # what is left of it must not disturb the next one
+                        clean(tool)
+                        tool.start()
+                        if sid == "drops":
                             break
                     clean(tool)
                     time.sleep(1)
