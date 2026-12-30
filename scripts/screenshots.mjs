@@ -29,6 +29,7 @@ const APP = {
   'main-window': [MAIN, '/?theme=dark&ext=1&select=demo0&tab=connections#/'],
   'main-window-light': [MAIN, '/?theme=light&ext=1&select=demo0&tab=speed#/'],
   'details-window': [[760, 600], '/?theme=dark#/details/demo0', { wait: 6000 }],
+  'settings-regions': [MAIN, '/?theme=dark&sheet=settings:proxy#/', { patch: REGION, scroll: 420 }],
   'details-relay': [[760, 600], '/?theme=dark#/details/demo21', { wait: 6000 }],
   'download-file-dialog': [[600, 440], '/?theme=dark#/capture/debian'],
   'video-dialog': [[680, 640], '/?theme=dark#/video/demo'],

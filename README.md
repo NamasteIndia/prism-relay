@@ -49,7 +49,7 @@ Prism Relay is everything Prism is, plus:
 | 🔀 **V2Ray built in** | Paste a `vless://`, `vmess://` or `trojan://` link in Settings › V2Ray and send files, torrents, the browser or the whole computer through that server, without another app. Cloudflare's terms don't allow such a server on a Worker ([read this](#disclaimer)). |
 | 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
-| 🌏 **Choose the relay's region** | Send files and torrents through a copy of your Worker in Singapore, Tokyo, Hong Kong, Seoul, Mumbai, Sydney, Frankfurt, London or the US, and see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
+| 🌏 **Relay regions in 31 countries** | Send files and torrents through a copy of your Worker in Singapore, Japan, India, Germany, the UK, the US, Brazil, South Africa and more. The list shows each region's flag and its live ping from your computer, and switching is one click. You also see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
 | 📶 **The relay at a glance** | Its ping, address and data centre are in the status bar, in Settings and in the browser popup, and each download says whether the relay carries it. |
 | 🌱 **Seeding you control** | Share finished torrents up to a ratio or a time, with an upload limit and the total you have shared. It goes on after a restart. |
 | 📈 **Resource usage** | The memory, processor time and speeds of Prism Relay, now and over the last two years. Measured and kept on your computer only. |
@@ -127,11 +127,8 @@ All of them show made-up sample downloads and addresses.
 |---|---|
 | ![Settings › Proxy: relay status, region and address](docs/screenshots/settings-relay.webp) | ![A download through the relay](docs/screenshots/details-relay.webp) |
 | **Your relay** — ping, region and the country sites see | **Through the relay** — 32 connections carried by your Worker |
-
-<p align="center">
-  <img src="docs/screenshots/settings-v2ray.webp" width="760" alt="Settings › V2Ray: connected, with its ping and the country sites see, the list of servers and the field to add one">
-</p>
-<p align="center"><b>V2Ray</b> — paste a link, pick a server and see that it works</p>
+| ![Settings › Proxy: relay regions with their flags and pings](docs/screenshots/settings-regions.webp) | ![Settings › V2Ray: connected, with its ping, the country sites see and the servers](docs/screenshots/settings-v2ray.webp) |
+| **Relay regions** — 32 in 31 countries, with live pings | **V2Ray** — paste a link, pick a server and see that it works |
 
 ### Downloading
 

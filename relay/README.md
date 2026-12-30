@@ -87,6 +87,8 @@ region needs its own copy, once:
 4. In Prism Relay, choose the region under **Relay region** and enter the address that the first command
    printed. That is needed once: other regions you deploy to the same account are found by their names.
 
+![Settings › Proxy: the regions with their flags, green dots and pings](../docs/screenshots/settings-regions.webp)
+
 **Relay region** lists the countries. A region whose Worker answers has a green dot, which pulses each time it is
 measured, and its ping from your computer on the connection it uses now (so it changes with your VPN). Ten
 seconds later it is measured again, only while the list is open.
