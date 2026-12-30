@@ -21,6 +21,7 @@
     <a class="brand" href="./"><img src="assets/app-icon.svg" alt="" width="28" height="28"> Prism Relay</a>
     <nav>
       <a href="#features">Features</a>
+      <a href="#benchmarks">Benchmarks</a>
       <a href="#relay">Relay</a>
       <a href="#v2ray">V2Ray</a>
       <a href="#browser">Browser</a>
@@ -59,7 +60,7 @@
         <article class="card glass"><div class="ico">☁️</div><h3>Your own relay</h3><p>Send every download through a free Cloudflare Worker you own — around slow routes, blocked hosts and throttled connections. Segments and resume keep working.</p></article>
         <article class="card glass"><div class="ico">🛟</div><h3>Fewer "browser only" downloads</h3><p>When a site refuses a captured download, Prism Relay tries every sensible form of the request before giving it back to the browser.</p></article>
         <article class="card glass"><div class="ico">🏳️</div><h3>Where your file comes from</h3><p>Every download shows its server's flag, country and address — looked up on your computer, never sent anywhere.</p></article>
-        <article class="card glass"><div class="ico">🌏</div><h3>Choose the relay's region</h3><p>Singapore, Tokyo, Mumbai, Frankfurt, London, the US and more, each a copy of your Worker. See the country and address that websites and peers see. It is a region, not a VPN.</p></article>
+        <article class="card glass"><div class="ico">🌏</div><h3>Relay regions in 31 countries</h3><p>From Singapore and Japan to Germany, Brazil and South Africa, each a copy of your Worker, with its live ping from your computer. Switching is one click. It is a region, not a VPN.</p></article>
         <article class="card glass"><div class="ico">📶</div><h3>The relay at a glance</h3><p>Its ping, address and data centre are in the status bar, Settings and the browser popup, and each download says whether the relay carries it.</p></article>
         <article class="card glass"><div class="ico">🔀</div><h3>V2Ray built in</h3><p>Paste a <code>vless://</code>, <code>vmess://</code> or <code>trojan://</code> link and send files, torrents, the browser or the whole computer through that server, without another app.</p></article>
         <article class="card glass"><div class="ico">🌱</div><h3>Seeding you control</h3><p>Share finished torrents up to a ratio or a time, with an upload limit. It goes on after a restart.</p></article>
@@ -81,6 +82,29 @@
       </ul>
     </section>
 
+    <section id="benchmarks" class="reveal">
+      <h2>Measured against the others</h2>
+      <p class="sub">The same files on the same Windows machine, 30 December 2026. Median of three runs, lower is better, the fastest is green.</p>
+      <div class="bench glass" tabindex="0" role="region" aria-label="Benchmark results">
+        <table>
+          <thead><tr><th scope="col">App (connections)</th><th scope="col">Limited per connection <small>512 MiB</small></th><th scope="col">At most 4 connections <small>256 MiB</small></th><th scope="col">Connections keep breaking <small>256 MiB</small></th><th scope="col">Debian installer from Sweden <small>758 MiB</small></th><th scope="col">No limit <small>2 GiB</small></th></tr></thead>
+          <tbody>
+            <tr class="us"><th scope="row"><b>Prism Relay 1.8.0</b>, set to 16 connections</th><td>8.8 s</td><td>16.0 s</td><td><b>4.5 s</b></td><td><b>9.6 s</b></td><td>17.2 s</td></tr>
+            <tr class="us"><th scope="row"><b>Prism Relay 1.8.0</b>, as installed (8)</th><td>16.3 s</td><td>16.1 s</td><td>8.2 s</td><td>10.4 s</td><td>17.0 s</td></tr>
+            <tr><th scope="row">Free Download Manager 6.38 (15)</th><td>8.5 s</td><td><b>14.7 s</b></td><td>5.8 s</td><td>13.4 s</td><td>29.0 s</td></tr>
+            <tr><th scope="row">Motrix 2.7.3 (16)</th><td>10.2 s</td><td>16.4 s</td><td>5.4 s</td><td>18.5 s</td><td>33.2 s</td></tr>
+            <tr><th scope="row">Gopeed 2.0.0 (16)</th><td><b>8.2 s</b></td><td>23.2 s</td><td>7.7 s</td><td>11.2 s</td><td>42.7 s</td></tr>
+            <tr><th scope="row">aria2 1.37.0, <code>-x16 -s16</code></th><td>11.8 s</td><td>16.7 s</td><td>6.5 s</td><td>20.5 s</td><td>43.9 s</td></tr>
+            <tr><th scope="row">AB Download Manager 1.12.0 (8)</th><td>16.5 s</td><td>17.3 s</td><td>11.6 s</td><td>12.6 s</td><td>22.3 s</td></tr>
+            <tr><th scope="row">Internet Download Manager 6.43 (8)</th><td>17.5 s</td><td>16.4 s</td><td>9.3 s</td><td>11.4 s</td><td><b>12.7 s</b></td></tr>
+            <tr><th scope="row">Microsoft Edge 159 (1)</th><td>128.2 s</td><td>64.2 s</td><td>✘ gave up</td><td>11.0 s</td><td>17.4 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub">Prism Relay opens 8 connections unless you raise it in Settings. It used the most memory of these apps, 363 MB. On the real server, the leading apps are about as close as two runs of one app.</p>
+      <p class="center"><a class="btn" href="https://github.com/NamasteIndia/prism-relay/blob/main/docs/benchmarks.md">How it was measured</a></p>
+    </section>
+
     <section id="relay" class="reveal">
       <h2>How the relay works</h2>
       <p class="sub">Your file, split into rays, carried by your own Worker.</p>
@@ -97,8 +121,11 @@
         <li><b>In Prism Relay</b>, open Settings › Proxy › Cloudflare Worker relay and enter the Worker's address and key.</li>
       </ol>
       <div class="shots">
-        <figure class="glass"><a href="assets/screens/settings-relay.webp"><img loading="lazy" src="assets/screens/settings-relay.webp" width="1040" height="720" alt="Settings, Proxy: the relay connected, with its ping, location and region"></a><figcaption>Your relay: ping, region and the country sites see</figcaption></figure>
+        <figure class="glass"><a href="assets/screens/settings-relay.webp"><img loading="lazy" src="assets/screens/settings-relay.webp" width="1040" height="720" alt="Settings, Proxy: the relay connected, with its ping, location and region"></a><figcaption>Your relay: ping, address and the country sites see</figcaption></figure>
         <figure class="glass"><a href="assets/screens/details-relay.webp"><img loading="lazy" src="assets/screens/details-relay.webp" width="760" height="600" alt="A download carried by the relay over 32 connections"></a><figcaption>A download carried by your Worker</figcaption></figure>
+      </div>
+      <div class="shots one">
+        <figure class="glass"><a href="assets/screens/settings-regions.webp"><img loading="lazy" src="assets/screens/settings-regions.webp" width="1040" height="720" alt="Settings, Proxy: the relay's regions with their flags, and the ping of each with a green dot"></a><figcaption>32 regions in 31 countries, with live pings from your computer</figcaption></figure>
       </div>
       <p class="center"><a class="btn" href="https://github.com/NamasteIndia/prism-relay/blob/main/relay/README.md">Full relay guide</a></p>
     </section>
