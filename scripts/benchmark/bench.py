@@ -252,6 +252,7 @@ class Aria2(Tool):
 
 class Edge(Tool):
     title, names = "Microsoft Edge (no download manager)", ("msedge.exe",)
+    folder = HOME / "Downloads"
 
     def __init__(self):
         self.exe = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
@@ -259,15 +260,12 @@ class Edge(Tool):
         self.profile = WORK / "edge"
 
     def start(self):
-        prefs = self.profile / "Default/Preferences"
-        if not prefs.exists():
-            prefs.parent.mkdir(parents=True)
-            prefs.write_text(json.dumps({"download": {"default_directory": str(self.folder), "prompt_for_download": False}}))
+        self.stop()  # the one Windows opens at the first sign-in
         self.open("about:blank")
         time.sleep(6)
 
     def open(self, url):
-        self.spawn(self.exe, f"--user-data-dir={self.profile}", "--no-first-run", "--no-default-browser-check", url)
+        self.spawn(self.exe, f"--user-data-dir={self.profile}", "--no-first-run", "--no-default-browser-check", "--disable-extensions", url)
 
     def add(self, url, name):
         self.open(url)
@@ -394,6 +392,10 @@ def download(tool, url, name, size, want, limit, run=None):
     result = {"seconds": round(done - began, 2) if done else None, "peak": s and s["peak"], "refused": s and s["refused"], "dropped": s and s["dropped"],
               "sent": s and s["bytes"], "memory": round(memory), "cpu": round(cpu, 1)}
     if not done:
+        logs = WORK / "prism-data/logs"
+        if CHECK and isinstance(tool, Prism) and logs.exists():
+            for f in logs.iterdir():
+                print(f.read_text("utf-8", "replace")[-5000:])
         screenshot(f"{type(tool).__name__}-{name}")
         print("  files:", [(f.name, f.stat().st_size) for f in folder.iterdir()][:8], "wrong content" if checked else "", flush=True)
     return result
@@ -482,7 +484,8 @@ def main():
                             name = INTERNET.rsplit("/", 1)[1]
                         url, run, size, want = INTERNET, None, *internet
                     else:
-                        url, want = f"http://127.0.0.1:{PORT}/{name}?size={size}&run={run}&{options}", expected(size)
+                        host = f"127.0.{n + 1}.{10 * (1 + ids.index(i)) + [x[0] for x in SCENARIOS].index(sid)}"
+                        url, want = f"http://{host}:{PORT}/{name}?size={size}&run={run}&{options}", expected(size)
                     try:
                         r = download(tool, url, name, size, want, limit, run)
                     except Exception as e:

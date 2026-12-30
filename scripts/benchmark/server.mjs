@@ -2,6 +2,8 @@
 //   throttle=<bytes/s>   for each connection     limit=<n>    more connections than that get a 503
 //   drop=<0..1>          chance that a connection breaks before each 256 KiB
 //   run=<id>             groups the requests for GET /stats?run=<id>
+// It answers on every 127.x.y.z, so that each measurement can have a host of its own: some apps remember
+// how many connections a host took.
 // The content is one block of random bytes over and over. Its length is a prime number, so that a part
 // saved in the wrong place changes the file's SHA-256.
 import { createCipheriv } from 'node:crypto';
@@ -87,4 +89,4 @@ const server = createServer((req, res) => {
   send();
 });
 server.keepAliveTimeout = 30000;
-server.listen(Number(process.argv[2] ?? 8099), '127.0.0.1', () => console.log('listening'));
+server.listen(Number(process.argv[2] ?? 8099), '0.0.0.0', () => console.log('listening'));
