@@ -1,7 +1,7 @@
 // Compares downloads through every relay region with direct ones, from the computer it runs on.
 //
 //   node relay-regions.mjs --worker "https://prism-relay-{id}.<account>.workers.dev" --key-file <file> --out <file.json>
-//        --file singapore-vultr
+//        --files '[{"id":"germany","url":"https://…"}]' [--file germany]
 //        [--main <address of another Worker>] [--seconds 6] [--cap 25] [--budget 1000] [--top 6] [--only tokyo,paris]
 //
 // Like Prism Relay it opens 16 connections, each asking for its own part of the file. One download at a time, or they
@@ -15,16 +15,9 @@ import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Files to choose from, with --probe: the server must take 16 connections from one address (Hetzner's take 2 to 4), not
-// be behind Cloudflare, where Workers can't connect to, and have a file over 512 MB, which Cloudflare doesn't cache.
-export const FILES = [
-  { id: 'singapore-vultr', url: 'https://sgp-ping.vultr.com/vultr.com.1000MB.bin' },
-  { id: 'singapore-leaseweb', url: 'https://mirror.sg.leaseweb.net/speedtest/1000mb.bin' },
-  { id: 'germany-vultr', url: 'https://fra-de-ping.vultr.com/vultr.com.1000MB.bin' },
-  { id: 'germany-leaseweb', url: 'https://mirror.de.leaseweb.net/speedtest/1000mb.bin' },
-  { id: 'us-east-vultr', url: 'https://nj-us-ping.vultr.com/vultr.com.1000MB.bin' },
-  { id: 'us-east-leaseweb', url: 'https://mirror.wdc1.us.leaseweb.net/speedtest/1000mb.bin' },
-];
+// The files come from --files. A server must take 16 connections from one address (Hetzner's and Vultr's speed tests don't),
+// not be behind Cloudflare, where Workers can't connect to, and have a file over 512 MB, which Cloudflare doesn't cache:
+// Ubuntu's server ISO on a university's mirror works.
 const UA = 'prism-relay-benchmark/1';
 const CONNECTIONS = 16;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -137,7 +130,7 @@ async function main() {
     },
   });
   const key = readFileSync(a['key-file'], 'utf8').trim();
-  const files = (a.files ? JSON.parse(a.files) : FILES).filter((f) => !a.file || f.id === a.file);
+  const files = JSON.parse(a.files ?? '[]').filter((f) => !a.file || f.id === a.file);
   const ids = (a.ids ?? readFileSync(new URL('./regions.txt', import.meta.url), 'utf8')).split(/[\s,]+/).filter(Boolean);
   const wanted = a.only ? a.only.split(',') : ids;
   const routes = [...(a.main ? [{ id: 'automatic', relay: a.main }] : []), ...ids.filter((id) => wanted.includes(id)).map((id) => ({ id, relay: a.worker.replace('{id}', id) }))];

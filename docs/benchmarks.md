@@ -67,6 +67,26 @@ Gopeed was measured without one. With no limit on the speed, Free Download Manag
 
 Repeat it with the workflow "Benchmark" (Actions › Benchmark › Run workflow), which measures the latest release.
 
+## Relay regions and direct downloads (2026-12-30)
+
+One home connection, on Wi-Fi, without VPN. All 32 regions fetched parts of Ubuntu's server ISO
+(4 GB) from mirrors in three places, with 16 connections for 6 seconds or 25 MB, one download at a time. Median MB/s once up to speed, and the time to the first byte:
+
+| Route | Singapore | Germany | US East |
+|---|---|---|---|
+| Direct (5 tries) | 4.1 · 0.5 s | 3.9 · 0.8 s | 4.0 · 0.9 s |
+| Six best relays on the first try (3 tries each) | 3.7–4.0 · 0.4–0.8 s | 3.9–4.1 · 0.7–1.6 s | 3.8–4.1 · 0.7–1.0 s |
+| All 32 relays | 3.0–4.0 · 0.4–4.4 s | 2.3–4.1 · 0.7–5.4 s | 2.4–4.1 · 0.7–3.6 s |
+
+- **No region was faster than a direct download.** Everything stops at about 4 MB/s, probably the line's own limit, so the order
+  of the good regions is chance. Most regions were tried only once per file.
+- **A region far from both you and the server starts slowly**, by up to five seconds.
+- It says nothing about sites that slow down or block your direct connection, which is what the relay is for.
+- The first range asked of a region for a new file came back as the whole file (one connection of 16; seven through Mumbai).
+  Most likely Cloudflare's cache does this, so the Worker now asks past it. These figures are from before that change.
+
+Repeat it with your own Workers: `scripts/benchmark/relay-regions.mjs`.
+
 ## The engine alone, against aria2 and curl
 
 These are measurements of the original Prism's engine, from which Prism Relay's comes.
