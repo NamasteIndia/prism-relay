@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
+import { RelayLine } from "../components/Relay";
 import { ServerLine } from "../components/ServerFlag";
 import { useItemDetails } from "../components/useItemDetails";
 import { ConnectionLanes, FileMap, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
@@ -10,6 +11,7 @@ import { t, tk } from "../lib/i18n";
 import { fullPath } from "../lib/paths";
 import { displayName, progressOf, statusView } from "../lib/present";
 import { Ring } from "../lib/ring";
+import { relayUse } from "../lib/relay";
 import { useApp, useCategoriesShown } from "../lib/store";
 import type { ItemDetails } from "../lib/types";
 import { openUrl } from "../lib/links";
@@ -163,8 +165,10 @@ function InfoTab({ id }: { id: string }) {
   const cat = useApp((s) => s.categories.find((c) => c.id === item?.category)?.name);
   const queue = useApp((s) => s.queues.find((q) => q.id === item?.queueId)?.name);
   const showCats = useCategoriesShown();
+  const settings = useApp((s) => s.settings);
   if (!item) return null;
   const p = progressOf(item, progress);
+  const status = progress?.status ?? item.status;
   // [label, value, text to copy, the value is a web page to open (#224)]
   const rows: [string, ReactNode, string?, boolean?][] = [
     [t("Address"), item.url, item.url],
@@ -173,6 +177,7 @@ function InfoTab({ id }: { id: string }) {
     ...(item.referer && item.referer !== item.url ? ([[t("Source page"), item.referer, item.referer, true]] as [string, ReactNode, string, boolean][]) : []),
     // The server that answered: flag, country and address
     ...(item.server ? ([[t("Server"), <ServerLine key="server" server={item.server} />, item.server.ip]] as [string, ReactNode, string?][]) : []),
+    ...(relayUse(item, settings) ? ([[t("Relay"), <RelayLine key="relay" item={item} running={status === "downloading" || status === "connecting"} />]] as [string, ReactNode][]) : []),
     [t("Saved to"), fullPath(item.saveDir, item.fileName), fullPath(item.saveDir, item.fileName)],
     ...(item.media?.section
       ? ([[t("Part of the video"), `${ltr(formatRange(item.media.section))} · ${formatClock(item.media.section.end - item.media.section.start)}`]] as [string, ReactNode][])

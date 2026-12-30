@@ -6,6 +6,9 @@
 //! it is open (or closes the WebSocket if it can't), and from then on both sides pass the bytes
 //! as binary messages. A Worker can't take incoming connections or send UDP, so only outgoing
 //! TCP goes this way.
+//!
+//! [`TcpTunnel::switch`] moves it to another relay (another region) while it runs: connections
+//! through the one before are closed, so that no peer goes on seeing the old address.
 
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
@@ -14,6 +17,7 @@ use std::time::Duration;
 use futures_util::{SinkExt, StreamExt};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::watch;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -126,7 +130,10 @@ impl Relay {
             .await
             .map_err(|e| format!("WebSocket to the relay: {e}"))?;
         match tokio::time::timeout(OPEN_TIMEOUT, ws.next()).await {
-            Ok(Some(Ok(Message::Text(t)))) if t.as_str() == "ok" => Ok(ws),
+            Ok(Some(Ok(Message::Text(t)))) if t.as_str() == "ok" => {
+                crate::heard::heard_from(&self.host);
+                Ok(ws)
+            }
             Ok(Some(Ok(Message::Close(f)))) => Err(format!(
                 "the relay couldn't connect: {}",
                 f.map(|f| f.reason.as_str().to_string()).unwrap_or_default()
@@ -138,11 +145,87 @@ impl Relay {
     }
 }
 
-/// Starts the local SOCKS5 server and returns its address (`127.0.0.1:<port>`). It serves
-/// until the process ends. Each connection through it is a WebSocket to the relay, which must
-/// allow it (`TCP_TUNNEL = "on"` in the Worker's settings).
-pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<SocketAddr, EngineError> {
-    let relay = Arc::new(Relay::new(relay)?);
+/// A running local SOCKS5 server whose connections go through a relay.
+pub struct TcpTunnel {
+    addr: SocketAddr,
+    relay: watch::Sender<Arc<Relay>>,
+}
+
+impl TcpTunnel {
+    /// Where it listens (`127.0.0.1:<port>`).
+    pub fn addr(&self) -> SocketAddr {
+        self.addr
+    }
+
+    /// Sends new connections through `relay` and closes those through the one before. `false`
+    /// when it is the same one.
+    pub fn switch(&self, relay: &RelayConfig) -> Result<bool, EngineError> {
+        let next = Relay::new(relay)?;
+        Ok(self.relay.send_if_modified(|now| {
+            let other = now.url != next.url || now.key != next.key;
+            if other {
+                *now = Arc::new(next);
+            }
+            other
+        }))
+    }
+}
+
+/// Resolves once the relay was switched; never when the [`TcpTunnel`] is only dropped.
+async fn switched(relay: &mut watch::Receiver<Arc<Relay>>) {
+    if relay.changed().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+/// The body of a small page read with plain HTTP over the tunnel, so that it is asked from the
+/// address torrent peers see. That can differ from the one a site sees when the relay fetches
+/// a file.
+pub async fn tunnel_get(relay: &RelayConfig, url: &Url) -> Result<String, EngineError> {
+    let relay = Relay::new(relay)?;
+    get(&relay, url).await.map_err(EngineError::network)
+}
+
+async fn get(relay: &Relay, url: &Url) -> Result<String, String> {
+    let host = url.host_str().ok_or("no host")?;
+    let mut ws = relay
+        .open(host, url.port_or_known_default().unwrap_or(80))
+        .await?;
+    let ask = format!(
+        "GET {} HTTP/1.0\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n\r\n",
+        url.path()
+    );
+    ws.send(Message::binary(ask.into_bytes()))
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut answer = Vec::new();
+    let read = async {
+        while let Some(Ok(msg)) = ws.next().await {
+            match msg {
+                Message::Binary(b) => answer.extend_from_slice(&b),
+                Message::Close(_) => break,
+                _ => {}
+            }
+            if answer.len() > 64 * 1024 {
+                break;
+            }
+        }
+    };
+    let _ = tokio::time::timeout(OPEN_TIMEOUT, read).await;
+    let text = String::from_utf8_lossy(&answer);
+    let (head, body) = text.split_once("\r\n\r\n").ok_or("no answer")?;
+    let status = head.split_whitespace().nth(1).unwrap_or("?");
+    if status != "200" {
+        return Err(format!("HTTP {status}"));
+    }
+    Ok(body.to_string())
+}
+
+/// Starts the local SOCKS5 server. It serves until the process ends. Each connection through it
+/// is a WebSocket to the relay, which must allow it (`TCP_TUNNEL = "on"` in the Worker's
+/// settings).
+pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<TcpTunnel, EngineError> {
+    let (sender, relay) = watch::channel(Arc::new(Relay::new(relay)?));
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(|e| EngineError::network(format!("tunnel: {e}")))?;
@@ -155,7 +238,7 @@ pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<SocketAddr, EngineE
                 Ok((conn, _)) => {
                     let relay = relay.clone();
                     tokio::spawn(async move {
-                        if let Err(e) = serve(conn, &relay).await {
+                        if let Err(e) = serve(conn, relay).await {
                             tracing::debug!("tunnel connection: {e}");
                         }
                     });
@@ -167,7 +250,10 @@ pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<SocketAddr, EngineE
             }
         }
     });
-    Ok(addr)
+    Ok(TcpTunnel {
+        addr,
+        relay: sender,
+    })
 }
 
 /// SOCKS5 reply codes (RFC 1928).
@@ -186,7 +272,10 @@ fn bad(m: &str) -> std::io::Error {
 }
 
 /// One SOCKS5 client (no authentication, `CONNECT` only).
-async fn serve(mut conn: TcpStream, relay: &Relay) -> std::io::Result<()> {
+async fn serve(
+    mut conn: TcpStream,
+    mut relays: watch::Receiver<Arc<Relay>>,
+) -> std::io::Result<()> {
     let _ = conn.set_nodelay(true);
     let mut head = [0u8; 2];
     conn.read_exact(&mut head).await?;
@@ -235,10 +324,18 @@ async fn serve(mut conn: TcpStream, relay: &Relay) -> std::io::Result<()> {
     if host.is_empty() || port == 0 {
         return reply(&mut conn, REP_FAILURE).await;
     }
-    match relay.open(&host, port).await {
+    let relay = relays.borrow_and_update().clone();
+    let opened = tokio::select! {
+        r = relay.open(&host, port) => r,
+        () = switched(&mut relays) => Err("the relay was switched".into()),
+    };
+    match opened {
         Ok(ws) => {
             reply(&mut conn, REP_OK).await?;
-            pump(conn, ws).await;
+            tokio::select! {
+                () = pump(conn, ws, || crate::heard::heard_from(&relay.host)) => {}
+                () = switched(&mut relays) => {}
+            }
             Ok(())
         }
         Err(e) => {
@@ -248,8 +345,8 @@ async fn serve(mut conn: TcpStream, relay: &Relay) -> std::io::Result<()> {
     }
 }
 
-/// Passes bytes both ways until either side ends.
-async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>)
+/// Passes bytes both ways until either side ends. `heard` is called for all that come from `ws`.
+async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>, heard: impl Fn())
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -272,6 +369,7 @@ where
         while let Some(msg) = ws_rx.next().await {
             match msg {
                 Ok(Message::Binary(b)) => {
+                    heard();
                     if wr.write_all(&b).await.is_err() {
                         break;
                     }
@@ -336,7 +434,7 @@ mod tests {
                     match TcpStream::connect((host.as_str(), port)).await {
                         Ok(peer) => {
                             ws.send(Message::text("ok")).await.unwrap();
-                            pump(peer, ws).await;
+                            pump(peer, ws, || ()).await;
                         }
                         Err(_) => {
                             let _ = ws.close(None).await;
@@ -395,7 +493,7 @@ mod tests {
         .await
         .unwrap();
 
-        let (mut c, code) = socks_connect(socks, echo).await;
+        let (mut c, code) = socks_connect(socks.addr(), echo).await;
         assert_eq!(code, REP_OK);
         let big: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
         c.write_all(b"hello").await.unwrap();
@@ -409,6 +507,60 @@ mod tests {
         assert_eq!(s.key.as_deref(), Some("s3cret"));
         let uri = s.uri.clone().unwrap();
         assert!(uri.starts_with("/tcp?host=127.0.0.1&port="), "{uri}");
+    }
+
+    #[tokio::test]
+    async fn switching_the_relay_moves_every_connection() {
+        let cfg = |worker: SocketAddr| RelayConfig {
+            url: format!("http://{worker}/"),
+            ..Default::default()
+        };
+        let (seen, seen2) = (Arc::default(), Arc::new(Mutex::new(Seen::default())));
+        let (first, second) = (fake_worker(seen).await, fake_worker(seen2.clone()).await);
+        let echo = echo_server().await;
+        let tunnel = start_tcp_tunnel(&cfg(first)).await.unwrap();
+        let (mut old, code) = socks_connect(tunnel.addr(), echo).await;
+        assert_eq!(code, REP_OK);
+
+        assert!(!tunnel.switch(&cfg(first)).unwrap());
+        let mut one = [0u8; 1];
+        old.write_all(b"a").await.unwrap();
+        old.read_exact(&mut one).await.unwrap();
+        assert_eq!(&one, b"a");
+
+        assert!(tunnel.switch(&cfg(second)).unwrap());
+        let closed = tokio::time::timeout(Duration::from_secs(10), old.read(&mut one)).await;
+        assert!(matches!(closed.unwrap(), Ok(0) | Err(_)));
+
+        let (mut new, code) = socks_connect(tunnel.addr(), echo).await;
+        assert_eq!(code, REP_OK);
+        assert!(seen2.lock().unwrap().uri.is_some());
+        // Dropping the handle ends nothing.
+        drop(tunnel);
+        new.write_all(b"b").await.unwrap();
+        new.read_exact(&mut one).await.unwrap();
+        assert_eq!(&one, b"b");
+    }
+
+    #[tokio::test]
+    async fn reads_a_page_from_where_peers_see_it() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut c, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = c.read(&mut buf).await.unwrap();
+            c.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\n203.0.113.7\n")
+                .await
+                .unwrap();
+        });
+        let relay = Relay::new(&RelayConfig {
+            url: format!("http://{}/", fake_worker(Arc::default()).await),
+            ..Default::default()
+        })
+        .unwrap();
+        let page = Url::parse(&format!("http://{addr}/ip")).unwrap();
+        assert_eq!(get(&relay, &page).await.as_deref(), Ok("203.0.113.7\n"));
     }
 
     #[tokio::test]
@@ -427,7 +579,7 @@ mod tests {
         })
         .await
         .unwrap();
-        let (_c, code) = socks_connect(socks, closed).await;
+        let (_c, code) = socks_connect(socks.addr(), closed).await;
         assert_eq!(code, REP_REFUSED);
     }
 

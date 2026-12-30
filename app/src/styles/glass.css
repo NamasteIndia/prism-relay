@@ -224,6 +224,9 @@
 .pings { display: flex; align-items: flex-end; justify-content: flex-end; gap: 2px; height: 28px; flex: 1; min-width: 0; overflow: hidden; }
 .pings i { flex: none; width: 4px; border-radius: 2px; background: var(--tone); transform-origin: bottom; }
 .pings i:last-child { animation: glass-grow 520ms var(--ease-spring); }
+.rline { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
+.rline > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero .rline { display: flex; margin-top: 5px; font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .rchip__ip { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 @media (max-width: 1320px) { .rchip__ip { display: none; } }
 .rcard { padding: 14px 16px; border-bottom: 1px solid var(--divider); }
@@ -237,8 +240,23 @@
 .rcard__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 14px 0 0; }
 .rcard__facts dt { font-size: 12px; color: var(--text-tertiary); }
 .rcard__facts dd { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.rcard__addr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.srow__t2 .linklike { text-decoration: underline; text-underline-offset: 2px; }
+.rcard__note { margin: 12px 0 0; font-size: 12px; color: var(--warning); }
 .rcard__facts .ok { color: var(--success); }
 .rcard__facts .warn { color: var(--warning); }
+
+/* ---- Settings › V2Ray (views/sheets/V2raySection.tsx) ------------------------------------ */
+.v2state { flex: 1; max-width: none; }
+.v2state span { overflow-wrap: anywhere; }
+.v2srv + .v2srv { border-top: 1px solid var(--divider); }
+[role="radiogroup"] + .srow { border-top: 1px solid var(--divider); }
+.v2srv__pick { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; color: inherit; font: inherit; text-align: start; }
+.v2srv__pick .srow__t1, .v2srv__pick .srow__t2 { display: block; }
+.v2srv__dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-tertiary); transition: border var(--dur-fast); }
+[aria-checked="true"] > .v2srv__dot { border: 5px solid var(--accent-solid); }
+.v2add { display: grid; justify-items: end; gap: 8px; width: 340px; flex: none; }
+.v2note { margin: 0; font-size: 12px; color: var(--text-tertiary); }
 
 /* ---- speeds and Settings › Resource usage ------------------------------------------------ */
 .spark__second { stroke: #14a3b8; }

@@ -38,6 +38,8 @@ jobs:
           node-version: 24
       - name: Rust tests (engine, core, video, torrent, native host)
         run: cargo test --workspace --exclude prism-app
+      - name: V2Ray engine (downloads the pinned Xray and sends a file through it)
+        run: cargo test -p prism-core --lib real_ -- --ignored --nocapture --test-threads=1
       - name: Frontend deps
         run: |
           npm ci --prefix app

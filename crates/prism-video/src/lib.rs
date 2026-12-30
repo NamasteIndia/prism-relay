@@ -20,7 +20,7 @@ pub mod media;
 pub mod model;
 pub mod plan;
 pub mod probe;
-mod process;
+pub mod process;
 pub mod progress;
 pub mod section;
 mod site;

@@ -27,6 +27,8 @@ downloads and videos from your browser: [browser-extension.md](browser-extension
 3. Prism Relay starts and shows a short welcome tour. It sits in the system tray (bottom-right)
    while it works.
 
+   <img src="../screenshots/onboarding-light.webp" width="640" alt="The welcome tour at the first start">
+
 The installer also:
 * registers Prism Relay with Chrome, Edge, Brave, Opera, Vivaldi, Chromium and Firefox (so the
   extension can talk to the app),

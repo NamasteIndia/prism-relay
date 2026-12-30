@@ -64,8 +64,9 @@ export interface DownloadItem {
   /** The server that answered, for the flag in the details. */
   server?: ServerInfo | null;
   /** What the engine was asked for; `direct` keeps this download off the Cloudflare relay;
-   * `relayBypassed` marks one that connected directly because the relay failed. */
-  request?: { direct?: boolean; relayBypassed?: boolean } | null;
+   * `relayBypassed` marks one that connected directly because the relay failed; `torrentRoute` is how a
+   * torrent last reached its peers (since 1.5.1). */
+  request?: { direct?: boolean; relayBypassed?: boolean; torrentRoute?: "relay" | "v2ray" | "proxy" | "direct" } | null;
 }
 
 /** Where a download comes from: the address that answered and its country (DB-IP Lite). */
@@ -344,6 +345,24 @@ export interface Settings {
     relayStrict?: boolean;
     /** Sites that never go through the relay: a host or a domain with its subdomains. */
     relayExclude?: string[];
+    /** The Worker's copies in other regions, and the one in use ("" = `relayUrl`, near the user). */
+    relayRegions?: { id: string; url: string }[];
+    relayRegion?: string;
+  };
+  /** Settings › V2Ray; not in settings from before 1.7.0. */
+  v2ray?: {
+    enabled: boolean;
+    servers: { id: string; name: string; kind: string; address: string; link: string }[];
+    /** The `id` of the one in use. */
+    server: string;
+    files: boolean;
+    torrents: boolean;
+    browser: boolean;
+    /** Every program on this computer. */
+    tunnel?: boolean;
+    /** Sites that connect directly. */
+    direct: string[];
+    port: number;
   };
   capture: {
     enabled: boolean;
@@ -523,11 +542,17 @@ export interface RelayStatus {
   state: "off" | "checking" | "ok" | "key" | "error" | "unreachable";
   host: string | null;
   pingMs: number | null;
+  /** It works, but the connection is too full to measure a ping. */
+  busy?: boolean;
   /** The latest pings, oldest first. */
   pings: number[];
   /** The Worker's address, and the one sites see when it fetches a file. */
   ip: string | null;
   exitIp: string | null;
+  exitCountry?: string | null;
+  /** The one torrent peers see, while torrents go through the Worker. */
+  peerIp?: string | null;
+  peerCountry?: string | null;
   colo: string | null;
   city: string | null;
   country: string | null;
@@ -535,6 +560,25 @@ export interface RelayStatus {
   cloudflare: string | null;
   checkedAt: number | null;
   error: string | null;
+}
+
+/** The V2Ray engine (manager/v2ray.rs). */
+export interface V2rayStatus {
+  state: "off" | "noServer" | "installing" | "starting" | "on" | "noAnswer" | "error";
+  error: string | null;
+  /** Percent of the engine's download. */
+  progress: number | null;
+  pingMs: number | null;
+  exitIp: string | null;
+  exitCountry: string | null;
+  /** The engine's. */
+  version: string;
+  /** Running torrents still take the way from before the change. */
+  restartForTorrents: boolean;
+  /** The whole computer goes through it. */
+  tunnel: boolean;
+  /** Windows' permission prompt for that was declined, which turned the switch off. */
+  tunnelDeclined: boolean;
 }
 
 /** Bytes per second over the last minute, oldest first. */

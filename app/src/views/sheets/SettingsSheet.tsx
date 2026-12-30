@@ -6,7 +6,7 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField, Toggle } from "../../components/Controls";
 import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
-import { RelayCard } from "../../components/Relay";
+import { RelayCard, RelayRegionRows } from "../../components/Relay";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
 import { api, type HfContext, type IntegrationStatus, type ToolStatus } from "../../lib/api";
@@ -25,6 +25,7 @@ import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
 import { TorrentsSection } from "./TorrentsSection";
 import { UsageSection } from "./UsageSection";
+import { V2raySection } from "./V2raySection";
 import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
 import { demoHost } from "../../lib/demoHost";
 import { versionNewer } from "../../lib/version";
@@ -39,6 +40,7 @@ export const SECTIONS: Section[] = (
     { id: "connection", label: tk("Connection"), icon: "globe" },
     { id: "torrents", label: tk("Torrents"), icon: "torrent" },
     { id: "proxy", label: tk("Proxy"), icon: "proxy" },
+    { id: "v2ray", label: tk("V2Ray"), icon: "bolt" },
     { id: "speed", label: tk("Speed & queues"), icon: "speed-limiter" },
     { id: "capture", label: tk("File types & capture"), icon: "filter", group: true },
     { id: "categories", label: tk("Categories"), icon: "all" },
@@ -490,6 +492,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
               <Row title={t("Worker key")}>
                 <SecretField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} />
               </Row>
+              <RelayRegionRows proxy={s.proxy} />
               <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.")} align="start">
                 <ListField value={s.proxy.relayExclude ?? []} onCommit={(v) => save({ proxy: { relayExclude: v } })} label={t("Excluded sites")} placeholder="devuploads.com" rows={3} />
               </Row>
@@ -500,6 +503,8 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
         </Group>
         </>
       );
+    case "v2ray":
+      return <V2raySection s={s} />;
     case "speed":
       return <SpeedQueues s={s} />;
     case "capture":

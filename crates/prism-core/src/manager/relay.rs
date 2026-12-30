@@ -4,6 +4,9 @@
 //! Looked up only while somebody watches: asking for the status starts a new look when the last
 //! one is older than [`FRESH`]. The Worker is asked for nothing (its key, but no link), which any
 //! version of it answers with "missing or invalid ?url=" when the key is right.
+//!
+//! Torrents and downloads through the relay can fill the connection so that this question isn't
+//! answered in time. As long as their bytes come from the Worker it does work: it is `busy`.
 
 use super::{Core, jobs};
 use crate::model::now_ms;
@@ -22,8 +25,16 @@ const KEPT_OPEN: Duration = Duration::from_secs(60);
 /// Where files come from through the Worker, and Cloudflare's own status, change rarely.
 const REST_EVERY: Duration = Duration::from_secs(10 * 60);
 const TIMEOUT: Duration = Duration::from_secs(8);
+/// A look that failed counts as busy if the Worker sent something else this shortly before.
+const HEARD_LATELY: Duration = Duration::from_secs(10);
 const PINGS_KEPT: usize = 30;
 
+/// The caller's address and country, from outside Cloudflare. It goes by the connection; others
+/// (checkip.amazonaws.com) believe the headers Cloudflare adds, which name the same address for every Worker.
+const WHERE_AM_I: &str = "https://ipinfo.io/json";
+/// The same over the torrents' tunnel, which is plain TCP.
+const WHERE_AM_I_HTTP: &str = "http://ipinfo.io/json";
+/// Cloudflare's own page about the visitor, when the Worker may not fetch the other one.
 const TRACE: &str = "https://www.cloudflare.com/cdn-cgi/trace";
 const CLOUDFLARE_STATUS: &str = "https://www.cloudflarestatus.com/api/v2/status.json";
 
@@ -51,12 +62,19 @@ pub struct RelayStatus {
     /// The Worker's name, without the rest of its address.
     pub host: Option<String>,
     pub ping_ms: Option<u32>,
+    /// It works, but the connection is too full for an answer in time: no ping.
+    pub busy: bool,
     /// The latest pings, oldest first.
     pub pings: VecDeque<u32>,
     /// The Worker's address as this computer reaches it (not known behind a proxy).
     pub ip: Option<String>,
     /// The address the sites see when the Worker fetches a file.
     pub exit_ip: Option<String>,
+    /// The country of that address.
+    pub exit_country: Option<String>,
+    /// The same for torrent peers, while torrents go through the Worker.
+    pub peer_ip: Option<String>,
+    pub peer_country: Option<String>,
     /// The Cloudflare data centre that answers: its airport code, city and country.
     pub colo: Option<String>,
     pub city: Option<String>,
@@ -84,6 +102,7 @@ pub struct Watch {
 struct Look {
     state: RelayState,
     ping_ms: Option<u32>,
+    busy: bool,
     ip: Option<String>,
     colo: Option<String>,
     error: Option<String>,
@@ -93,16 +112,19 @@ impl Core {
     /// The relay as last seen. Starts another look when that is a while ago.
     pub fn relay_status(&self) -> RelayStatus {
         let s = self.settings();
-        let Some(cfg) = jobs::relay_config(&s) else {
+        // V2Ray may have taken over all that went through it.
+        let used = jobs::file_relay(&s).or_else(|| jobs::torrent_relay(&s));
+        let Some(cfg) = used else {
             *self.0.relay.lock() = Watch::default();
             return RelayStatus::default();
         };
         // Compared only, never shown: it holds the key.
         let settings = format!(
-            "{}\n{}\n{:?}\n{:?}",
+            "{}\n{}\n{}\n{:?}\n{:?}",
             cfg.url,
             cfg.key,
-            jobs::proxy_config(&s),
+            s.proxy.relay_torrents,
+            jobs::own_proxy(&s),
             s.proxy.bypass
         );
         let mut w = self.0.relay.lock();
@@ -139,10 +161,17 @@ impl Core {
         };
         let warm = warm && client.is_some();
         let client = client.map_or_else(|| client_for(&cfg, &s), Ok);
+        let host = Url::parse(cfg.url.trim())
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_default();
+        // Listens from now on, so that the end of this look knows what came meanwhile.
+        prism_engine::relay_heard(&host);
         let look = match &client {
             Ok(c) => look(c, &cfg, warm).await,
             Err(e) => failed(RelayState::Error, e.clone()),
         };
+        let look = or_busy(look, prism_engine::relay_heard(&host));
         let ok = look.state == RelayState::Ok;
         {
             let mut w = self.0.relay.lock();
@@ -150,11 +179,16 @@ impl Core {
             if w.settings != settings {
                 return;
             }
-            if w.status.state != look.state {
+            if w.status.state != look.state || w.status.busy != look.busy {
                 tracing::info!(
-                    "connection: relay check at {}: {:?}{}",
+                    "connection: relay check at {}: {:?}{}{}",
                     w.status.host.as_deref().unwrap_or("?"),
                     look.state,
+                    if look.busy {
+                        " (busy: no answer in time, but downloads or torrents get data from it)"
+                    } else {
+                        ""
+                    },
                     look.error
                         .as_deref()
                         .map(|e| format!(" ({e})"))
@@ -168,6 +202,7 @@ impl Core {
             let st = &mut w.status;
             st.state = look.state;
             st.ping_ms = look.ping_ms;
+            st.busy = look.busy;
             if let Some(ms) = look.ping_ms {
                 if st.pings.len() >= PINGS_KEPT {
                     st.pings.pop_front();
@@ -199,31 +234,56 @@ impl Core {
                 None
             }
         };
-        let (exit, cloudflare) = tokio::join!(trace, cloudflare_status(&client));
+        let peers = async {
+            match jobs::torrent_relay(&s) {
+                Some(relay) if ok => peers_see(&relay).await,
+                _ => None,
+            }
+        };
+        let (exit, peer, cloudflare) = tokio::join!(trace, peers, cloudflare_status(&client));
         let mut w = self.0.relay.lock();
         if w.settings == settings {
             if let Some((ip, country)) = exit {
                 w.status.exit_ip = Some(ip);
+                w.status.exit_country = country.clone();
                 if w.status.country.is_none() {
                     w.status.country = country;
                 }
+            }
+            if let Some((ip, country)) = peer {
+                w.status.peer_ip = Some(ip);
+                w.status.peer_country = country;
             }
             w.status.cloudflare = cloudflare;
         }
     }
 }
 
+/// A Worker that didn't answer in time but sent other bytes `heard` ago works.
+fn or_busy(look: Look, heard: Option<Duration>) -> Look {
+    if look.state == RelayState::Unreachable && heard.is_some_and(|t| t <= HEARD_LATELY) {
+        return Look {
+            state: RelayState::Ok,
+            busy: true,
+            error: None,
+            ..look
+        };
+    }
+    look
+}
+
 fn failed(state: RelayState, error: String) -> Look {
     Look {
         state,
         ping_ms: None,
+        busy: false,
         ip: None,
         colo: None,
         error: Some(error),
     }
 }
 
-/// A client that goes the way downloads go: through the same proxy, if there is one.
+/// A client that goes the way relayed downloads go: through the same proxy, if there is one.
 fn client_for(cfg: &RelayConfig, s: &Settings) -> Result<reqwest::Client, String> {
     let url = Url::parse(cfg.url.trim()).map_err(|_| "not a web address".to_string())?;
     let b = reqwest::Client::builder()
@@ -231,10 +291,14 @@ fn client_for(cfg: &RelayConfig, s: &Settings) -> Result<reqwest::Client, String
         .pool_idle_timeout(KEPT_OPEN + FRESH)
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(format!("Prism/{}", crate::APP_VERSION));
-    let b = match jobs::proxy_for(s, &url) {
+    let own = Settings {
+        v2ray: Default::default(),
+        ..s.clone()
+    };
+    let b = match jobs::proxy_for(&own, &url) {
         ProxyConfig::None => b.no_proxy(),
         ProxyConfig::System => b,
-        _ => match jobs::proxy_url(s).and_then(|p| reqwest::Proxy::all(p).ok()) {
+        p => match jobs::url_of(p).and_then(|p| reqwest::Proxy::all(p).ok()) {
             Some(p) => b.proxy(p),
             None => return Err("the proxy's address can't be used".into()),
         },
@@ -285,6 +349,7 @@ async fn look(client: &reqwest::Client, cfg: &RelayConfig, warm: bool) -> Look {
         found = Some(Look {
             state,
             ping_ms: Some(ms.max(1)),
+            busy: false,
             ip,
             colo: colo_of(&headers),
             error,
@@ -305,8 +370,12 @@ fn verdict(status: u16, headers: &HeaderMap, body: &str) -> (RelayState, Option<
     }
 }
 
-/// `cf-ray: 8f2c1a-BOM` ends in the data centre's airport code.
+/// Where the Worker ran: its region's data centre if it has one, else the one that was reached
+/// (`cf-ray: 8f2c1a-BOM` ends in its airport code).
 fn colo_of(headers: &HeaderMap) -> Option<String> {
+    if let Some(colo) = prism_engine::placement_colo(headers) {
+        return Some(colo);
+    }
     let ray = headers.get("cf-ray")?.to_str().ok()?;
     let code = ray.rsplit_once('-')?.1.trim();
     (code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())).then(|| code.to_string())
@@ -321,9 +390,19 @@ fn local(ip: std::net::IpAddr) -> bool {
     }
 }
 
-/// The address (and country) sites see the Worker come from: Cloudflare's own page about the
-/// visitor, fetched through it.
+/// The address (and country) sites see the Worker come from: a page that shows it, fetched
+/// through it.
 async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String, Option<String>)> {
+    tracing::info!(
+        "connection: asking ipinfo.io through the relay which address sites see"
+    );
+    if let Ok(r) = ask(client, cfg, Some(WHERE_AM_I)).send().await
+        && r.status().is_success()
+        && let Ok(text) = r.text().await
+        && let Some(found) = ipinfo_answer(&text)
+    {
+        return Some(found);
+    }
     tracing::info!(
         "connection: asking www.cloudflare.com through the relay which address sites see"
     );
@@ -332,6 +411,33 @@ async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String,
         return None;
     }
     trace_answer(&r.text().await.ok()?)
+}
+
+/// The address (and country) torrent peers see: the same question over the torrents' tunnel.
+async fn peers_see(relay: &RelayConfig) -> Option<(String, Option<String>)> {
+    tracing::info!(
+        "connection: asking ipinfo.io through the relay's tunnel which address peers see"
+    );
+    let page = Url::parse(WHERE_AM_I_HTTP).ok()?;
+    // Now and then the tunnel refuses a connection; the next one works.
+    for _ in 0..3 {
+        match prism_engine::tunnel_get(relay, &page).await {
+            Ok(text) => return ipinfo_answer(&text),
+            Err(e) => tracing::info!("connection: the relay's tunnel gave no address: {e}"),
+        }
+    }
+    None
+}
+
+/// `{"ip": "…", "country": "JP", …}`
+pub(super) fn ipinfo_answer(text: &str) -> Option<(String, Option<String>)> {
+    let v: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
+    let ip: std::net::IpAddr = v["ip"].as_str()?.parse().ok()?;
+    let country = v["country"]
+        .as_str()
+        .filter(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()))
+        .map(str::to_string);
+    Some((ip.to_string(), country))
 }
 
 fn trace_answer(text: &str) -> Option<(String, Option<String>)> {
@@ -432,6 +538,19 @@ mod tests {
     }
 
     #[test]
+    fn a_relay_that_carries_data_is_busy_not_gone() {
+        let secs = |s| Some(Duration::from_secs(s));
+        let gone = || failed(RelayState::Unreachable, "no answer in time".into());
+        let l = or_busy(gone(), secs(2));
+        assert_eq!((l.state, l.busy, l.error), (RelayState::Ok, true, None));
+        assert_eq!(or_busy(gone(), secs(60)).state, RelayState::Unreachable);
+        assert_eq!(or_busy(gone(), None).state, RelayState::Unreachable);
+        // An answer that says something is wrong stays.
+        let key = or_busy(failed(RelayState::Key, String::new()), secs(1));
+        assert_eq!((key.state, key.busy), (RelayState::Key, false));
+    }
+
+    #[test]
     fn places_come_from_the_ray() {
         let at = |ray| colo_of(&headers(&[("cf-ray", ray)]));
         assert_eq!(at("8f2c1a0b9d3e4f5a-BOM").as_deref(), Some("BOM"));
@@ -439,6 +558,20 @@ mod tests {
         assert_eq!(at("8f2c1a0b9d3e4f5a"), None);
         assert_eq!(at("abc-<b>"), None);
         assert_eq!(place_of("XXX"), None);
+        // A Worker with a region runs elsewhere than where it was reached.
+        let placed = headers(&[("cf-ray", "8f2c1a0b9d3e4f5a-BOM"), ("cf-placement", "remote-SIN")]);
+        assert_eq!(colo_of(&placed).as_deref(), Some("SIN"));
+    }
+
+    #[test]
+    fn the_exit_address_is_read_from_ipinfo() {
+        let text = r#"{"ip": "192.0.2.4", "city": "Tokyo", "country": "JP", "org": "AS13335"}"#;
+        assert_eq!(
+            ipinfo_answer(text),
+            Some(("192.0.2.4".into(), Some("JP".into())))
+        );
+        assert_eq!(ipinfo_answer(r#"{"status": 429}"#), None);
+        assert_eq!(ipinfo_answer("<html>"), None);
     }
 
     #[test]

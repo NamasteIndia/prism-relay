@@ -77,9 +77,29 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   through `push_speed_limit`, which takes the lowest of the user's limit and the automatic one.
 - `prism-relay://add?url=…` (`link_to_add` in the shell's `main.rs`) only prefills the Add window; it must
   never start a download by itself. Registered by both installers, not by the portable copy.
+- Relay regions (since 1.6.0): a Worker's region is fixed when it is deployed, so each is a copy of it
+  (`relay/wrangler.toml`, one environment per entry of `REGIONS` in `app/src/lib/relay.ts`). `proxy.relayRegions` holds their
+  addresses, `proxy.relayRegion` the one in use; always take the address from `Proxy::relay_address` /
+  `relayAddress`, never from `relayUrl`. `TcpTunnel::switch` moves running torrents over. What sites and
+  peers see is asked from ipinfo.io, through the Worker's fetch and its tunnel (checkip.amazonaws.com seems to believe
+  Cloudflare's headers and names one address for every Worker). Measured from a Singapore VPN with a Tokyo copy: ipinfo.io and the tunnel see
+  Japan, sites behind Cloudflare still see the country the user reaches Cloudflare from.
 - Relay status (`manager/relay.rs`, since 1.4.0): the Worker is asked with its key but no link, which every
   version of it answers; only while something asks (`relay_status`, or `relay` in the popup's `downloads`
-  answer), at most every 10 s. Shown by `app/src/components/Relay.tsx` and the popup's `#relay`.
+  answer), at most every 10 s. Without an answer in time it is `busy`, not unreachable, while downloads or the torrent
+  tunnel get bytes from it (`relay_heard` in the engine's `heard.rs`). `relayUse` (`app/src/lib/relay.ts`) says per download whether the relay carries it, for
+  torrents from `request.torrentRoute`, which each run sets from how the session was started. Shown by `app/src/components/Relay.tsx` and the popup's `#relay`.
+- V2Ray (`v2ray.rs` links and Xray configuration, `manager/v2ray.rs` runs it, `browser_proxy.rs`, Settings › V2Ray, since
+  1.7.0): Xray is downloaded into `tools/xray-<version>` when first turned on, never bundled. `ENGINE_VERSION` is pinned because
+  Xray drops settings in ordinary releases (`vnext` in 26.x): after changing it, run `real_engine` (ignored by default; `ci.yml`
+  runs it). It listens on `v2ray.port`; `jobs::proxy_config` is V2Ray while it carries files, `own_proxy` the proxy from
+  Settings. Never fall back to a direct connection when it fails. The browser gets a PAC script the app serves, not a fixed
+  proxy, so that a crash can't leave it without internet. Server links hold passwords: keep them out of logs and diagnostics.
+- V2Ray for the whole device (`v2ray.tunnel`, `manager/tunnel.rs`): Xray's own `tun` inbound with Wintun, run by a second copy of
+  the app as administrator (`--v2ray-tunnel <pipe>`, one UAC prompt per start of the app or switch). The helper checks the
+  engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself
+  what would show the prompt again, and give the helper nothing it would run or write unchecked. Prism Relay's own connections stay
+  outside (the `process` rule), so its switches keep their meaning. `real_tunnel` in `ci.yml` tries it on the runner.
 - Resource usage (`usage.rs`, `manager/usage.rs`, table `usage`, Settings › Resource usage): the app, its child
   processes and the native host, every 10 s, stored by hour for 800 days. `Core::speeds` holds the last
   minute's total speeds for every graph; never draw one from progress events again.
@@ -130,6 +150,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   file's own icon.
 - Notifications on add/start: `general.notifyOnAdd` / `notifyOnStart` (off by default), sent from
   `side_effects` in `app/src-tauri/src/main.rs` (`Bursts.started` remembers announced runs).
+- Screenshots in `docs/screenshots/` (README, guides, website) come from `node scripts/screenshots.mjs`, which draws the
+  interface's demo (`app/src/lib/mock.ts`) and the built extension's popup with made-up data; run it again when what they show
+  changes, and never use pictures of a real computer.
 - Website: `pages/` (assembled by `pages/build.sh`, deployed by `pages.yml` to
   https://namasteindia.github.io/prism-relay/). `site/` is upstream's site, not deployed.
 - Torrents through the relay are experimental and likely against Cloudflare's terms: keep the

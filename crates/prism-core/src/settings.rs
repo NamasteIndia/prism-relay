@@ -16,6 +16,7 @@ pub struct Settings {
     pub downloads: Downloads,
     pub connection: Connection,
     pub proxy: Proxy,
+    pub v2ray: V2ray,
     pub capture: Capture,
     pub sounds: Sounds,
     pub clipboard: Clipboard,
@@ -454,6 +455,15 @@ pub enum ProxyMode {
     Socks5,
 }
 
+/// A copy of the Worker that runs in one region (`relay/wrangler.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct RelayRegion {
+    /// The region's name in the picker and in `relay/wrangler.toml`, e.g. `singapore`.
+    pub id: String,
+    pub url: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Proxy {
@@ -482,6 +492,113 @@ pub struct Proxy {
     /// Sites that never go through the relay (Settings › Proxy › Excluded sites, or "Always
     /// for this site" in the progress window): a host or a domain with its subdomains.
     pub relay_exclude: Vec<String>,
+    /// The Worker's copies in other regions, with the same key.
+    pub relay_regions: Vec<RelayRegion>,
+    /// The region in use (one of `relay_regions`); empty = `relay_url`, which runs near the user
+    /// (or their VPN's server).
+    pub relay_region: String,
+}
+
+impl Proxy {
+    /// The address of the Worker in use: the chosen region's, else the main one.
+    pub fn relay_address(&self) -> &str {
+        self.relay_regions
+            .iter()
+            .find(|r| !self.relay_region.is_empty() && r.id == self.relay_region)
+            .map(|r| r.url.trim())
+            .filter(|u| !u.is_empty())
+            .unwrap_or_else(|| self.relay_url.trim())
+    }
+}
+
+/// A server in Settings › V2Ray. Its link says everything; the rest is what the list shows.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct V2rayServer {
+    pub id: String,
+    pub name: String,
+    /// `vless`, `vmess` or `trojan`.
+    pub kind: String,
+    /// `host:port`
+    pub address: String,
+    /// Holds the server's ID or password.
+    pub link: String,
+}
+
+/// V2Ray (see `manager::v2ray`). What goes through it uses neither the proxy nor the relay.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct V2ray {
+    pub enabled: bool,
+    pub servers: Vec<V2rayServer>,
+    /// The `id` of the one in use; the first one if there is none like it.
+    pub server: String,
+    /// Files, streams and videos go through it.
+    pub files: bool,
+    /// Torrents' connections to peers too. Read when the torrent session starts.
+    pub torrents: bool,
+    /// The browser too (see `crate::browser_proxy`).
+    pub browser: bool,
+    /// Every program on this computer (see `manager::tunnel`). Prism Relay itself still follows
+    /// the switches above.
+    pub tunnel: bool,
+    /// Sites that connect directly, written like [`Proxy::bypass`].
+    pub direct: Vec<String>,
+    /// Where the engine listens on this computer.
+    pub port: u16,
+}
+
+impl Default for V2ray {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            servers: Vec::new(),
+            server: String::new(),
+            files: true,
+            torrents: false,
+            browser: false,
+            tunnel: false,
+            direct: Vec::new(),
+            // Next to v2rayN's 10808, so that both can run.
+            port: 10818,
+        }
+    }
+}
+
+/// Addresses of this computer and its network.
+const LOCAL: &[&str] = &[
+    "<local>",
+    "127.*",
+    "10.*",
+    "192.168.*",
+    "169.254.*",
+    "::1",
+];
+
+impl V2ray {
+    pub fn chosen(&self) -> Option<&V2rayServer> {
+        self.servers
+            .iter()
+            .find(|s| s.id == self.server)
+            .or_else(|| self.servers.first())
+    }
+
+    pub fn carries_files(&self) -> bool {
+        self.enabled && self.files && self.chosen().is_some()
+    }
+
+    pub fn carries_torrents(&self) -> bool {
+        self.enabled && self.torrents && self.chosen().is_some()
+    }
+
+    /// The hosts that don't go through it: local ones and the user's.
+    pub fn bypass(&self) -> Vec<String> {
+        let local = LOCAL.iter().map(|l| l.to_string());
+        local
+            .chain((16..32).map(|n| format!("172.{n}.*")))
+            .chain(self.direct.iter().cloned())
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

@@ -9,7 +9,5 @@ mkdir -p "$out/assets/screens"
 cp "$root"/pages/index.html "$root"/pages/style.css "$root"/pages/app.js "$out/"
 touch "$out/.nojekyll"
 cp "$root/assets/brand/app-icon.svg" "$root/assets/brand/png/app-icon-256.png" "$out/assets/"
-for f in details-window download-file-dialog video-dialog scheduler; do
-  cp "$root/docs/screenshots/$f.png" "$out/assets/screens/"
-done
+cp "$root"/docs/screenshots/*.webp "$out/assets/screens/"
 echo "site in $out"

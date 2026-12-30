@@ -627,6 +627,9 @@
   "relayUnreachable": {
     "message": "応答なし"
   },
+  "relayBusy": {
+    "message": "回線が混み合っているため、現在 ping を測定できません"
+  },
   "cloudflareFine": {
     "message": "Cloudflare 全体: 問題なし"
   },
