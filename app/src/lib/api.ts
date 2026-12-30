@@ -14,6 +14,7 @@ import type {
   GrabberProject,
   ItemDetails,
   Queue,
+  RegionPing,
   RelayStatus,
   V2rayStatus,
   Settings,
@@ -310,6 +311,7 @@ export const api = {
   missingFiles: () => invoke<string[]>("missing_files"),
   statistics: () => invoke<Statistics>("statistics"),
   relayStatus: () => invoke<RelayStatus>("relay_status"),
+  relayRegionPings: (regions: { id: string; url: string }[]) => invoke<RegionPing[]>("relay_region_pings", { regions }),
   v2rayStatus: () => invoke<V2rayStatus>("v2ray_status"),
   /** Adds the servers whose links are in the text; how many were new. */
   v2rayAdd: (text: string) => invoke<number>("v2ray_add", { text }),

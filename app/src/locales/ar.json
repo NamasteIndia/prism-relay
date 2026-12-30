@@ -1552,6 +1552,7 @@
   "Worker URL for {region}": "عنوان URL للـ Worker في {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "غير مستخدمة بعد: تحتاج كل منطقة إلى نسخة خاصة بها من الـ Worker لديك، بالمفتاح نفسه.",
   "Clear it to go back to automatic.": "امسحه للعودة إلى الوضع التلقائي.",
+  "The pings are measured from this computer, on the connection it uses now.": "تُقاس أزمنة الاستجابة من هذا الحاسوب عبر الاتصال الذي يستخدمه الآن.",
   "How to set it up": "كيفية الإعداد",
   "V2Ray": "V2Ray",
   "Could not add the server": "تعذّرت إضافة الخادم",

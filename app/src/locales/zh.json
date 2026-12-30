@@ -1432,6 +1432,7 @@
   "Worker URL for {region}": "{region} 的 Worker URL",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "尚未使用：每个区域都需要您的 Worker 的一个独立副本，并使用相同的密钥。",
   "Clear it to go back to automatic.": "清空即可恢复自动。",
+  "The pings are measured from this computer, on the connection it uses now.": "延迟从这台电脑通过其当前使用的连接测得。",
   "How to set it up": "如何设置",
   "V2Ray": "V2Ray",
   "Could not add the server": "无法添加服务器",

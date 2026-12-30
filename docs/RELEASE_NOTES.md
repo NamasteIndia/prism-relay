@@ -1,7 +1,16 @@
-# Prism Relay 1.7.0 — One beam. Many rays. Any route.
+# Prism Relay 1.8.0 — One beam. Many rays. Any route.
 
 A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.8.0
+
+- **More relay regions, with live pings.** Settings › Proxy › Relay region is now a list of countries. Each region whose Worker
+  works shows a green dot and its ping, measured from your computer on the connection it uses now and again every ten seconds.
+- **22 more countries:** Taiwan, Indonesia, Malaysia, Qatar, Israel, New Zealand, France, the Netherlands, Belgium, Ireland,
+  Spain, Italy, Switzerland, Poland, Sweden, Norway, Finland, Canada, Mexico, Brazil, Chile and South Africa. Each came out in its own country when tested.
+- **Set up one, find them all.** Once Prism Relay knows one region's address, it finds the others you deployed to the same
+  Cloudflare account by itself.
 
 ## What's new in 1.7.0
 

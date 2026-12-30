@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Icon } from "../design/icons";
 import { t } from "../lib/i18n";
 import { openUrl, REPO_URL } from "../lib/links";
-import { activeRegion, cloudflareText, pingLevel, REGIONS, regionName, regionUrl, regionUrlExample, relayBusy, relayPlace, relayState, relayTone, relayUse, useRelay, withRegionUrl } from "../lib/relay";
+import { activeRegion, cloudflareText, pingLevel, REGIONS, regionName, regionUrl, regionUrlExample, relayBusy, relayPlace, relayState, relayTone, relayUse, regionsToAsk, useRegionPings, useRelay, withRegionUrl } from "../lib/relay";
 import { patchSettings } from "../lib/actions";
 import { useApp } from "../lib/store";
-import type { DownloadItem, RelayStatus, Settings } from "../lib/types";
+import type { DownloadItem, RegionPing, RelayStatus, Settings } from "../lib/types";
 import { useUi } from "../lib/ui";
-import { Row, Select, TextField } from "./Controls";
+import { Row, TextField } from "./Controls";
 import { countryName, Flag } from "./ServerFlag";
 
 /** The dot of the relay's state; each new look sends a ring out from it. */
@@ -112,17 +112,22 @@ function Address({ ip, country }: { ip: string; country?: string | null }) {
   );
 }
 
-/** Settings › Proxy: which region's Worker carries files and torrents. A region counts once its address is known. */
+/** Settings › Proxy: which region's Worker carries files and torrents, with each one's ping. A region counts
+ *  once its address is known: entered, or found in the same account as another one. */
 export function RelayRegionRows({ proxy }: { proxy: Settings["proxy"] }) {
   const active = activeRegion(proxy)?.id ?? "";
   // A region without an address: chosen here, but not in use yet.
   const [wanted, setWanted] = useState("");
+  const pings = useRegionPings(proxy);
+  const asked = new Set(regionsToAsk(proxy).map((r) => r.id));
   const shown = wanted || active;
   const region = REGIONS.find((r) => r.id === shown);
   const pick = (id: string) => {
-    const ready = !id || !!regionUrl(proxy, id);
-    setWanted(ready ? "" : id);
-    if (ready) void patchSettings({ proxy: { relayRegion: id } });
+    const saved = !id || !!regionUrl(proxy, id);
+    const found = !saved && pings[id]?.state === "ok";
+    setWanted(saved || found ? "" : id);
+    if (found) void patchSettings({ proxy: withRegionUrl(proxy, id, regionUrlExample(proxy, id)) });
+    else if (saved) void patchSettings({ proxy: { relayRegion: id } });
   };
   const setUrl = (url: string) => {
     void patchSettings({ proxy: withRegionUrl(proxy, shown, url) });
@@ -130,15 +135,21 @@ export function RelayRegionRows({ proxy }: { proxy: Settings["proxy"] }) {
   };
   return (
     <>
-      <Row title={t("Relay region")} hint={t("Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.")}>
-        <Select
-          label={t("Relay region")}
-          value={shown}
-          onChange={pick}
-          options={[{ value: "", label: t("Automatic") }, ...REGIONS.map((r) => ({ value: r.id, label: regionName(r), hint: regionUrl(proxy, r.id) ? undefined : t("not set up") }))]}
-          width={220}
-        />
-      </Row>
+      <Row
+        title={t("Relay region")}
+        hint={
+          <>
+            {t("Where your relay connects from, for files and torrents. Automatic is near your internet connection, or near your VPN's server. Running torrents reconnect at once; for files it applies to downloads that start after the change.")}{" "}
+            {t("The pings are measured from this computer, on the connection it uses now.")}
+          </>
+        }
+      />
+      <div className="regions" role="radiogroup" aria-label={t("Relay region")}>
+        {[undefined, ...REGIONS].map((r) => {
+          const id = r?.id ?? "";
+          return <RegionTile key={id} region={r} ping={pings[id]} asked={asked.has(id)} saved={!id || !!regionUrl(proxy, id)} on={shown === id} onPick={() => pick(id)} />;
+        })}
+      </div>
       {region && (
         <Row
           title={t("Worker URL for {region}", { region: regionName(region) })}
@@ -155,6 +166,35 @@ export function RelayRegionRows({ proxy }: { proxy: Settings["proxy"] }) {
         </Row>
       )}
     </>
+  );
+}
+
+function RegionTile({ region, ping, asked, saved, on, onPick }: { region?: (typeof REGIONS)[number]; ping?: RegionPing & { at: number }; asked: boolean; saved: boolean; on: boolean; onPick: () => void }) {
+  const name = region ? countryName(region.country) : t("Automatic");
+  const works = ping?.state === "ok";
+  // A guessed address that nobody answers at: this region has no Worker yet.
+  const none = !asked || (!saved && !!ping && ping.state === "error");
+  const waiting = !ping && asked;
+  return (
+    <button type="button" role="radio" aria-checked={on} className="region" data-tip={region ? regionName(region) : undefined} data-none={none || undefined} onClick={onPick}>
+      {region ? <Flag code={region.country} /> : <Icon name="globe" size={18} />}
+      <span className="region__name">
+        <span className="ellipsis">{name}</span>
+        {region?.city && <small className="ellipsis">{region.city}</small>}
+      </span>
+      {none ? (
+        <span className="region__ping">{t("not set up")}</span>
+      ) : (
+        <>
+          <span className="region__ping tnum" data-tone={works ? ((ping.pingMs ?? 0) < 150 ? "good" : "fair") : waiting ? "wait" : "bad"}>
+            {works ? `${ping.pingMs} ms` : waiting ? "…" : relayState(ping!)}
+          </span>
+          <span className="rpulse" data-tone={works ? "good" : waiting ? "wait" : "bad"}>
+            {works && <i key={ping.at} />}
+          </span>
+        </>
+      )}
+    </button>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeRegion, REGIONS, regionUrlExample, relayAddress, relayTone, relayUse, withRegionUrl } from "./relay";
+import { activeRegion, REGIONS, regionUrlExample, relayAddress, relayTone, relayUse, regionsToAsk, withRegionUrl } from "./relay";
 import type { DownloadItem, RelayStatus, Settings } from "./types";
 
 declare const process: { getBuiltinModule(id: "node:fs"): { readFileSync(path: URL, encoding: "utf8"): string } };
@@ -40,6 +40,16 @@ describe("regions", () => {
     const cleared = { ...set, ...withRegionUrl(set, "singapore", "") };
     expect(activeRegion(cleared)).toBeUndefined();
     expect(relayAddress(cleared)).toBe(p.relayUrl);
+  });
+
+  it("one region's address tells where the others are", () => {
+    const urls = (q: Settings["proxy"]) => Object.fromEntries(regionsToAsk(q).map((r) => [r.id, r.url]));
+    expect(urls(p)).toMatchObject({ "": p.relayUrl, tokyo: "https://prism-relay-tokyo.example.workers.dev/" });
+    // The copies may be in another account than the main Worker.
+    const other = { ...p, relayRegions: [{ id: "tokyo", url: "https://prism-relay-tokyo.second.workers.dev" }] };
+    expect(urls(other)).toMatchObject({ "": p.relayUrl, tokyo: "https://prism-relay-tokyo.second.workers.dev", london: "https://prism-relay-london.second.workers.dev/" });
+    // An address of one's own says nothing about the others, and none is guessed.
+    expect(regionsToAsk({ ...p, relayUrl: "https://relay.example.com/" }).map((r) => r.id)).toEqual([""]);
   });
 
   it("each region is an environment in relay/wrangler.toml", () => {

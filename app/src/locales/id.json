@@ -1432,6 +1432,7 @@
   "Worker URL for {region}": "URL Worker untuk {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Belum digunakan: setiap wilayah memerlukan salinan Worker Anda sendiri, dengan kunci yang sama.",
   "Clear it to go back to automatic.": "Kosongkan untuk kembali ke otomatis.",
+  "The pings are measured from this computer, on the connection it uses now.": "Ping diukur dari komputer ini, pada koneksi yang sedang digunakan.",
   "How to set it up": "Cara menyiapkannya",
   "V2Ray": "V2Ray",
   "Could not add the server": "Tidak dapat menambahkan server",

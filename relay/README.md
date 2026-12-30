@@ -81,11 +81,15 @@ region needs its own copy, once:
    npx wrangler secret put KEY -e singapore
    ```
 
-   Other regions: `tokyo`, `hong-kong`, `seoul`, `mumbai`, `sydney`, `frankfurt`, `london`,
-   `us-east`, `us-west`.
+   Other regions: the names in brackets in `wrangler.toml`, such as `tokyo`, `jakarta`, `paris`,
+   `toronto` or `sao-paulo` (`[env.tokyo]` is `tokyo`).
 3. For torrents (read the warning below first), add `--var TCP_TUNNEL:on` to the first command.
 4. In Prism Relay, choose the region under **Relay region** and enter the address that the first command
-   printed.
+   printed. That is needed once: other regions you deploy to the same account are found by their names.
+
+**Relay region** lists the countries. A region whose Worker answers has a green dot, which pulses each time it is
+measured, and its ping from your computer on the connection it uses now (so it changes with your VPN). Ten
+seconds later it is measured again, only while the list is open.
 
 After a new deployment or key, the Worker can answer with errors or "Wrong key" for a few minutes until
 Cloudflare has it everywhere.
@@ -102,6 +106,9 @@ What to expect:
   peers see.
 - **It isn't a VPN.** Your browser, videos, FTP, the DHT, UDP trackers and peers that connect to you don't go
   through it.
+- **Not every country works.** Each region in the list came out in its own country when tested from Singapore in
+  December 2026. Cloudflare ran copies meant for some others, such as the United Arab Emirates or Austria, in a
+  neighbouring country, so they aren't in the list.
 - A region far from you and from the file's server is slower. All copies share your account's request limit.
 
 ## Torrents (experimental, for testing only)

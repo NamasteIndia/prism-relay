@@ -256,6 +256,7 @@ fn main() {
             commands::statistics,
             commands::clear_statistics,
             commands::relay_status,
+            commands::relay_region_pings,
             commands::v2ray_status,
             commands::v2ray_add,
             commands::v2ray_test,

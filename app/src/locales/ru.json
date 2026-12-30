@@ -1504,6 +1504,7 @@
   "Worker URL for {region}": "URL Worker для региона {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Пока не используется: каждому региону нужна своя копия вашего Worker с тем же ключом.",
   "Clear it to go back to automatic.": "Очистите поле, чтобы вернуться к автоматическому выбору.",
+  "The pings are measured from this computer, on the connection it uses now.": "Пинг измеряется с этого компьютера через текущее подключение.",
   "How to set it up": "Как настроить",
   "V2Ray": "V2Ray",
   "Could not add the server": "Не удалось добавить сервер",
