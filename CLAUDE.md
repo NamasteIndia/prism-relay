@@ -84,6 +84,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   peers see is asked from ipinfo.io, through the Worker's fetch and its tunnel (checkip.amazonaws.com seems to believe
   Cloudflare's headers and names one address for every Worker). Measured from a Singapore VPN with a Tokyo copy: ipinfo.io and the tunnel see
   Japan, sites behind Cloudflare still see the country the user reaches Cloudflare from.
+  Since 1.8.0 `relay_region_pings` asks every region in the list while Settings › Proxy shows it, and `regionsToAsk` finds
+  copies by name in the account of one that is known. Test a new region with a real Worker before adding it: Cloudflare runs
+  some elsewhere (Dubai in Mumbai, Vienna in Bratislava), and a cloud region it doesn't know near the user.
 - Relay status (`manager/relay.rs`, since 1.4.0): the Worker is asked with its key but no link, which every
   version of it answers; only while something asks (`relay_status`, or `relay` in the popup's `downloads`
   answer), at most every 10 s. Without an answer in time it is `busy`, not unreachable, while downloads or the torrent

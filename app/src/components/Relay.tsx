@@ -186,7 +186,7 @@ function RegionTile({ region, ping, asked, saved, on, onPick }: { region?: (type
         <span className="region__ping">{t("not set up")}</span>
       ) : (
         <>
-          <span className="region__ping tnum" data-tone={works ? pingLevel(ping.pingMs ?? 0) : waiting ? "wait" : "bad"}>
+          <span className="region__ping tnum" data-tone={works ? ((ping.pingMs ?? 0) < 150 ? "good" : "fair") : waiting ? "wait" : "bad"}>
             {works ? `${ping.pingMs} ms` : waiting ? "…" : relayState(ping!)}
           </span>
           <span className="rpulse" data-tone={works ? "good" : waiting ? "wait" : "bad"}>

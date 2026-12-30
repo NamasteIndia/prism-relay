@@ -577,7 +577,7 @@ const PLACES: &[(&str, &str, &str)] = &[
     ("MNL", "Manila", "PH"), ("HKG", "Hong Kong", "HK"), ("TPE", "Taipei", "TW"), ("NRT", "Tokyo", "JP"),
     ("KIX", "Osaka", "JP"), ("ICN", "Seoul", "KR"), ("SYD", "Sydney", "AU"), ("MEL", "Melbourne", "AU"),
     ("AKL", "Auckland", "NZ"), ("DXB", "Dubai", "AE"), ("DOH", "Doha", "QA"), ("RUH", "Riyadh", "SA"),
-    ("JED", "Jeddah", "SA"), ("TLV", "Tel Aviv", "IL"), ("IST", "Istanbul", "TR"), ("CAI", "Cairo", "EG"),
+    ("JED", "Jeddah", "SA"), ("TLV", "Tel Aviv", "IL"), ("ZDM", "Ramallah", "PS"), ("BTS", "Bratislava", "SK"), ("IST", "Istanbul", "TR"), ("CAI", "Cairo", "EG"),
     ("LOS", "Lagos", "NG"), ("NBO", "Nairobi", "KE"), ("JNB", "Johannesburg", "ZA"), ("CPT", "Cape Town", "ZA"),
     ("LHR", "London", "GB"), ("MAN", "Manchester", "GB"), ("DUB", "Dublin", "IE"), ("CDG", "Paris", "FR"),
     ("MRS", "Marseille", "FR"), ("FRA", "Frankfurt", "DE"), ("DUS", "Düsseldorf", "DE"), ("HAM", "Hamburg", "DE"),
