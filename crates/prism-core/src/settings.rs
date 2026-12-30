@@ -324,7 +324,9 @@ impl Downloads {
     /// the new default. Called once per installation, so that an 8 chosen later stays.
     pub fn raise_old_default(&mut self) {
         if self.default_connections == 8 {
-            self.default_connections = Self::default().default_connections.min(self.max_connections);
+            self.default_connections = Self::default()
+                .default_connections
+                .min(self.max_connections);
         }
     }
 }

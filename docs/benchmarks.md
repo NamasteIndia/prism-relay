@@ -18,7 +18,7 @@ from handing over the link to the finished file, so lower is better. Every file 
 | Microsoft Edge 159 (1) | 128.2 s | 64.2 s | ✘ gave up | 11.0 s | 17.4 s |
 
 In the first two columns a connection gets 4 MiB/s. The number after each app is how many connections it opened by itself;
-Prism Relay was measured a second time with Settings › Connections per download set to 16.
+Prism Relay was measured a second time with Settings › Connections per download set to 16. Since 1.9.0, 16 is the default.
 
 ### What the numbers say
 
