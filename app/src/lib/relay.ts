@@ -3,7 +3,7 @@ import { api } from "./api";
 import { countryName } from "../components/ServerFlag";
 import { t } from "./i18n";
 import { useApp } from "./store";
-import type { DownloadItem, RelayStatus, Settings } from "./types";
+import type { DownloadItem, RegionPing, RelayStatus, Settings } from "./types";
 
 /** Regions a copy of the Worker can run in. The names are the environments in relay/wrangler.toml. */
 export const REGIONS: { id: string; country: string; city?: string }[] = [
@@ -17,6 +17,33 @@ export const REGIONS: { id: string; country: string; city?: string }[] = [
   { id: "london", country: "GB", city: "London" },
   { id: "us-east", country: "US", city: "Ashburn" },
   { id: "us-west", country: "US", city: "San Jose" },
+  { id: "taipei", country: "TW", city: "Taipei" },
+  { id: "jakarta", country: "ID", city: "Jakarta" },
+  { id: "kuala-lumpur", country: "MY", city: "Kuala Lumpur" },
+  { id: "bangkok", country: "TH", city: "Bangkok" },
+  { id: "dubai", country: "AE", city: "Dubai" },
+  { id: "doha", country: "QA", city: "Doha" },
+  { id: "riyadh", country: "SA", city: "Riyadh" },
+  { id: "tel-aviv", country: "IL", city: "Tel Aviv" },
+  { id: "auckland", country: "NZ", city: "Auckland" },
+  { id: "paris", country: "FR", city: "Paris" },
+  { id: "amsterdam", country: "NL", city: "Amsterdam" },
+  { id: "brussels", country: "BE", city: "Brussels" },
+  { id: "dublin", country: "IE", city: "Dublin" },
+  { id: "madrid", country: "ES", city: "Madrid" },
+  { id: "milan", country: "IT", city: "Milan" },
+  { id: "zurich", country: "CH", city: "Zurich" },
+  { id: "vienna", country: "AT", city: "Vienna" },
+  { id: "warsaw", country: "PL", city: "Warsaw" },
+  { id: "stockholm", country: "SE", city: "Stockholm" },
+  { id: "copenhagen", country: "DK", city: "Copenhagen" },
+  { id: "oslo", country: "NO", city: "Oslo" },
+  { id: "helsinki", country: "FI", city: "Helsinki" },
+  { id: "toronto", country: "CA", city: "Toronto" },
+  { id: "mexico", country: "MX", city: "Querétaro" },
+  { id: "sao-paulo", country: "BR", city: "São Paulo" },
+  { id: "santiago", country: "CL", city: "Santiago" },
+  { id: "johannesburg", country: "ZA", city: "Johannesburg" },
 ];
 
 type Region = (typeof REGIONS)[number];
@@ -38,10 +65,60 @@ export function withRegionUrl(p: Settings["proxy"], id: string, url: string) {
   return u ? { relayRegions: [...rest, { id, url: u }], relayRegion: id } : { relayRegions: rest, relayRegion: p.relayRegion === id ? "" : (p.relayRegion ?? "") };
 }
 
-/** The address wrangler gives a region's copy, if it is in the same account as the main Worker. */
-export function regionUrlExample(p: Settings["proxy"], id: string): string {
-  const account = /\.([a-z0-9-]+)\.workers\.dev/i.exec(p.relayUrl ?? "")?.[1] ?? "account";
-  return `https://prism-relay-${id}.${account}.workers.dev/`;
+const accountOf = (url: string, name = "") => new RegExp(`^https://${name}[a-z0-9-]*\\.([a-z0-9-]+)\\.workers\\.dev(/|$)`, "i").exec(url.trim())?.[1];
+
+/** The Cloudflare account (its workers.dev name) with the regions' copies: that of a region set up before,
+ *  else the main Worker's. */
+const regionAccount = (p: Settings["proxy"]) => p.relayRegions?.map((r) => accountOf(r.url, "prism-relay-")).find(Boolean) ?? accountOf(p.relayUrl ?? "");
+
+/** The address wrangler gives a region's copy. */
+export const regionUrlExample = (p: Settings["proxy"], id: string) => `https://prism-relay-${id}.${regionAccount(p) ?? "account"}.workers.dev/`;
+
+/** Where each region's Worker is, or would be in the same account: once one is set up, the others are found by
+ *  their names. "" is the main Worker. */
+export function regionsToAsk(p: Settings["proxy"]): { id: string; url: string }[] {
+  const known = !!regionAccount(p);
+  const list = REGIONS.map((r) => ({ id: r.id, url: regionUrl(p, r.id) || (known ? regionUrlExample(p, r.id) : "") }));
+  return [{ id: "", url: p.relayUrl?.trim() ?? "" }, ...list].filter((r) => r.url);
+}
+
+/** The regions' pings while the list is on screen, again every ten seconds. Workers that were only guessed and
+ *  don't answer are asked once. */
+export function useRegionPings(p: Settings["proxy"]): Record<string, RegionPing & { at: number }> {
+  const list = regionsToAsk(p);
+  const saved = (p.relayRegions ?? []).map((r) => r.id).join();
+  const what = JSON.stringify([list, p.relayKey]);
+  const [pings, setPings] = useState<Record<string, RegionPing & { at: number }>>({});
+  useEffect(() => {
+    let live = true;
+    let timer = 0;
+    let asking = false;
+    let ask = list;
+    setPings({});
+    const look = async () => {
+      window.clearTimeout(timer);
+      if (document.hidden || asking || !ask.length) return;
+      asking = true;
+      const found = await api.relayRegionPings(ask).catch(() => []);
+      asking = false;
+      if (!live) return;
+      const at = Date.now();
+      setPings((old) => ({ ...old, ...Object.fromEntries(found.map((f) => [f.id, { ...f, at }])) }));
+      const sure = ["", ...saved.split(",")];
+      const gone = new Set(found.filter((f) => f.state === "error" && !sure.includes(f.id)).map((f) => f.id));
+      ask = ask.filter((r) => !gone.has(r.id));
+      timer = window.setTimeout(() => void look(), 10_000);
+    };
+    const seen = () => void look();
+    void look();
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", seen);
+    };
+  }, [what, saved]);
+  return pings;
 }
 
 /** The Worker relay's status while it is switched on and this window can be seen. The core looks
@@ -80,7 +157,7 @@ export function useRelay(): RelayStatus | null {
 /** Colours of a ping: up to 150 ms is quick, from 400 ms every new connection waits noticeably. */
 export const pingLevel = (ms: number) => (ms < 150 ? "good" : ms < 400 ? "fair" : "slow");
 
-export function relayState(s: RelayStatus): string {
+export function relayState(s: Pick<RelayStatus, "state">): string {
   switch (s.state) {
     case "ok":
       return t("Connected");

@@ -224,6 +224,18 @@
 .pings { display: flex; align-items: flex-end; justify-content: flex-end; gap: 2px; height: 28px; flex: 1; min-width: 0; overflow: hidden; }
 .pings i { flex: none; width: 4px; border-radius: 2px; background: var(--tone); transform-origin: bottom; }
 .pings i:last-child { animation: glass-grow 520ms var(--ease-spring); }
+.regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; padding: 4px 16px 16px; border-bottom: 1px solid var(--divider); }
+.region { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 6px 12px; border: 1px solid var(--divider); border-radius: 10px; color: inherit; font: inherit; text-align: start; transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+.region:hover { background: var(--control-bg-hover); }
+.region[aria-checked="true"] { border-color: var(--accent-solid); box-shadow: inset 0 0 0 1px var(--accent-solid); }
+.region > .icon, .region > .server-flag { flex: none; width: 20px; }
+.region__name { display: grid; flex: 1; min-width: 0; font-size: 13px; }
+.region__name small { font-size: 11.5px; color: var(--text-tertiary); }
+.region__ping { flex: none; font-size: 12px; font-weight: 600; color: var(--tone, var(--text-tertiary)); }
+.region__ping[data-tone="wait"] { color: var(--text-tertiary); }
+.region[data-none] .region__ping { font-weight: 400; }
+.region[data-none] > .server-flag { opacity: 0.45; }
+.region .rpulse i { animation-iteration-count: 4; }
 .rline { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
 .rline > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero .rline { display: flex; margin-top: 5px; font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }

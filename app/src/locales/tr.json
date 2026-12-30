@@ -1456,6 +1456,7 @@
   "Worker URL for {region}": "{region} için Worker URL'si",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Henüz kullanılmıyor: her bölge, Worker'ınızın aynı anahtara sahip kendi kopyasına ihtiyaç duyar.",
   "Clear it to go back to automatic.": "Otomatiğe dönmek için temizleyin.",
+  "The pings are measured from this computer, on the connection it uses now.": "Ping değerleri bu bilgisayardan, şu anda kullandığı bağlantı üzerinden ölçülür.",
   "How to set it up": "Nasıl ayarlanır",
   "V2Ray": "V2Ray",
   "Could not add the server": "Sunucu eklenemedi",

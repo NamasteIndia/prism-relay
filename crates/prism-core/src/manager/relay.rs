@@ -10,11 +10,12 @@
 
 use super::{Core, jobs};
 use crate::model::now_ms;
-use crate::settings::Settings;
+use crate::settings::{RelayRegion, Settings};
+use futures_util::StreamExt;
 use prism_engine::{ProxyConfig, RelayConfig};
 use reqwest::header::HeaderMap;
 use serde::Serialize;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 use url::Url;
 
@@ -98,6 +99,26 @@ pub struct Watch {
     client: Option<reqwest::Client>,
 }
 
+/// One region's Worker, for the list in Settings › Proxy.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionPing {
+    pub id: String,
+    pub state: RelayState,
+    pub ping_ms: Option<u32>,
+}
+
+/// Regions asked at the same time: more would only slow each other's answers.
+const REGIONS_AT_ONCE: usize = 8;
+
+/// The connections of the regions' pings, kept while the list is open.
+#[derive(Default)]
+pub struct RegionPings {
+    settings: String,
+    client: Option<reqwest::Client>,
+    asked: HashMap<String, Instant>,
+}
+
 /// What a look at the Worker found.
 struct Look {
     state: RelayState,
@@ -148,6 +169,82 @@ impl Core {
             tokio::spawn(async move { core.look_at_relay(cfg, s, settings).await });
         }
         w.status.clone()
+    }
+
+    /// How long each region's Worker takes to answer, from this computer on the connection it uses
+    /// now. The Worker runs in its region, so the way there and back is in the time. Asked only
+    /// while Settings › Proxy shows the list.
+    pub async fn relay_region_pings(&self, regions: Vec<RelayRegion>) -> Vec<RegionPing> {
+        let s = self.settings();
+        let settings = format!("{:?}\n{:?}", jobs::own_proxy(&s), s.proxy.bypass);
+        let cfg_of = |r: &RelayRegion| RelayConfig {
+            url: r.url.trim().to_string(),
+            key: s.proxy.relay_key.clone(),
+            exclude: Vec::new(),
+            strict: false,
+        };
+        // Only over HTTPS: the key goes along.
+        let regions: Vec<_> = regions
+            .into_iter()
+            .filter(|r| r.url.trim().starts_with("https://"))
+            .collect();
+        let Some(first) = regions.first() else {
+            return Vec::new();
+        };
+        let (client, asked) = {
+            let mut p = self.0.relay_pings.lock();
+            if p.settings != settings {
+                *p = RegionPings {
+                    settings,
+                    ..Default::default()
+                };
+            }
+            if p.client.is_none() {
+                p.client = client_for(&cfg_of(first), &s).ok();
+            }
+            (p.client.clone(), p.asked.clone())
+        };
+        let Some(client) = client else {
+            return Vec::new();
+        };
+        let found: Vec<_> = futures_util::stream::iter(regions.into_iter().map(|r| {
+            let (client, cfg) = (client.clone(), cfg_of(&r));
+            let warm = asked.get(&cfg.url).is_some_and(|t| t.elapsed() < KEPT_OPEN);
+            async move {
+                let l = look(&client, &cfg, warm).await;
+                let ping_ms = l.ping_ms.filter(|_| l.state == RelayState::Ok);
+                (
+                    cfg.url,
+                    RegionPing {
+                        id: r.id,
+                        state: l.state,
+                        ping_ms,
+                    },
+                )
+            }
+        }))
+        .buffer_unordered(REGIONS_AT_ONCE)
+        .collect()
+        .await;
+        let ok = found.iter().filter(|f| f.1.state == RelayState::Ok);
+        tracing::info!(
+            "connection: asked the relay's Workers in {} regions for their ping, {} answered",
+            found.len(),
+            ok.count()
+        );
+        let mut p = self.0.relay_pings.lock();
+        let now = Instant::now();
+        found
+            .into_iter()
+            .map(|(url, ping)| {
+                if ping.state == RelayState::Unreachable {
+                    p.asked.remove(&url);
+                } else {
+                    p.asked.insert(url, now);
+                }
+                ping
+            })
+            .collect()
     }
 
     async fn look_at_relay(&self, cfg: RelayConfig, s: Settings, settings: String) {
@@ -393,9 +490,7 @@ fn local(ip: std::net::IpAddr) -> bool {
 /// The address (and country) sites see the Worker come from: a page that shows it, fetched
 /// through it.
 async fn exit_of(client: &reqwest::Client, cfg: &RelayConfig) -> Option<(String, Option<String>)> {
-    tracing::info!(
-        "connection: asking ipinfo.io through the relay which address sites see"
-    );
+    tracing::info!("connection: asking ipinfo.io through the relay which address sites see");
     if let Ok(r) = ask(client, cfg, Some(WHERE_AM_I)).send().await
         && r.status().is_success()
         && let Ok(text) = r.text().await
@@ -559,7 +654,10 @@ mod tests {
         assert_eq!(at("abc-<b>"), None);
         assert_eq!(place_of("XXX"), None);
         // A Worker with a region runs elsewhere than where it was reached.
-        let placed = headers(&[("cf-ray", "8f2c1a0b9d3e4f5a-BOM"), ("cf-placement", "remote-SIN")]);
+        let placed = headers(&[
+            ("cf-ray", "8f2c1a0b9d3e4f5a-BOM"),
+            ("cf-placement", "remote-SIN"),
+        ]);
         assert_eq!(colo_of(&placed).as_deref(), Some("SIN"));
     }
 

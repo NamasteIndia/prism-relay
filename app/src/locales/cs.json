@@ -1504,6 +1504,7 @@
   "Worker URL for {region}": "URL Workeru pro {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Zatím se nepoužívá: každá oblast potřebuje vlastní kopii vašeho Workeru se stejným klíčem.",
   "Clear it to go back to automatic.": "Vymazáním se vrátíte k automatické volbě.",
+  "The pings are measured from this computer, on the connection it uses now.": "Odezvy se měří z tohoto počítače přes připojení, které právě používá.",
   "How to set it up": "Jak ji nastavit",
   "V2Ray": "V2Ray",
   "Could not add the server": "Server se nepodařilo přidat",

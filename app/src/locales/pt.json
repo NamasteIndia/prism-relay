@@ -1480,6 +1480,7 @@
   "Worker URL for {region}": "URL do Worker para {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Ainda não está em uso: cada região precisa da própria cópia do seu Worker, com a mesma chave.",
   "Clear it to go back to automatic.": "Limpe para voltar ao automático.",
+  "The pings are measured from this computer, on the connection it uses now.": "Os pings são medidos a partir deste computador, na ligação que ele usa agora.",
   "How to set it up": "Como configurar",
   "V2Ray": "V2Ray",
   "Could not add the server": "Não foi possível adicionar o servidor",

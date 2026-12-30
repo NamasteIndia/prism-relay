@@ -1456,6 +1456,7 @@
   "Worker URL for {region}": "نشانی Worker برای {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "هنوز استفاده نمی‌شود: هر منطقه به نسخهٔ جداگانه‌ای از Worker شما با همان کلید نیاز دارد.",
   "Clear it to go back to automatic.": "برای بازگشت به حالت خودکار، آن را پاک کنید.",
+  "The pings are measured from this computer, on the connection it uses now.": "پینگ‌ها از همین رایانه و روی اتصالی که اکنون استفاده می‌کند اندازه‌گیری می‌شوند.",
   "How to set it up": "روش راه‌اندازی",
   "V2Ray": "V2Ray",
   "Could not add the server": "سرور اضافه نشد",

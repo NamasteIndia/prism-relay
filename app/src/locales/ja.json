@@ -1432,6 +1432,7 @@
   "Worker URL for {region}": "{region} の Worker の URL",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "まだ使用されていません。地域ごとに、同じキーを持つ Worker のコピーが必要です。",
   "Clear it to go back to automatic.": "空にすると自動に戻ります。",
+  "The pings are measured from this computer, on the connection it uses now.": "Ping は、このコンピューターが現在使用している接続で測定されます。",
   "How to set it up": "設定方法",
   "V2Ray": "V2Ray",
   "Could not add the server": "サーバーを追加できませんでした",
