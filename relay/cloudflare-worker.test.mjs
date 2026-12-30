@@ -80,3 +80,15 @@ test("endless and odd redirects end", async () => {
     assert.equal(r.headers.get("x-relay-error"), "upstream");
   }
 });
+
+test("Cloudflare's cache is left out, or the first range gets the whole file", async (t) => {
+  const real = globalThis.fetch;
+  t.after(() => (globalThis.fetch = real));
+  let option;
+  globalThis.fetch = (url, init) => {
+    option = init.cache;
+    return real(url, init);
+  };
+  await ask(`${base(site)}/file.bin`);
+  assert.equal(option, "no-store");
+});
