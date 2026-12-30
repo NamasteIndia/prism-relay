@@ -75,7 +75,9 @@ class Tool:
 
     def start(self): ...
     def add(self, url, name): raise NotImplementedError
-    def forget(self): ...
+
+    def tick(self):
+        """Called once a second while it downloads."""
 
     def spawn(self, *args, **kw):
         return subprocess.Popen([str(a) for a in args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
@@ -136,15 +138,53 @@ class Prism16(Prism):
 
 
 class Idm(Tool):
-    title, names = "Internet Download Manager", ("idman.exe", "iemonitor.exe", "idmmsghost.exe")
+    title, names = "Internet Download Manager", ("idman.exe", "iemonitor.exe", "idmmsghost.exe", "idmintegrator64.exe", "idmbroker.exe")
 
     def __init__(self):
         self.exe = Path("C:/Program Files (x86)/Internet Download Manager/IDMan.exe")
-        self.version = version(self.exe)
+        self.version = version(self.exe).replace(", ", ".")
+        self.stop()
+
+    def programs(self, old, new):
+        """Without its programs, it can't take over the browser's downloads while others are measured."""
+        for f in list(self.exe.parent.glob("*" + old)):
+            if f.name.lower().startswith(("idman.", "iemonitor.", "idmmsghost.", "idmintegrator64.", "idmbroker.")):
+                f.rename(f.with_name(f.name[:-len(old)] + new))
 
     def start(self):
+        self.programs(".exe.off", ".exe")
         self.spawn(self.exe)
-        time.sleep(10)
+        for _ in range(15):
+            time.sleep(1)
+            self.tick()
+
+    def stop(self):
+        super().stop()
+        self.programs(".exe", ".exe.off")
+
+    def tick(self):
+        """Answers what the trial version asks (No to buying it now) and closes its notes, which hold up downloads."""
+        import ctypes
+        from ctypes import wintypes
+        user, found = ctypes.windll.user32, []
+        mine = {p.pid for p in self.processes()}
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def each(window, _):
+            pid, text = wintypes.DWORD(), ctypes.create_unicode_buffer(200)
+            user.GetWindowThreadProcessId(window, ctypes.byref(pid))
+            user.GetWindowTextW(window, text, 200)
+            if pid.value in mine and user.IsWindowVisible(window):
+                found.append((window, text.value))
+            return True
+
+        user.EnumWindows(each, 0)
+        for window, text in found:
+            if text in ("IDM", "IDM browser integration", "Download complete", "Tip of the day") or text.startswith("Internet Download Manager 6.") and user.GetDlgItem(window, 7):
+                for answer in (7, 1, 2):  # No, OK, Cancel
+                    if user.GetDlgItem(window, answer):
+                        user.PostMessageW(window, 0x111, answer, 0)
+                        break
 
     def add(self, url, name):
         self.spawn(self.exe, "/d", url, "/p", self.folder, "/f", name, "/n")
@@ -364,6 +404,7 @@ def download(tool, url, name, size, want, limit, run=None):
     began = time.time()
     began = tool.add(url, name) or began
     since = done = last = None
+    ticked = 0
     checked = set()
     # Done: the whole file has its final name, nothing was sent or written for a second and its
     # SHA-256 is right. The time is when that second started.
@@ -373,6 +414,9 @@ def download(tool, url, name, size, want, limit, run=None):
         except OSError:
             now = None
         t = time.time()
+        if t - ticked > 1:
+            tool.tick()
+            ticked = t
         # Never ask the server more often than needed: it is busy.
         ready = now is not None and now[0] == size
         if not ready or now != last:
@@ -393,10 +437,6 @@ def download(tool, url, name, size, want, limit, run=None):
     result = {"seconds": round(done - began, 2) if done else None, "peak": s and s["peak"], "refused": s and s["refused"], "dropped": s and s["dropped"],
               "sent": s and s["bytes"], "memory": round(memory), "cpu": round(cpu, 1)}
     if not done:
-        logs = WORK / "prism-data/logs"
-        if CHECK and isinstance(tool, Prism) and logs.exists():
-            for f in logs.iterdir():
-                print(f.read_text("utf-8", "replace")[-5000:])
         screenshot(f"{type(tool).__name__}-{name}")
         print("  files:", [(f.name, f.stat().st_size) for f in folder.iterdir()][:8], "wrong content" if checked else "", flush=True)
     return result
@@ -440,7 +480,7 @@ def main():
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--rounds", type=int, default=3)
     a.add_argument("--only", default="")
-    a.add_argument("--quick", action="store_true", help="one round with small files, to see that every app works")
+    a.add_argument("--quick", action="store_true", help="small files, to see that every app works")
     a = a.parse_args()
     OUT, MANAGERS, CHECK = a.out, a.managers, a.quick
     OUT.mkdir(parents=True, exist_ok=True)
@@ -459,7 +499,7 @@ def main():
                 print(f"::warning::{i} is not there: {e}")
         print("versions", versions, flush=True)
         internet = None
-        for n in range(1 if a.quick else a.rounds):
+        for n in range(a.rounds):
             order = list(tools)[n * 3 % len(tools):] + list(tools)[:n * 3 % len(tools)]
             for i in order:
                 tool = tools[i]

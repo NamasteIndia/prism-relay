@@ -22,19 +22,17 @@ jobs:
         shell: bash
         run: |
           set +e
-          h=ash-speed.hetzner.com
-          req="GET /1GB.bin HTTP/1.1\r\nHost: $h\r\nRange: bytes=0-9\r\nConnection: close\r\n\r\n"
-          openssl version
-          for o in "-tls1_2" "-tls1_3" "-tls1_3 -groups X25519" "-tls1_3 -groups X25519MLKEM768" "-tls1_3 -alpn h2,http/1.1" "-tls1_2 -alpn h2,http/1.1" "-tls1_2 -alpn http/1.1"; do
-            echo "== $o"; printf "$req" | timeout 12 openssl s_client -connect $h:443 -servername $h $o -ign_eof 2>&1 | grep -aE "^HTTP|ALPN|Protocol *:|New,|Content-Range|rror|Negotiated" | head -8
+          for a in "curl/8" "Mozilla/5.0" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" "Motrix/2.0"; do
+            curl -s -m 15 -r 0-9 -A "$a" -o /dev/null -w "$a => %{http_code} %{size_download} B %{time_total}s %{errormsg}\n" https://ash-speed.hetzner.com/1GB.bin
           done
-          node -e 'const s=require("http2").connect("https://ash-speed.hetzner.com");const t=Date.now();const l=(...a)=>console.log(Date.now()-t,...a);s.on("connect",()=>l("h2 connected"));s.on("goaway",(...a)=>l("goaway",a[0]));s.on("error",e=>l("error",e.message));const r=s.request({":path":"/1GB.bin",range:"bytes=0-9"});r.on("response",h=>l("response",h[":status"]));r.on("error",e=>l("rerror",e.message));setTimeout(()=>process.exit(),12000)'
+          for f in 4 6; do curl -$f -s -m 15 -r 0-9 -o /dev/null -w "IPv$f => %{http_code} %{time_total}s %{errormsg}\n" https://ash-speed.hetzner.com/1GB.bin; done
+          curl -s -m 15 -r 0-9 -H "Accept-Language: en-US" -H "Accept: */*" -H "Accept-Encoding: identity" -o /dev/null -w "headers => %{http_code} %{time_total}s\n" https://ash-speed.hetzner.com/1GB.bin
           exit 0
       - name: Measure
         shell: pwsh
         run: |
           pip install --quiet psutil pillow
-          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds 3
+          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds 2 --quick --only idm,edge,prism
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

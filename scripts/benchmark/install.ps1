@@ -21,7 +21,7 @@ function Install-Setup([string]$File, [string[]]$Arguments) {
 }
 function Try-Step([string]$Name, [scriptblock]$Do) {
   Write-Host "--- $Name"
-  try { & $Do } catch { Write-Host "::warning::$Name was not installed: $_" }
+  try { & $Do } catch { Write-Host "::error::$Name was not installed: $_"; $script:missing = $true }
 }
 
 Try-Step "Prism Relay" { Install-Setup (Get-Release "NamasteIndia/prism-download-manager" "*_x64-setup.exe") "/S" }
@@ -45,4 +45,4 @@ Try-Step "Internet Download Manager" {
   if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Tonec") { throw "the installer is not signed by its maker" }
   Install-Setup $file "/skipdlgs"
 }
-exit 0
+exit [int][bool]$missing
