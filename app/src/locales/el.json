@@ -1456,6 +1456,7 @@
   "Worker URL for {region}": "URL του Worker για {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Δεν χρησιμοποιείται ακόμη: κάθε περιοχή χρειάζεται δικό της αντίγραφο του Worker σας, με το ίδιο κλειδί.",
   "Clear it to go back to automatic.": "Διαγράψτε το για επιστροφή στο αυτόματο.",
+  "The pings are measured from this computer, on the connection it uses now.": "Οι χρόνοι απόκρισης μετρώνται από αυτόν τον υπολογιστή, στη σύνδεση που χρησιμοποιεί τώρα.",
   "How to set it up": "Πώς να το ρυθμίσετε",
   "V2Ray": "V2Ray",
   "Could not add the server": "Δεν ήταν δυνατή η προσθήκη του διακομιστή",

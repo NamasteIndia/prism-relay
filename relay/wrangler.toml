@@ -39,3 +39,69 @@ placement = { region = "aws:us-east-1" }
 
 [env.us-west]
 placement = { region = "aws:us-west-1" }
+
+[env.taipei]
+placement = { region = "gcp:asia-east1" }
+
+[env.jakarta]
+placement = { region = "aws:ap-southeast-3" }
+
+[env.kuala-lumpur]
+placement = { region = "azure:malaysiawest" }
+
+[env.doha]
+placement = { region = "azure:qatarcentral" }
+
+[env.tel-aviv]
+placement = { region = "azure:israelcentral" }
+
+[env.auckland]
+placement = { region = "aws:ap-southeast-6" }
+
+[env.paris]
+placement = { region = "aws:eu-west-3" }
+
+[env.amsterdam]
+placement = { region = "gcp:europe-west4" }
+
+[env.brussels]
+placement = { region = "gcp:europe-west1" }
+
+[env.dublin]
+placement = { region = "azure:northeurope" }
+
+[env.madrid]
+placement = { region = "gcp:europe-southwest1" }
+
+[env.milan]
+placement = { region = "aws:eu-south-1" }
+
+[env.zurich]
+placement = { region = "aws:eu-central-2" }
+
+[env.warsaw]
+placement = { region = "gcp:europe-central2" }
+
+[env.stockholm]
+placement = { region = "aws:eu-north-1" }
+
+[env.oslo]
+placement = { region = "azure:norwayeast" }
+
+[env.helsinki]
+placement = { region = "gcp:europe-north1" }
+
+[env.toronto]
+placement = { region = "gcp:northamerica-northeast2" }
+
+[env.mexico]
+placement = { region = "aws:mx-central-1" }
+
+[env.sao-paulo]
+placement = { region = "aws:sa-east-1" }
+
+[env.santiago]
+placement = { region = "gcp:southamerica-west1" }
+
+[env.johannesburg]
+placement = { region = "gcp:africa-south1" }

@@ -1432,6 +1432,7 @@
   "Worker URL for {region}": "URL Worker cho {region}",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "Chưa được dùng: mỗi khu vực cần một bản sao Worker riêng của bạn, với cùng khóa.",
   "Clear it to go back to automatic.": "Xóa để quay lại tự động.",
+  "The pings are measured from this computer, on the connection it uses now.": "Ping được đo từ máy tính này, qua kết nối đang dùng.",
   "How to set it up": "Cách thiết lập",
   "V2Ray": "V2Ray",
   "Could not add the server": "Không thể thêm máy chủ",

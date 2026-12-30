@@ -194,6 +194,15 @@ pub async fn relay_status(core: State<'_, Core>) -> CmdResult<prism_core::manage
     Ok(core.relay_status())
 }
 
+/// Settings › Proxy: how long each region's Worker takes to answer.
+#[tauri::command]
+pub async fn relay_region_pings(
+    core: State<'_, Core>,
+    regions: Vec<prism_core::settings::RelayRegion>,
+) -> CmdResult<Vec<prism_core::manager::RegionPing>> {
+    Ok(core.relay_region_pings(regions).await)
+}
+
 /// Settings › V2Ray: whether the engine runs, and what it measured.
 #[tauri::command]
 pub async fn v2ray_status(core: State<'_, Core>) -> CmdResult<prism_core::manager::V2rayStatus> {

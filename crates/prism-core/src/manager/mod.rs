@@ -29,7 +29,7 @@ pub use capture::{
 pub use jobs::ItemDetails;
 pub(crate) use jobs::{engine_config, http_preference, proxy_for};
 pub use peek::{PeekProblem, ZipFile};
-pub use relay::{RelayState, RelayStatus};
+pub use relay::{RegionPing, RelayState, RelayStatus};
 pub(crate) use sharing::StoredShare;
 pub use sharing::{CreateTorrent, CreatedTorrent, TorrentContent};
 pub use trackers::TrackerListStatus;
@@ -198,6 +198,7 @@ pub(crate) struct Inner {
     pub usage: Mutex<crate::usage::Meter>,
     /// What the last look at the Cloudflare Worker relay found.
     pub relay: Mutex<relay::Watch>,
+    pub relay_pings: Mutex<relay::RegionPings>,
     pub v2ray: v2ray::Runner,
 }
 
@@ -325,6 +326,7 @@ impl Core {
             speeds: Default::default(),
             usage: Default::default(),
             relay: Default::default(),
+            relay_pings: Default::default(),
             v2ray: v2ray::Runner::new(&opts.data_dir),
         }));
         core.apply_runtime_settings();

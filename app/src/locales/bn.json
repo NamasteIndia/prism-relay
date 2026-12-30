@@ -1456,6 +1456,7 @@
   "Worker URL for {region}": "{region}-এর জন্য Worker URL",
   "Not in use yet: each region needs its own copy of your Worker, with the same key.": "এখনও ব্যবহৃত হচ্ছে না: প্রতিটি অঞ্চলের জন্য একই কী সহ আপনার Worker-এর আলাদা কপি দরকার।",
   "Clear it to go back to automatic.": "স্বয়ংক্রিয়তে ফিরতে এটি মুছে দিন।",
+  "The pings are measured from this computer, on the connection it uses now.": "পিং এই কম্পিউটার থেকে মাপা হয়, এখন যে সংযোগ ব্যবহার হচ্ছে তার ওপর।",
   "How to set it up": "কীভাবে সেট আপ করবেন",
   "V2Ray": "V2Ray",
   "Could not add the server": "সার্ভার যোগ করা যায়নি",

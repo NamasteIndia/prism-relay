@@ -22,7 +22,7 @@ import type {
   VideoCapture,
   ZipFile,
   SharedTorrent,
-  RelayStatus, V2rayStatus,
+  RegionPing, RelayStatus, V2rayStatus,
   Speeds,
   UsageNow,
   UsagePoint,
@@ -1092,6 +1092,8 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     const host = new URL(relayRegions?.find((r) => r.id === relayRegion)?.url || relayUrl || "https://relay.example.workers.dev").hostname;
     return { state: "ok", host, pingMs: demoPings[demoPings.length - 1], pings: [...demoPings], ip: "203.0.113.24", exitIp: "2001:db8::103", exitCountry: "DE", colo: "FRA", city: "Frankfurt", country: "DE", cloudflare: "none", checkedAt: Date.now(), error: null };
   },
+  relay_region_pings: ({ regions }): RegionPing[] =>
+    (regions as { id: string }[]).map((r, i) => ({ id: r.id, state: "ok", pingMs: Math.round((r.id ? 60 + ((i * 47) % 260) : 48) + Math.random() * 9) })),
   speeds: (): Speeds => {
     const up = sharing.reduce((n, x) => n + x.uploadSpeed * (0.7 + Math.random() * 0.6), 0);
     demoSpeeds.download = [...demoSpeeds.download.slice(1), demoSpeed];

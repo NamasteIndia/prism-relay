@@ -562,6 +562,13 @@ export interface RelayStatus {
   error: string | null;
 }
 
+/** One region's Worker in Settings › Proxy; `pingMs` only when it works. */
+export interface RegionPing {
+  id: string;
+  state: RelayStatus["state"];
+  pingMs: number | null;
+}
+
 /** The V2Ray engine (manager/v2ray.rs). */
 export interface V2rayStatus {
   state: "off" | "noServer" | "installing" | "starting" | "on" | "noAnswer" | "error";
