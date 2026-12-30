@@ -35,7 +35,7 @@ export const REGIONS: { id: string; country: string; city?: string }[] = [
   { id: "oslo", country: "NO", city: "Oslo" },
   { id: "helsinki", country: "FI", city: "Helsinki" },
   { id: "toronto", country: "CA", city: "Toronto" },
-  { id: "mexico", country: "MX", city: "Querétaro" },
+  { id: "mexico", country: "MX", city: "Mexico City" },
   { id: "sao-paulo", country: "BR", city: "São Paulo" },
   { id: "santiago", country: "CL", city: "Santiago" },
   { id: "johannesburg", country: "ZA", city: "Johannesburg" },
