@@ -132,13 +132,27 @@ class HostNotAllowed extends Error {}
 const MAX_REDIRECTS = 20;
 
 /**
+ * Keeps Cloudflare's cache out of the way. For a file it may cache (.zip, .iso, .bin…), it asks
+ * the server for the whole file the first time, so the first range came back as 200 with
+ * all of it. Workers deployed with a compatibility date before 2024-11-11 refuse the option.
+ */
+const NO_CACHE = (() => {
+  try {
+    new Request("https://example.com/", { cache: "no-store" });
+    return { cache: "no-store" };
+  } catch {
+    return {};
+  }
+})();
+
+/**
  * Fetches `url`, following redirects. fetch() can follow them itself, but then it sends the
  * Cookie header on to whatever site the redirect points to; here a login stays with its site.
  */
 async function follow(url, method, headers, allowed) {
   headers = new Headers(headers);
   for (let hops = 0; ; hops++) {
-    const up = await fetch(url.toString(), { method, headers, redirect: "manual" });
+    const up = await fetch(url.toString(), { method, headers, redirect: "manual", ...NO_CACHE });
     const location = [301, 302, 303, 307, 308].includes(up.status) ? up.headers.get("location") : null;
     if (!location) return { up, finalUrl: url };
     if (hops >= MAX_REDIRECTS) throw new Error("too many redirects");
