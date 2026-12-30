@@ -32,8 +32,17 @@ Try-Step "aria2" { Expand-Archive (Get-Release "aria2/aria2" "*win-64bit*.zip") 
 Try-Step "Free Download Manager" {
   $file = Join-Path $setups "fdm_x64_setup.exe"
   Invoke-WebRequest "https://files2.freedownloadmanager.org/6/latest/fdm_x64_setup.exe" -OutFile $file
-  Write-Host (Get-AuthenticodeSignature $file).SignerCertificate.Subject
+  $signature = Get-AuthenticodeSignature $file
+  Write-Host "$($signature.Status) $($signature.SignerCertificate.Subject)"
+  if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Softdeluxe") { throw "the installer is not signed by its maker" }
   Install-Setup $file @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-")
 }
-Try-Step "Internet Download Manager" { choco install internet-download-manager -y --no-progress | Select-Object -Last 60 | Write-Host }
+Try-Step "Internet Download Manager" {
+  $file = Join-Path $setups "idman.exe"
+  Invoke-WebRequest "https://mirror2.internetdownloadmanager.com/idman643build21.exe" -OutFile $file
+  $signature = Get-AuthenticodeSignature $file
+  Write-Host "$($signature.Status) $($signature.SignerCertificate.Subject)"
+  if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Tonec") { throw "the installer is not signed by its maker" }
+  Install-Setup $file "/skipdlgs"
+}
 exit 0
