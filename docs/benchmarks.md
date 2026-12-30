@@ -18,7 +18,7 @@ from handing over the link to the finished file, so lower is better. Every file 
 | Microsoft Edge 159 (1) | 128.2 s | 64.2 s | ✘ gave up | 11.0 s | 17.4 s |
 
 In the first two columns a connection gets 4 MiB/s. The number after each app is how many connections it opened by itself;
-Prism Relay was measured a second time with Settings › Downloads set to 16.
+Prism Relay was measured a second time with Settings › Connections per download set to 16.
 
 ### What the numbers say
 
@@ -49,7 +49,7 @@ While downloading the Debian installer, with the app's window open (highest memo
 | **Prism Relay 1.8.0**, set to 16 connections | 369 MB | 7.1 s |
 
 Prism Relay needs the most memory of all here: it draws its window with a browser engine. aria2 has no window, and
-Gopeed was measured without one. With no limit on the speed, Free Download Manager took up to 4.3 GB, the others 372 MB at most.
+Gopeed was measured without one. With no limit on the speed, Free Download Manager took up to 4.3 GB, the others 384 MB at most.
 
 ### How it was measured
 
