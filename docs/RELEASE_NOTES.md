@@ -18,6 +18,8 @@ and video downloads.
   need UDP don't work, and each connection counts towards your plan's daily limit. Your Worker needs `TCP_TUNNEL` set to `on`.
 - Cloudflare's terms don't allow VPN or proxy services on Workers, and it can suspend the account for this. Use the relay version
   only to test, on an account you can lose. Your own proxy doesn't have this problem.
+- **16 connections per download instead of 8.** On servers that limit the speed of each connection, a download took about half as long
+  in our benchmark. If yours is still at 8, it changes once with this update; you can set it back in Settings › Downloads.
 
 ## What's new in 1.8.0
 

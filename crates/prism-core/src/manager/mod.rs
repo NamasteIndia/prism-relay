@@ -217,10 +217,18 @@ impl Core {
         let db = Db::open(&opts.data_dir.join("prism.db")).context("open database")?;
         restrict_permissions(&opts.data_dir);
 
-        let settings: Settings = db
+        let mut settings: Settings = db
             .get_setting("settings")?
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
+        if db.get_setting("connectionsRaised")?.is_none() {
+            let before = settings.downloads.default_connections;
+            settings.downloads.raise_old_default();
+            if settings.downloads.default_connections != before {
+                db.set_setting("settings", &serde_json::to_string(&settings)?)?;
+            }
+            db.set_setting("connectionsRaised", "1")?;
+        }
 
         let mut categories = db.categories()?;
         if categories.is_empty() {
