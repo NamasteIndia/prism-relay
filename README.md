@@ -69,7 +69,7 @@ Free, open source, no ads, no accounts, no telemetry.
 
 | | |
 |---|---|
-| ⚡ **Up to 8× faster than a browser** | On a server that limits each connection, Prism Relay took 16 seconds for a file that took Microsoft Edge 128, and 9 seconds when set to 16 connections ([benchmarks](#-benchmarks)). |
+| ⚡ **Up to 14× faster than a browser** | On a server that limits each connection, Prism Relay took 9 seconds with 16 connections, the default since 1.9.0, for a file that took Microsoft Edge 128 ([benchmarks](#-benchmarks)). |
 | 🔁 **Never start over** | Pause, close the laptop, lose power — Prism Relay resumes exactly where it stopped and checks that the file on the server hasn't changed. |
 | 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second, and the toolbar popup shows speeds and downloads, pauses, removes and opens their folder, takes pasted links and lists the video, audio and pictures on the page. `prism-relay://add?url=…` links open the Add window. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
@@ -168,8 +168,8 @@ The times are the median of three runs, so lower is better; the fastest in each 
 | Internet Download Manager 6.43 (8) | 17.5 s | 16.4 s | 9.3 s | 11.4 s | **12.7 s** |
 | Microsoft Edge 159 (1) | 128.2 s | 64.2 s | ✘ gave up | 11.0 s | 17.4 s |
 
-- **How many connections an app opens matters most** on servers that limit each one. Prism Relay opens 8 unless you raise
-  *Connections per download* in Settings; with 16 it is close to the fastest, Gopeed.
+- **How many connections an app opens matters most** on servers that limit each one. With 16, the default since 1.9.0,
+  Prism Relay is close to the fastest, Gopeed. *Connections per download* in Settings changes it.
 - **Others win too:** Free Download Manager where only 4 connections are allowed, and Internet Download Manager with no limit.
 - **On the real server** the leading apps are close: the differences are about as large as those between two runs of one app.
 - **Memory:** Prism Relay used the most here, 363 MB, because it draws its window with a browser engine.

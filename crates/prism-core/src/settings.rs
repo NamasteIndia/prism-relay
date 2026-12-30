@@ -319,13 +319,25 @@ pub const DEFAULT_SLOW_APPS: &[&str] = &[
     "obs64.exe",
 ];
 
+impl Downloads {
+    /// The default was 8 before 1.9.0, and every saved copy of the settings holds it: moves those to
+    /// the new default. Called once per installation, so that an 8 chosen later stays.
+    pub fn raise_old_default(&mut self) {
+        if self.default_connections == 8 {
+            self.default_connections = Self::default()
+                .default_connections
+                .min(self.max_connections);
+        }
+    }
+}
+
 impl Default for Downloads {
     fn default() -> Self {
         Self {
             default_dir: crate::paths::default_download_dir(),
             use_category_folders: true,
             secondary_action: SecondaryDownloadAction::default(),
-            default_connections: 8,
+            default_connections: 16,
             max_connections: 32,
             conflict: ConflictAction::Ask,
             max_retries: 20,
@@ -939,6 +951,19 @@ fn merge_json(target: &mut serde_json::Value, patch: &serde_json::Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_old_default_of_connections_is_raised() {
+        for (saved, max, now) in [(8, 32, 16), (8, 12, 12), (4, 32, 4), (24, 32, 24)] {
+            let mut d = Downloads {
+                default_connections: saved,
+                max_connections: max,
+                ..Default::default()
+            };
+            d.raise_old_default();
+            assert_eq!(d.default_connections, now);
+        }
+    }
 
     #[test]
     fn partial_documents_fill_defaults() {
