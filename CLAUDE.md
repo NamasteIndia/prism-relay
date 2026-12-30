@@ -98,6 +98,10 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   runs it). It listens on `v2ray.port`; `jobs::proxy_config` is V2Ray while it carries files, `own_proxy` the proxy from
   Settings. Never fall back to a direct connection when it fails. The browser gets a PAC script the app serves, not a fixed
   proxy, so that a crash can't leave it without internet. Server links hold passwords: keep them out of logs and diagnostics.
+- WireGuard servers (since 1.11.0) are a kind of V2Ray server: `v2ray.rs` turns a pasted configuration into a `wireguard://` link. A key is
+  good for one connection, so with the whole device `device` leads to the engine's own port by SOCKS5 instead of being a second copy; never
+  give the engine two outbounds with the same key. The server's host is looked up before the tunnel starts (`wireguard_host`), as the engine would ask
+  through the tunnel itself. Prism Relay doesn't register Cloudflare WARP devices: the interface for it is unofficial.
 - V2Ray for the whole device (`v2ray.tunnel`, `manager/tunnel.rs`): Xray's own `tun` inbound with Wintun, run by a second copy of
   the app as administrator (`--v2ray-tunnel <pipe>`, one UAC prompt per start of the app or switch). The helper checks the
   engine's files against `v2ray::TUNNEL_FILES`: update them with `ENGINE_VERSION`, `real_engine` prints them. Never retry by itself

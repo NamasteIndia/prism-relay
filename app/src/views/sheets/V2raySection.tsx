@@ -31,7 +31,7 @@ export function V2raySection({ s }: { s: Settings }) {
   };
   return (
     <>
-      <p className="lead">{t("Connects through a V2Ray server without another app. Its engine, Xray, is downloaded from GitHub the first time you turn this on.")}</p>
+      <p className="lead">{t("Connects through a V2Ray or WireGuard server without another app. Its engine, Xray, is downloaded from GitHub the first time you turn this on.")}</p>
       <Group>
         <Toggle title={t("Use V2Ray")} hint={t("Takes the place of the proxy and the Cloudflare relay. If the server stops working, downloads fail instead of connecting directly.")} value={v.enabled} onChange={(on) => save({ enabled: on })} />
         {v.enabled && <EngineStatus way="v2ray" tunnel={!!v.tunnel} />}
@@ -45,7 +45,7 @@ export function V2raySection({ s }: { s: Settings }) {
                   <span className="v2srv__dot" />
                   <span className="srow__txt">
                     <span className="srow__t1">{x.name}</span>
-                    <span className="srow__t2">{`${x.kind.toUpperCase()} · ${x.address}`}</span>
+                    <span className="srow__t2">{`${x.kind === "wireguard" ? "WireGuard" : x.kind.toUpperCase()} · ${x.address}`}</span>
                   </span>
                 </button>
                 <button type="button" className="btn btn--sm" onClick={() => void copyText(x.link)}>
@@ -58,7 +58,7 @@ export function V2raySection({ s }: { s: Settings }) {
             ))}
           </div>
         )}
-        <Row title={t("Add servers")} hint={t("Paste vless://, vmess:// or trojan:// links, one per line")} align="start">
+        <Row title={t("Add servers")} hint={t("Paste vless://, vmess://, trojan:// or wireguard:// links, one per line, or a whole WireGuard configuration")} align="start">
           <div className="v2add">
             <TextArea value={text} onChange={setText} label={t("Add servers")} placeholder="vless://…" rows={3} />
             <button type="button" className="btn" disabled={!text.trim()} onClick={() => void add()}>
