@@ -59,7 +59,9 @@ struct Relay {
 pub enum TunnelRefusal {
     /// Its `TCP_TUNNEL` isn't "on".
     Off,
+    /// It has another key.
     Key,
+    /// Anything else, in words. Trying again may help.
     Other(String),
 }
 
