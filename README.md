@@ -69,7 +69,7 @@ Free, open source, no ads, no accounts, no telemetry.
 
 | | |
 |---|---|
-| ⚡ **Up to 8× faster than a browser** | On a server that limits each connection, Prism Relay took 16 seconds for a file that took Microsoft Edge 128, and 9 seconds when set to 16 connections ([benchmarks](#-benchmarks)). |
+| ⚡ **Up to 14× faster than a browser** | On a server that limits each connection, Prism Relay took 9 seconds with 16 connections, the default since 1.9.0, for a file that took Microsoft Edge 128 ([benchmarks](#-benchmarks)). |
 | 🔁 **Never start over** | Pause, close the laptop, lose power — Prism Relay resumes exactly where it stopped and checks that the file on the server hasn't changed. |
 | 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second, and the toolbar popup shows speeds and downloads, pauses, removes and opens their folder, takes pasted links and lists the video, audio and pictures on the page. `prism-relay://add?url=…` links open the Add window. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
