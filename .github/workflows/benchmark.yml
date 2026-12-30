@@ -1,8 +1,19 @@
 name: Benchmark
+# Compares the latest release with other download managers (docs/benchmarks.md). Three rounds take 80 minutes.
 on:
-  push:
-    branches: ["claude/**"]
-    paths: [scripts/benchmark/**, .github/workflows/benchmark.yml]
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: How often each app downloads each file
+        default: "3"
+      only:
+        description: Only these apps, such as prism,idm,edge (empty = all)
+        default: ""
+      quick:
+        description: Small files, to see that every app works
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 jobs:
@@ -20,9 +31,14 @@ jobs:
         run: ./scripts/benchmark/install.ps1 -Out C:\managers
       - name: Measure
         shell: pwsh
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+          ONLY: ${{ inputs.only }}
+          QUICK: ${{ inputs.quick }}
         run: |
+          $more = @(); if ($env:ONLY) { $more += "--only", $env:ONLY }; if ($env:QUICK -eq "true") { $more += "--quick" }
           pip install --quiet psutil pillow
-          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds 3
+          python scripts/benchmark/bench.py --managers C:\managers --out bench --rounds $env:ROUNDS @more
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

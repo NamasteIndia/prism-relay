@@ -466,7 +466,7 @@ def report(results, versions):
             mid = statistics.median(ok) if len(ok) * 2 > len(mine) else None
             each = ", ".join(f"{r['seconds']:.1f}" if r["seconds"] else "✘" for r in mine)
             peak = max((r["peak"] or 0 for r in mine), default=0) or "—"
-            again = sum(r["attempt"] == 2 for r in mine)
+            again = sum(r["attempt"] == 2 and bool(r["seconds"]) for r in mine)
             each += f" ({again} on the second try)" if again else ""
             table.append((mid or 1e9, f"| {TOOLS[t].title} {versions[t]} | {f'{mid:.1f} s' if mid else 'not finished'} | {f'{rows[0]['size'] / MIB / mid:.1f} MiB/s' if mid else '—'} | {each} "
                           f"| {peak} | {statistics.median(r['memory'] for r in mine):.0f} MB | {statistics.median(r['cpu'] for r in mine):.1f} s |"))
