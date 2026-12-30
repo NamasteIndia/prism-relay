@@ -26,7 +26,8 @@ SCENARIOS = [
     ("drops", "Connections keep breaking, 4 MiB/s each (256 MiB)", 256 * MIB, f"throttle={4 * MIB}&drop=0.02", 200),
     ("raw", "No limit at all (2 GiB)", 2048 * MIB, "", 120),
 ]
-INTERNET = "https://ash-speed.hetzner.com/1GB.bin"
+# The Debian installer from Debian's own server in Sweden; its name and SHA-256 are read from there.
+DEBIAN = "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/"
 
 
 def http(url, body=None, headers=None, timeout=30):
@@ -471,18 +472,22 @@ def main():
                     continue
                 if a.quick:
                     screenshot(f"{i}-started")
-                for sid, title, size, options, limit in SCENARIOS + [("internet", f"Internet: {INTERNET}", None, None, 150)]:
+                for sid, title, size, options, limit in SCENARIOS + [("internet", "A real server: the Debian installer from Sweden", None, None, 300)]:
                     if a.quick:
                         size, limit = size and size // 8, 60
                     name, run = f"{i}-{sid}-{n + 1}.bin", f"{i}-{sid}-{n + 1}"
                     if sid == "internet":
                         if internet is None:
-                            with urllib.request.urlopen(INTERNET) as r:
-                                internet = int(r.headers["content-length"])
-                            internet = (internet, hash_url(INTERNET))
-                        if i == "edge" or i == "fdm":
-                            name = INTERNET.rsplit("/", 1)[1]
-                        url, run, size, want = INTERNET, None, *internet
+                            with urllib.request.urlopen(DEBIAN + "SHA256SUMS") as r:
+                                sums = [line.split() for line in r.read().decode().splitlines()]
+                            want, file = next(x for x in sums if x[1].startswith("debian-1") and x[1].endswith("-netinst.iso"))
+                            with urllib.request.urlopen(urllib.request.Request(DEBIAN + file, method="HEAD")) as r:
+                                internet = (DEBIAN + file, int(r.headers["content-length"]), want)
+                            print("the file from the internet:", internet, flush=True)
+                        url, size, want = internet
+                        run = None
+                        if i in ("edge", "fdm"):  # they choose the name themselves
+                            name = url.rsplit("/", 1)[1]
                     else:
                         host = f"127.0.{n + 1}.{10 * (1 + ids.index(i)) + [x[0] for x in SCENARIOS].index(sid)}"
                         url, want = f"http://{host}:{PORT}/{name}?size={size}&run={run}&{options}", expected(size)
