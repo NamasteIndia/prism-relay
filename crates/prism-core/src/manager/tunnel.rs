@@ -59,6 +59,8 @@ pub(super) struct Start {
     /// The kill switch.
     pub block: bool,
     pub cloudflare: Option<OnCloudflare>,
+    /// Where the engine says how much it carried.
+    pub stats: u16,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -334,7 +336,7 @@ async fn run_engine(s: Start, tell: &mpsc::UnboundedSender<News>, block: &Slot) 
         let tools = tools.trim_start_matches(r"\\?\").replace('\\', "/");
         own.push(format!("{tools}/"));
     }
-    let config = v2ray::tunnel_config(&server, s.port, &s.direct, &own, s.cloudflare);
+    let config = v2ray::tunnel_config(&server, s.port, &s.direct, &own, s.cloudflare, s.stats);
     let config = config.to_string();
     let engine = s.engine.clone();
     let exe = tokio::task::spawn_blocking(move || protected_copy(&engine)).await??;

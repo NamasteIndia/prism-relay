@@ -28,6 +28,7 @@ use url::Url;
 use crate::error::EngineError;
 use crate::http::client::base_tls_config;
 use crate::request::RelayConfig;
+use crate::traffic::{Carried, moved};
 
 /// How long the Worker may take to open a connection.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -375,10 +376,10 @@ pub async fn tunnel_check(relay: &RelayConfig, addrs: &[SocketAddr]) -> Result<(
 /// is a WebSocket to the relay, which must allow it (`TCP_TUNNEL = "on"` in the Worker's
 /// settings).
 pub async fn start_tcp_tunnel(relay: &RelayConfig) -> Result<TcpTunnel, EngineError> {
-    start(relay, Vec::new(), None).await
+    start(relay, Vec::new(), None, Carried::Torrent).await
 }
 
-/// [`start_tcp_tunnel`] to a relay whose addresses are known: while this computer's own name
+/// [`start_tcp_tunnel`] for the whole device, to a relay whose addresses are known: while this computer's own name
 /// lookups go through the tunnel, it can't look up its way out. With `cloudflare_direct`,
 /// addresses the Worker can't connect to because they are on Cloudflare are connected to directly.
 pub async fn start_tcp_tunnel_at(
@@ -386,13 +387,15 @@ pub async fn start_tcp_tunnel_at(
     addrs: Vec<SocketAddr>,
     cloudflare_direct: bool,
 ) -> Result<TcpTunnel, EngineError> {
-    start(relay, addrs, cloudflare_direct.then(|| Around::new(80))).await
+    let around = cloudflare_direct.then(|| Around::new(80));
+    start(relay, addrs, around, Carried::Device).await
 }
 
 async fn start(
     relay: &RelayConfig,
     addrs: Vec<SocketAddr>,
     around: Option<Around>,
+    what: Carried,
 ) -> Result<TcpTunnel, EngineError> {
     let around = around.map(Arc::new);
     let relay = Relay {
@@ -412,7 +415,7 @@ async fn start(
                 Ok((conn, _)) => {
                     let (relay, around) = (relay.clone(), around.clone());
                     tokio::spawn(async move {
-                        if let Err(e) = serve(conn, relay, around.as_deref()).await {
+                        if let Err(e) = serve(conn, relay, around.as_deref(), what).await {
                             tracing::debug!("tunnel connection: {e}");
                         }
                     });
@@ -451,6 +454,7 @@ async fn serve(
     mut conn: TcpStream,
     mut relays: watch::Receiver<Arc<Relay>>,
     around: Option<&Around>,
+    what: Carried,
 ) -> std::io::Result<()> {
     let _ = conn.set_nodelay(true);
     let mut head = [0u8; 2];
@@ -511,11 +515,21 @@ async fn serve(
         r = relay.open(&host, port) => r,
         () = switched(&mut relays) => Err("the relay was switched".to_string().into()),
     };
+    // Without an answer the Worker may not have been asked at all.
+    if !matches!(opened, Err(TunnelRefusal::Other(_))) {
+        moved(what, &relay.host, 0, 0, 1);
+    }
     match opened {
         Ok(ws) => {
+            let count = |received: u64, sent: u64| {
+                if received > 0 {
+                    crate::heard::heard_from(&relay.host);
+                }
+                moved(what, &relay.host, received, sent, 0);
+            };
             reply(&mut conn, REP_OK).await?;
             tokio::select! {
-                () = pump(conn, ws, || crate::heard::heard_from(&relay.host)) => {}
+                () = pump(conn, ws, count) => {}
                 () = switched(&mut relays) => {}
             }
             Ok(())
@@ -538,15 +552,38 @@ async fn go_around(mut conn: TcpStream, ip: Ipv4Addr, port: u16) -> std::io::Res
         Ok(Ok(mut site)) => {
             let _ = site.set_nodelay(true);
             reply(&mut conn, REP_OK).await?;
-            tokio::io::copy_bidirectional(&mut conn, &mut site).await?;
+            let (near_rd, near_wr) = conn.into_split();
+            let (far_rd, far_wr) = site.into_split();
+            tokio::try_join!(
+                carry(near_rd, far_wr, |n| moved(Carried::Around, "", 0, n, 0)),
+                carry(far_rd, near_wr, |n| moved(Carried::Around, "", n, 0, 0)),
+            )?;
             Ok(())
         }
         _ => reply(&mut conn, REP_REFUSED).await,
     }
 }
 
-/// Passes bytes both ways until either side ends. `heard` is called for all that come from `ws`.
-async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>, heard: impl Fn())
+/// Passes bytes one way until their side ends, and tells how many as they go.
+async fn carry(
+    mut from: impl AsyncRead + Unpin,
+    mut to: impl AsyncWrite + Unpin,
+    count: impl Fn(u64),
+) -> std::io::Result<()> {
+    let mut buf = vec![0u8; CHUNK];
+    loop {
+        let n = from.read(&mut buf).await?;
+        if n == 0 {
+            return to.shutdown().await;
+        }
+        to.write_all(&buf[..n]).await?;
+        count(n as u64);
+    }
+}
+
+/// Passes bytes both ways until either side ends. `count` is told how many came from `ws` and
+/// how many went there.
+async fn pump<S>(conn: TcpStream, ws: WebSocketStream<S>, count: impl Fn(u64, u64))
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -566,6 +603,7 @@ where
             {
                 break;
             }
+            count(0, n as u64);
         }
         let _ = ws_tx.close().await;
     };
@@ -573,7 +611,7 @@ where
         while let Some(msg) = ws_rx.next().await {
             match msg {
                 Ok(Message::Binary(b)) => {
-                    heard();
+                    count(b.len() as u64, 0);
                     if wr.write_all(&b).await.is_err() {
                         break;
                     }
@@ -638,7 +676,7 @@ mod tests {
                     match TcpStream::connect((host.as_str(), port)).await {
                         Ok(peer) => {
                             ws.send(Message::text("ok")).await.unwrap();
-                            pump(peer, ws, || ()).await;
+                            pump(peer, ws, |_, _| ()).await;
                         }
                         Err(_) => {
                             let _ = ws.close(None).await;
@@ -775,7 +813,8 @@ mod tests {
             // Blocked, or a torrent's tunnel.
             (None, REP_REFUSED),
         ] {
-            let tunnel = start(&cfg, Vec::new(), around.map(Around::new))
+            let around = around.map(Around::new);
+            let tunnel = start(&cfg, Vec::new(), around, Carried::Device)
                 .await
                 .unwrap();
             // The second time it is known.
@@ -790,6 +829,10 @@ mod tests {
                 }
             }
         }
+        let counted = crate::traffic::take_traffic();
+        let around = counted.iter().find(|m| m.what == Carried::Around);
+        let around = around.expect("counted");
+        assert_eq!((around.received, around.sent, around.requests), (2, 2, 0));
     }
 
     /// A relay that is down says nothing about the address: it must not be connected to directly.

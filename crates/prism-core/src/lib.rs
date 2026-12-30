@@ -26,6 +26,7 @@ mod rt;
 pub mod scheduler;
 pub mod settings;
 pub mod stats;
+pub mod traffic;
 pub mod unzip;
 pub mod usage;
 pub mod v2ray;

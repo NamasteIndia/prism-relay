@@ -251,6 +251,39 @@ pub async fn clear_usage(core: State<'_, Core>) -> CmdResult<()> {
     core.clear_usage().map_err(err)
 }
 
+/// Settings › Relay usage: the last minute's speeds through the relay and the whole-device tunnel.
+#[tauri::command]
+pub async fn traffic_now(core: State<'_, Core>) -> CmdResult<prism_core::traffic::TrafficNow> {
+    Ok(core.traffic_now())
+}
+
+/// What they carried between two days (`2026-12-29`), by hour, day or month.
+#[tauri::command]
+pub async fn traffic_history(
+    core: State<'_, Core>,
+    from: String,
+    to: String,
+    by: prism_core::usage::UsageBy,
+) -> CmdResult<prism_core::traffic::TrafficHistory> {
+    core.traffic_history(&from, &to, by).map_err(err)
+}
+
+#[tauri::command]
+pub async fn clear_traffic(core: State<'_, Core>) -> CmdResult<()> {
+    core.clear_traffic().map_err(err)
+}
+
+#[tauri::command]
+pub async fn export_traffic(
+    core: State<'_, Core>,
+    path: PathBuf,
+    from: String,
+    to: String,
+    by: prism_core::usage::UsageBy,
+) -> CmdResult<()> {
+    std::fs::write(path, core.traffic_csv(&from, &to, by).map_err(err)?).map_err(err)
+}
+
 #[tauri::command]
 pub async fn set_pinned(core: State<'_, Core>, ids: Vec<String>, pinned: bool) -> CmdResult<()> {
     core.set_pinned(&ids, pinned);
@@ -1193,5 +1226,7 @@ pub async fn clipboard_write(text: String) -> CmdResult<()> {
 
 #[tauri::command]
 pub async fn data_dir(app: AppHandle) -> CmdResult<PathBuf> {
-    Ok(crate::packaged::shown_data_dir(app.state::<Core>().data_dir()))
+    Ok(crate::packaged::shown_data_dir(
+        app.state::<Core>().data_dir(),
+    ))
 }

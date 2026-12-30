@@ -20,6 +20,7 @@ mod sharing;
 mod trackers;
 #[cfg(windows)]
 pub mod tunnel;
+mod traffic;
 mod usage;
 mod v2ray;
 
@@ -198,6 +199,7 @@ pub(crate) struct Inner {
     /// The last minute's total speeds, for the graphs.
     pub speeds: Mutex<usage::Speeds>,
     pub usage: Mutex<crate::usage::Meter>,
+    pub traffic: Mutex<crate::traffic::Meter>,
     /// What the last look at the Cloudflare Worker relay found.
     pub relay: Mutex<relay::Watch>,
     pub relay_pings: Mutex<relay::RegionPings>,
@@ -335,6 +337,7 @@ impl Core {
             auto_limit: Default::default(),
             speeds: Default::default(),
             usage: Default::default(),
+            traffic: Default::default(),
             relay: Default::default(),
             relay_pings: Default::default(),
             v2ray: v2ray::Runner::new(&opts.data_dir),
@@ -1679,6 +1682,7 @@ impl Core {
         self.stop_v2ray().await;
         self.0.ipc.lock().take();
         self.store_usage();
+        self.store_traffic();
         platform::set_keep_awake(false);
         // Fold the write-ahead log back into prism.db so the file on disk is complete.
         self.0.db.checkpoint();

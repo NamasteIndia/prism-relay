@@ -543,10 +543,18 @@ impl Core {
             }
         };
         let said = Said::default();
+        // Only the whole device is counted.
+        let stats = match &w.tunnel {
+            Some(_) => {
+                let any = TcpListener::bind(("127.0.0.1", 0)).await.map_err(passing)?;
+                any.local_addr().map_err(passing)?.port()
+            }
+            None => 0,
+        };
         let mut process = match &w.tunnel {
             None => Engine::Own(Box::new(spawn_engine(&exe, &w.config, &said).await?)),
             #[cfg(windows)]
-            Some(tunnel) => self.start_tunnel(w, link, &exe, tunnel).await?,
+            Some(tunnel) => self.start_tunnel(w, link, &exe, tunnel, stats).await?,
             #[cfg(not(windows))]
             Some(_) => {
                 drop(link);
@@ -597,6 +605,7 @@ impl Core {
             process,
             said,
             _relay: relay,
+            _counting: (stats != 0).then(|| self.count_tunnel(stats, w.way)),
         })
     }
 
@@ -608,6 +617,7 @@ impl Core {
         link: String,
         exe: &Path,
         tunnel: &Tunnel,
+        stats: u16,
     ) -> Result<Engine, Failure> {
         let r = &self.0.v2ray;
         let mut kept = r.helper.lock().await;
@@ -646,6 +656,7 @@ impl Core {
             direct: tunnel.direct.clone(),
             block: tunnel.block,
             cloudflare: tunnel.cloudflare,
+            stats,
         }));
         Ok(Engine::Tunnel { helper, run })
     }
@@ -859,6 +870,7 @@ impl Drop for RelayWay {
 struct Running {
     process: Engine,
     _relay: Option<RelayWay>,
+    _counting: Option<super::traffic::Counting>,
     /// The last thing the engine wrote.
     said: Said,
 }
@@ -1287,6 +1299,24 @@ mod tests {
         assert_eq!(got.0, "200");
         let seen = std::fs::read_to_string(&log).unwrap();
         assert!(!seen.contains(&format!("{}:443", got.1)), "{got:?}");
+        // Both were counted, each by its way.
+        let carried = async |way: &str| {
+            for _ in 0..20 {
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                let all = core
+                    .traffic_history(&day, &day, Default::default())
+                    .unwrap();
+                let w = all.ways.iter().find(|w| w.way == way);
+                if let Some(w) = w.filter(|w| w.received > 1000 && w.sent > 100) {
+                    println!("{w:?}");
+                    return true;
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+            false
+        };
+        assert!(carried("v2ray").await && carried("direct").await);
+        assert!(!core.traffic_now().device.download.is_empty());
 
         // Around the tunnel, by the address of the network adapter: only the kill switch stops that.
         const GOOGLE: &str = "https://www.google.com/generate_204";
@@ -1318,6 +1348,7 @@ mod tests {
         assert_eq!(got.0, "204");
         let seen = std::fs::read_to_string(&log).unwrap();
         assert!(seen.contains(&format!("{}:443", got.1)), "{got:?}");
+        assert!(carried("proxy").await);
         assert_eq!(curl("https://example.com/").await.0, "200");
         assert_eq!(curl_from(&own_ip, GOOGLE).await.0, "000");
 

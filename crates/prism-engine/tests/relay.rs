@@ -121,6 +121,14 @@ async fn a_passing_relay_failure_does_not_send_the_download_direct() {
     assert_eq!(sha256_file(&done.path), expected_sha256(5, 300_000));
     assert!(!bypassed(&events), "went direct after two failures");
     assert!(relay.hits.load(Ordering::SeqCst) >= 3);
+    // The failed requests count towards the Worker's limit too.
+    let links = prism_engine::take_traffic();
+    let links = links.iter().find(|m| m.what == prism_engine::Carried::Link);
+    let links = links.expect("counted");
+    assert!(
+        links.received >= 300_000 && links.requests >= 3,
+        "{links:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
