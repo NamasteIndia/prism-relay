@@ -1,29 +1,32 @@
 // Compares downloads through every relay region with direct ones, from the computer it runs on.
 //
 //   node relay-regions.mjs --worker "https://prism-relay-{id}.<account>.workers.dev" --key-file <file> --out <file.json>
-//        --file singapore
+//        --file singapore-vultr
 //        [--main <address of another Worker>] [--seconds 6] [--cap 25] [--budget 1000] [--top 6] [--only tokyo,paris]
 //
 // Like Prism Relay it opens 16 connections, each asking for its own part of the file. One download at a time, or they
 // would share the line; each ends after --seconds or --cap MB. First every region once per file, then the best --top
 // of each file twice more. Direct downloads in between show how steady the line is. It stops at --budget MB.
 // Workers' free plan: 100,000 requests a day; one file takes about 700. A file takes up to 5 minutes; without
-// --file all three run one after the other. The key is only read from its file, never printed.
+// --file all run one after the other. --probe tries each file directly and through the first region instead. The key is only read from its file, never printed.
 import { readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Not behind Cloudflare, where Workers can't connect to. They refuse browsers' names, hence UA.
+// Files to choose from, with --probe: the server must take 16 connections from one address (Hetzner's take 2 to 4), not
+// be behind Cloudflare, where Workers can't connect to, and have a file over 512 MB, which Cloudflare doesn't cache.
 export const FILES = [
-  { id: 'singapore', url: 'https://sin-speed.hetzner.com/1GB.bin' },
-  { id: 'germany', url: 'https://fsn1-speed.hetzner.com/1GB.bin' },
-  { id: 'us-east', url: 'https://ash-speed.hetzner.com/1GB.bin' },
+  { id: 'singapore-vultr', url: 'https://sgp-ping.vultr.com/vultr.com.1000MB.bin' },
+  { id: 'singapore-leaseweb', url: 'https://mirror.sg.leaseweb.net/speedtest/1000mb.bin' },
+  { id: 'germany-vultr', url: 'https://fra-de-ping.vultr.com/vultr.com.1000MB.bin' },
+  { id: 'germany-leaseweb', url: 'https://mirror.de.leaseweb.net/speedtest/1000mb.bin' },
+  { id: 'us-east-vultr', url: 'https://nj-us-ping.vultr.com/vultr.com.1000MB.bin' },
+  { id: 'us-east-leaseweb', url: 'https://mirror.wdc1.us.leaseweb.net/speedtest/1000mb.bin' },
 ];
 const UA = 'prism-relay-benchmark/1';
 const CONNECTIONS = 16;
-const PART = 60_000_000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 export const median = (list) => {
   const s = [...list].sort((a, b) => a - b);
@@ -31,7 +34,7 @@ export const median = (list) => {
 };
 
 /** One download: MB/s once it is up to speed, MB/s with the start, and the time to the first byte. */
-export function measure({ url, relay, key }, { seconds, cap }) {
+export function measure({ url, relay, key, part }, { seconds, cap }) {
   const target = relay ? `${relay.replace(/\/$/, '')}/?url=${encodeURIComponent(url)}` : url;
   const lib = target.startsWith('https') ? https : http;
   const agent = new lib.Agent({ keepAlive: false, maxSockets: CONNECTIONS });
@@ -68,7 +71,7 @@ export function measure({ url, relay, key }, { seconds, cap }) {
     const count = (what) => (statuses[what] = (statuses[what] ?? 0) + 1);
     const gone = () => ++ended === CONNECTIONS && finish();
     for (let i = 0; i < CONNECTIONS; i++) {
-      const headers = { 'user-agent': UA, range: `bytes=${i * PART}-${(i + 1) * PART - 1}`, ...(relay ? { 'x-proxy-key': key } : {}) };
+      const headers = { 'user-agent': UA, range: `bytes=${i * part}-${(i + 1) * part - 1}`, ...(relay ? { 'x-proxy-key': key } : {}) };
       const req = lib.get(target, { agent, headers }, (res) => {
         if (over) return;
         const why = res.headers['x-relay-error'];
@@ -76,7 +79,7 @@ export function measure({ url, relay, key }, { seconds, cap }) {
         colo ??= res.headers['x-relay-colo'] ?? null;
         res.on('close', gone);
         res.on('error', () => {});
-        if (res.statusCode !== 206) return res.resume();
+        if (res.statusCode !== 206) return res.destroy();  // a whole file would take the line from the others
         res.on('data', (chunk) => {
           if (over) return;
           first ??= at();
@@ -93,6 +96,20 @@ export function measure({ url, relay, key }, { seconds, cap }) {
       });
       requests.push(req);
     }
+  });
+}
+
+/** The file's size, from an answer to a request for its first byte. */
+function sizeOf(url) {
+  return new Promise((done, fail) => {
+    const req = (url.startsWith('https') ? https : http).get(url, { headers: { 'user-agent': UA, range: 'bytes=0-0' }, timeout: 10000 }, (res) => {
+      res.destroy();
+      const size = Number(/\/(\d+)$/.exec(res.headers['content-range'] ?? '')?.[1]);
+      if (size) done(size);
+      else fail(new Error(`no size, status ${res.statusCode}`));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', fail);
   });
 }
 
@@ -116,7 +133,7 @@ async function main() {
     options: {
       worker: { type: 'string' }, main: { type: 'string' }, 'key-file': { type: 'string' }, out: { type: 'string' }, only: { type: 'string' },
       seconds: { type: 'string', default: '6' }, cap: { type: 'string', default: '25' }, budget: { type: 'string', default: '1000' }, top: { type: 'string', default: '6' },
-      ids: { type: 'string' }, files: { type: 'string' }, file: { type: 'string' },
+      ids: { type: 'string' }, files: { type: 'string' }, file: { type: 'string' }, probe: { type: 'boolean' },
     },
   });
   const key = readFileSync(a['key-file'], 'utf8').trim();
@@ -129,10 +146,20 @@ async function main() {
   let used = 0;
   let requests = 0;
   const began = Date.now();
+  for (const file of [...files]) {
+    try {
+      const size = await sizeOf(file.url);
+      file.part = Math.floor(size / CONNECTIONS);
+      console.log(`${file.id}: ${Math.round(size / 1e6)} MB`);
+    } catch (e) {
+      console.log(`${file.id}: left out, ${e.message}`);
+      files.splice(files.indexOf(file), 1);
+    }
+  }
   const save = () => writeFileSync(a.out, JSON.stringify({ when: new Date(began).toISOString(), limits, usedMB: Math.round(used), requests, files, results }, null, 1));
   const run = async (route, file) => {
     if (used >= Number(a.budget)) return false;
-    const r = await measure({ url: file.url, relay: route.relay, key }, limits);
+    const r = await measure({ url: file.url, part: file.part, relay: route.relay, key }, limits);
     used += r.mb;
     if (route.relay) requests += CONNECTIONS;
     results.push({ route: route.id, file: file.id, at: Math.round((Date.now() - began) / 1000), ...r });
@@ -142,6 +169,10 @@ async function main() {
     return true;
   };
   const direct = { id: 'direct' };
+  if (a.probe) {
+    for (const file of files) for (const route of [direct, routes[0]]) await run(route, file);
+    return;
+  }
   for (const file of files) {
     for (const [i, route] of routes.entries()) {
       if (i % 11 === 0) await run(direct, file);
