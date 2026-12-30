@@ -49,7 +49,7 @@ Prism Relay is everything Prism is, plus:
 | 🔀 **V2Ray built in** | Paste a `vless://`, `vmess://` or `trojan://` link in Settings › V2Ray and send files, torrents, the browser or the whole computer through that server, without another app. Cloudflare's terms don't allow such a server on a Worker ([read this](#disclaimer)). |
 | 🛟 **Fewer "browser only" downloads** | When a site refuses the browser's request as Prism Relay replays it, Prism Relay tries every reasonable form of it (as pasted, without cookies, as a browser navigation…) before handing the download back to the browser. |
 | 🏳 **Where your file comes from** | Each download's details show its server's flag, country and address, looked up on your computer (no address is sent anywhere). |
-| 🌏 **Choose the relay's region** | Send files and torrents through a copy of your Worker in Singapore, Tokyo, Hong Kong, Seoul, Mumbai, Sydney, Frankfurt, London or the US, and see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
+| 🌏 **Relay regions in 31 countries** | Send files and torrents through a copy of your Worker in Singapore, Japan, India, Germany, the UK, the US, Brazil, South Africa and more. The list shows each region's flag and its live ping from your computer, and switching is one click. You also see the country and address that websites and peers see. It is a region, not a VPN ([how to set it up](relay/README.md#regions)). |
 | 📶 **The relay at a glance** | Its ping, address and data centre are in the status bar, in Settings and in the browser popup, and each download says whether the relay carries it. |
 | 🌱 **Seeding you control** | Share finished torrents up to a ratio or a time, with an upload limit and the total you have shared. It goes on after a restart. |
 | 📈 **Resource usage** | The memory, processor time and speeds of Prism Relay, now and over the last two years. Measured and kept on your computer only. |
@@ -69,7 +69,7 @@ Free, open source, no ads, no accounts, no telemetry.
 
 | | |
 |---|---|
-| ⚡ **Up to 15× faster** | On servers that throttle each connection, Prism Relay's multi-connection engine is up to 15× faster than a normal browser download ([benchmarks](#-benchmarks)). |
+| ⚡ **Up to 8× faster than a browser** | On a server that limits each connection, Prism Relay took 16 seconds for a file that took Microsoft Edge 128, and 9 seconds when set to 16 connections ([benchmarks](#-benchmarks)). |
 | 🔁 **Never start over** | Pause, close the laptop, lose power — Prism Relay resumes exactly where it stopped and checks that the file on the server hasn't changed. |
 | 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism Relay in about a quarter of a second, and the toolbar popup shows speeds and downloads, pauses, removes and opens their folder, takes pasted links and lists the video, audio and pictures on the page. `prism-relay://add?url=…` links open the Add window. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
@@ -127,11 +127,8 @@ All of them show made-up sample downloads and addresses.
 |---|---|
 | ![Settings › Proxy: relay status, region and address](docs/screenshots/settings-relay.webp) | ![A download through the relay](docs/screenshots/details-relay.webp) |
 | **Your relay** — ping, region and the country sites see | **Through the relay** — 32 connections carried by your Worker |
-
-<p align="center">
-  <img src="docs/screenshots/settings-v2ray.webp" width="760" alt="Settings › V2Ray: connected, with its ping and the country sites see, the list of servers and the field to add one">
-</p>
-<p align="center"><b>V2Ray</b> — paste a link, pick a server and see that it works</p>
+| ![Settings › Proxy: relay regions with their flags and pings](docs/screenshots/settings-regions.webp) | ![Settings › V2Ray: connected, with its ping, the country sites see and the servers](docs/screenshots/settings-v2ray.webp) |
+| **Relay regions** — 32 in 31 countries, with live pings | **V2Ray** — paste a link, pick a server and see that it works |
 
 ### Downloading
 
@@ -155,16 +152,27 @@ All of them show made-up sample downloads and addresses.
 
 ## 📊 Benchmarks
 
-Same files, same machine, every result verified by SHA-256
-([method & full results](docs/benchmarks.md)):
+Prism Relay 1.8.0 and seven other apps, downloading the same files on the same Windows machine on 30 December 2026.
+The times are the median of three runs, so lower is better; the fastest in each column is bold
+([method, memory use and caveats](docs/benchmarks.md)).
 
-| Scenario | curl (1 connection) | aria2c | **Prism Relay** |
-|---|---|---|---|
-| 1 GiB from a server that throttles each connection | 4.0 MiB/s | 61.0 MiB/s | **60.9 MiB/s** |
-| 2 GiB, no network limit | 672 MiB/s | 324 MiB/s | **1029 MiB/s** |
-| Server allows only 4 connections | 2.0 MiB/s | 8.0 MiB/s | **8.0 MiB/s** (max) |
-| Server that randomly drops connections | — | ✘ gave up | **37.7 MiB/s** ✔ |
-| Real internet, ≈ 200 Mbit/s line | 25.9 MiB/s | 25.2 MiB/s | **25.1 MiB/s** (line speed) |
+| App (connections) | Limited per connection, 512 MiB | At most 4 connections, 256 MiB | Connections keep breaking, 256 MiB | Debian installer from Sweden, 758 MiB | No limit, 2 GiB |
+|---|---|---|---|---|---|
+| **Prism Relay 1.8.0**, set to 16 connections | 8.8 s | 16.0 s | **4.5 s** | **9.6 s** | 17.2 s |
+| **Prism Relay 1.8.0**, as installed (8) | 16.3 s | 16.1 s | 8.2 s | 10.4 s | 17.0 s |
+| Free Download Manager 6.38 (15) | 8.5 s | **14.7 s** | 5.8 s | 13.4 s | 29.0 s |
+| Motrix 2.7.3 (16) | 10.2 s | 16.4 s | 5.4 s | 18.5 s | 33.2 s |
+| Gopeed 2.0.0 (16) | **8.2 s** | 23.2 s | 7.7 s | 11.2 s | 42.7 s |
+| aria2 1.37.0, `-x16 -s16` | 11.8 s | 16.7 s | 6.5 s | 20.5 s | 43.9 s |
+| AB Download Manager 1.12.0 (8) | 16.5 s | 17.3 s | 11.6 s | 12.6 s | 22.3 s |
+| Internet Download Manager 6.43 (8) | 17.5 s | 16.4 s | 9.3 s | 11.4 s | **12.7 s** |
+| Microsoft Edge 159 (1) | 128.2 s | 64.2 s | ✘ gave up | 11.0 s | 17.4 s |
+
+- **How many connections an app opens matters most** on servers that limit each one. Prism Relay opens 8 unless you raise
+  *Connections per download* in Settings; with 16 it is close to the fastest, Gopeed.
+- **Others win too:** Free Download Manager where only 4 connections are allowed, and Internet Download Manager with no limit.
+- **On the real server** the leading apps are close: the differences are about as large as those between two runs of one app.
+- **Memory:** Prism Relay used the most here, 363 MB, because it draws its window with a browser engine.
 
 ## 🧠 How it works
 
@@ -181,8 +189,8 @@ Same files, same machine, every result verified by SHA-256
   no slow "assembling" step at the end.
 * **Crash-safe.** Progress is checkpointed only after data is flushed to disk; on resume Prism Relay
   validates size, ETag and Last-Modified with `If-Range`.
-* **Rust + Tauri.** A Rust engine (tokio, rustls), a React UI in a native Tauri 2 shell — small,
-  fast and memory-friendly.
+* **Rust + Tauri.** A Rust engine (tokio, rustls), a React UI in a native Tauri 2 shell — small
+  and fast.
 
 Deep dive: [ARCHITECTURE.md](ARCHITECTURE.md).
 

@@ -121,6 +121,9 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
   its summary and log). Keep idle windows cheap: no endless animation over a `backdrop-filter`.
   A minimized window's page is hidden (`rest_while_minimized`), and `win-away` on the root stops
   decoration while another window is in use.
+- Benchmark against other download managers: `scripts/benchmark/` (workflow "Benchmark", by hand, 80 minutes; results in
+  `docs/benchmarks.md`). Each measurement has its own 127.x.y.z, because apps remember a host's connection limit, and IDM's
+  programs are renamed while others run, or it takes over Edge's downloads.
 - Glass and motion layer: `app/src/styles/glass.css` (loaded last in `app/src/main.tsx`), with view transitions and
   the light under the pointer in `app/src/lib/motion.ts`. New motion needs its `.reduce-motion` rule there.
   File-type icons: `appearance.fileIcons` ("glass" default, "classic") sets `data-file-icons` on the
