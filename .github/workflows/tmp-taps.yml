@@ -1,0 +1,18 @@
+name: Temporary taps in the browser
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/tmp-taps.yml", ".github/tmp/**"]
+permissions: { contents: read, actions: read }
+jobs:
+  taps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: for-emulators, run-id: 53137958848, github-token: "${{ github.token }}" }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with: { api-level: 30, arch: x86_64, target: google_apis, profile: pixel_6, cores: 4, ram-size: 4096M, disable-animations: true, script: python3 .github/tmp/taps.py }
