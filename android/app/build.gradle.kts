@@ -10,7 +10,7 @@ val verifierVersion = providers.fileContents(layout.projectDirectory.file("../..
 
 android {
     namespace = "io.github.namasteindia.prismrelay"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "io.github.namasteindia.prismrelay.test"
