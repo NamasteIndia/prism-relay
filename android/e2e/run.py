@@ -71,22 +71,22 @@ def type_into(label, text):
     tap(find(label))
     # Wherever the tap put the cursor: delete forwards, then backwards.
     sh("input keyevent " + " ".join(["112"] * 12 + ["67"] * 12))
-    sh("input text " + shlex.quote(text))
     read = lambda: [n.get("text") for n in screen() if n.get("focused") == "true" and n.get("class", "").endswith("EditText")]
-    # A busy emulator loses a letter now and then, and may still be typing when this looks.
-    for _ in range(4):
-        before, fields = None, read()
-        while fields and not any(f == text or f == "•" * len(text) for f in fields) and fields != before:
+    right = lambda fields: not fields or any(f == text or f == "•" * len(text) for f in fields)
+    # A busy emulator loses a letter now and then, more of them in a long text at once.
+    for attempt in range(5):
+        if attempt:
+            sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
+        for at in range(0, len(text), 25):
+            sh("input text " + shlex.quote(text[at:at + 25]))
+        # It may still be typing when this looks: until nothing changed twice.
+        fields, same = read(), 0
+        while not right(fields) and same < 2:
             time.sleep(1.5)
             before, fields = fields, read()
-        if not fields or any(f == text or f == "•" * len(text) for f in fields):
+            same = same + 1 if fields == before else 0
+        if right(fields):
             return
-        sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
-        sh("input text " + shlex.quote(text))
-        time.sleep(1.5)
-    fields = read()
-    if any(f == text or f == "•" * len(text) for f in fields):
-        return
     raise SystemExit(f"can't type into {label}: {fields}")
 
 
