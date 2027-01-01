@@ -39,7 +39,7 @@ const HOURS: u64 = 8 * 24;
 pub(crate) struct State {
     pub(crate) saved: Saved,
     /// The running ones, by item. A paused one stays until the engine has let go of its file.
-    runs: HashMap<String, DownloadHandle>,
+    pub(crate) runs: HashMap<String, DownloadHandle>,
     /// Between `run` and `hold`.
     pub(crate) allowed: bool,
     /// The torrents that run.
@@ -798,7 +798,7 @@ impl Inner {
 
 impl State {
     /// Asks a download or torrent to stop; the caller has set what happens next.
-    fn stop(&self, id: &str) {
+    pub(crate) fn stop(&self, id: &str) {
         if let Some(run) = self.runs.get(id) {
             run.request_pause();
         }
