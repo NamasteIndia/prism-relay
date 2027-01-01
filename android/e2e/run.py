@@ -69,7 +69,8 @@ def shot(name):
 def type_into(label, text):
     """Replaces what the field holds."""
     tap(find(label))
-    sh("input keyevent 123 " + " ".join(["67"] * 12))  # to the end, then delete
+    for _ in range(2):  # the emulator sometimes loses a key
+        sh("input keyevent 123 " + " ".join(["67"] * 12))  # to the end, then delete
     sh("input text " + shlex.quote(text))
     time.sleep(0.5)
 
