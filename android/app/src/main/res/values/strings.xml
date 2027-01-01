@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">Prism Relay</string>
+    <string name="tab_downloads">Downloads</string>
+    <string name="tab_relay">Relay</string>
+    <string name="add_link">Add link</string>
+    <string name="empty_title">No downloads yet</string>
+    <string name="empty_text">Add a link, or share one from your browser to Prism Relay.</string>
+
+    <string name="new_download">New download</string>
+    <string name="link">Link</string>
+    <string name="not_a_link">That isn\'t a link to a file. It starts with https:// or http://.</string>
+    <string name="save_to">Saved to Download/Prism Relay</string>
+    <string name="through_relay">Goes through your relay</string>
+    <string name="relay_is_off">Connects directly, as the relay is off</string>
+    <string name="download">Download</string>
+
+    <string name="waiting">Waiting</string>
+    <string name="connecting">Connecting</string>
+    <string name="paused_at">Paused at %1$s</string>
+    <string name="paused">Paused</string>
+    <string name="finished">Finished, %1$s</string>
+    <string name="failed">Failed</string>
+    <string name="progress">%1$s of %2$s, %3$s/s</string>
+    <string name="progress_unknown">%1$s, %2$s/s</string>
+
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="retry">Try again</string>
+    <string name="open">Open</string>
+    <string name="remove">Remove from list</string>
+    <string name="delete">Delete the file too</string>
+    <string name="time_left">Time left</string>
+    <string name="connections">Connections</string>
+    <string name="speed">Speed</string>
+    <string name="route">Route</string>
+    <string name="route_relay">Through the relay</string>
+    <string name="route_relay_colo">Through the relay (%1$s)</string>
+    <string name="route_direct">Direct</string>
+    <string name="no_app">No app on this phone opens that file.</string>
+
+    <string name="relay_on">Download through the relay</string>
+    <string name="relay_on_text">Your own Cloudflare Worker, the same one as in the Windows app.</string>
+    <string name="relay_address">Worker address</string>
+    <string name="relay_key">Worker key</string>
+    <string name="relay_strict">Strict mode</string>
+    <string name="relay_strict_text">Never connect directly when the relay can\'t fetch a file.</string>
+    <string name="relay_check">Save and check</string>
+    <string name="relay_checking">Checking</string>
+    <string name="relay_ok">The relay works: %1$d ms</string>
+    <string name="relay_ok_colo">The relay works: %1$d ms, %2$s</string>
+    <string name="relay_wrong_key">The relay answers, but the key is wrong.</string>
+    <string name="relay_error">This address answers, but not as a working relay (%1$s).</string>
+    <string name="relay_unreachable">No answer from this address.</string>
+    <string name="relay_bad_address">Enter the Worker\'s address, such as https://name.account.workers.dev/</string>
+    <string name="relay_later">Changes apply to downloads that start or resume from now on.</string>
+    <string name="about">Prism Relay for Android %1$s, test version. Based on Prism by Jan Sechovec (@FortoGraphy).</string>
+
+    <string name="channel_running">Running downloads</string>
+    <string name="channel_finished">Finished downloads</string>
+    <string name="pause_all">Pause</string>
+    <string name="download_finished">Download finished</string>
+    <string name="download_failed">Download failed</string>
+    <plurals name="downloading">
+        <item quantity="one">Downloading %1$d file</item>
+        <item quantity="other">Downloading %1$d files</item>
+    </plurals>
+</resources>

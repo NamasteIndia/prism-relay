@@ -1,0 +1,61 @@
+// For run.py: the real Worker (relay/cloudflare-worker.js) on port 8787, and a file server on port 9000
+// that only this computer reaches, so a file can only arrive through the Worker.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import { Readable } from "node:stream";
+
+const KEY = "test-key";
+const RATE = 300 * 1024; // bytes per second and connection
+const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20 };
+
+const block = Buffer.alloc(1 << 20);
+for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
+const served = {};
+
+http.createServer((req, res) => {
+  const name = req.url.slice(1);
+  if (name === "stats") return res.end(JSON.stringify(served));
+  const size = SIZES[name];
+  if (!size) return res.writeHead(404).end();
+  if (req.headers["x-proxy-key"]) console.log("THE KEY REACHED THE FILE SERVER");
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+  const from = range ? +range[1] : 0;
+  const to = range?.[2] ? Math.min(+range[2], size - 1) : size - 1;
+  res.writeHead(range ? 206 : 200, {
+    "content-type": "application/octet-stream", "accept-ranges": "bytes", etag: '"1"', "content-length": to - from + 1,
+    ...(range && { "content-range": `bytes ${from}-${to}/${size}` }),
+  });
+  let at = from;
+  const timer = setInterval(() => {
+    const n = Math.min(RATE / 10, to + 1 - at, block.length - (at % block.length));
+    res.write(block.subarray(at % block.length, (at % block.length) + n));
+    at += n;
+    served[name] = (served[name] ?? 0) + n;
+    if (at > to) { clearInterval(timer); res.end(); }
+  }, 100);
+  res.on("close", () => clearInterval(timer));
+}).listen(9000, "127.0.0.1");
+
+const source = readFileSync(new URL("../../relay/cloudflare-worker.js", import.meta.url), "utf8")
+  .replace('import { connect } from "cloudflare:sockets";', "const connect = undefined;");
+const worker = (await import(`data:text/javascript,${encodeURIComponent(source)}`)).default;
+
+http.createServer(async (req, res) => {
+  const gone = new AbortController();
+  res.on("close", () => gone.abort());
+  const answer = await worker.fetch(
+    new Request(`http://relay.test${req.url}`, { headers: req.headers, signal: gone.signal }), { KEY });
+  res.writeHead(answer.status, Object.fromEntries(answer.headers));
+  if (!answer.body) return res.end();
+  Readable.fromWeb(answer.body).on("error", () => res.destroy()).pipe(res);
+}).listen(8787, "127.0.0.1");
+
+process.on("unhandledRejection", (e) => console.log("rejected:", e?.message));
+process.on("uncaughtException", (e) => console.log("error:", e?.message));
+for (const [name, size] of Object.entries(SIZES)) {
+  const h = createHash("sha256");
+  for (let at = 0; at < size; at += block.length) h.update(block);
+  console.log("sha256", name, h.digest("hex"));
+}
+console.log("ready");
