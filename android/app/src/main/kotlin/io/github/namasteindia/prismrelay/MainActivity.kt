@@ -12,26 +12,18 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
-import android.view.ViewGroup
 import android.webkit.MimeTypeMap
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
@@ -46,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.mozilla.geckoview.GeckoView
 
 /** Points of the speed graph, one every half second. */
 const val SPEEDS = 60
@@ -53,19 +46,52 @@ const val SPEEDS = 60
 /** Far above what .torrent files have. */
 private const val MOST_TORRENT = 32 shl 20
 
-class MainActivity : ComponentActivity(), Actions {
+class MainActivity : ComponentActivity(), Actions, BrowserHost {
     private var state by mutableStateOf(State())
     private var speeds by mutableStateOf<Map<String, List<Long>>>(emptyMap())
     private var tab by mutableIntStateOf(DOWNLOADS)
 
     /** The link in the New download sheet; null while it is closed. */
     private var adding by mutableStateOf<NewLink?>(null)
-    private val browser by lazy { Browser(this, lifecycleScope, ::offer) }
+    private val browser by lazy { Browser.of(this) }
+
+    /** Shows the browser's pages. Made when the first one opens. */
+    override val view by lazy {
+        hasView = true
+        GeckoView(this).apply { setActivityContextDelegate { this@MainActivity } }
+    }
+    private var hasView = false
+    override val activity get() = this
 
     /** Refused permissions are no reason to stop: downloads run without a visible notification too. */
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        browser.filePicked(it.resultCode, it.data)
+        val one = it.data?.data
+        val several = it.data?.clipData?.run { List(itemCount) { n -> getItemAt(n).uri } }
+        picked?.invoke(if (it.resultCode != RESULT_OK) emptyList() else several ?: listOfNotNull(one))
+        picked = null
+    }
+    private var picked: ((List<Uri>) -> Unit)? = null
+    private val allow = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        allowed?.invoke(it.values.all { yes -> yes })
+        allowed = null
+    }
+    private var allowed: ((Boolean) -> Unit)? = null
+
+    override fun pickFile(intent: Intent, then: (List<Uri>) -> Unit) {
+        picked?.invoke(emptyList())
+        picked = then
+        if (runCatching { pick.launch(intent) }.isFailure) {
+            picked = null
+            then(emptyList())
+        }
+    }
+
+    override fun permissions(names: Array<String>, then: (Boolean) -> Unit) {
+        if (names.all(::granted)) return then(true)
+        allowed?.invoke(false)
+        allowed = then
+        allow.launch(names)
     }
 
     private val pickTorrent = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) openTorrent(it) }
@@ -81,7 +107,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         tab = savedInstanceState?.getInt("tab") ?: DOWNLOADS
         if (savedInstanceState == null) take(intent)
-        browser.pickFile = { runCatching { pick.launch(it) }.isSuccess }
+        browser.host = this
         setContent {
             PrismTheme {
                 AppScreen(state, speeds, adding, browser, tab, { tab = it }, this)
@@ -98,23 +124,15 @@ class MainActivity : ComponentActivity(), Actions {
         }
     }
 
-    /** A video of the browser over everything. */
+    /** A page that fills the screen, such as with a video: without the phone's bars too. */
     @Composable
     private fun Fullscreen() {
-        val view = browser.fullscreen ?: return
-        BackHandler { browser.leaveFullscreen() }
-        DisposableEffect(view) {
+        if (!browser.full) return
+        DisposableEffect(Unit) {
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             bars.hide(WindowInsetsCompat.Type.systemBars())
             onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
-        }
-        AndroidView({ FrameLayout(it) }, Modifier.fillMaxSize().background(Color.Black)) { frame ->
-            if (frame.getChildAt(0) !== view) {
-                frame.removeAllViews()
-                (view.parent as? ViewGroup)?.removeView(view)
-                frame.addView(view, FrameLayout.LayoutParams(-1, -1))
-            }
         }
     }
 
@@ -133,16 +151,21 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onStart() {
         super.onStart()
-        browser.current?.web?.onResume()
+        browser.host = this
+        browser.active(true)
+        Update.daily()
     }
 
     override fun onStop() {
         super.onStop()
-        browser.current?.web?.onPause()
+        browser.active(false)
     }
 
     override fun onDestroy() {
-        browser.closeAll()
+        if (browser.host === this) {
+            if (hasView) view.releaseSession()
+            browser.host = null
+        }
         super.onDestroy()
     }
 

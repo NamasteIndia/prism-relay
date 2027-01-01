@@ -72,6 +72,7 @@ class DeviceService : VpnService() {
     private suspend fun run() {
         val (port, error) = withContext(Dispatchers.IO) { open() }
         Device.port = port
+        Browser.now()?.proxy()
         if (port == null) {
             Log.w("PrismRelay", "the tunnel didn't open: $error")
             Device.now = DeviceState("failed", error = error)
@@ -125,6 +126,7 @@ class DeviceService : VpnService() {
         tunnel?.close()
         tunnel = null
         Device.port = null
+        Browser.now()?.proxy()
         if (!keepError) Device.now = DeviceState()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()

@@ -6,7 +6,7 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { ListField, NumberField, RateField, Row, Segmented, Select, Slider, Switch, TextField, Toggle } from "../../components/Controls";
 import { ColorPicker } from "../../components/ColorPicker";
 import { BrandTile, LogoMark } from "../../components/LogoMark";
-import { RelayCard, RelayRegionRows } from "../../components/Relay";
+import { PairPhone, RelayCard, RelayRegionRows } from "../../components/Relay";
 import { WholeDevice } from "../../components/WholeDevice";
 import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, patchSettings } from "../../lib/actions";
@@ -497,6 +497,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
                 <SecretField value={s.proxy.relayKey ?? ""} onCommit={(v) => save({ proxy: { relayKey: v } })} label={t("Worker key")} />
               </Row>
               <RelayRegionRows proxy={s.proxy} />
+              <PairPhone proxy={s.proxy} />
               <Row title={t("Excluded sites")} hint={t("These connect directly, with their subdomains. One per line, such as devuploads.com. Applies to downloads that start after the change.")} align="start">
                 <ListField value={s.proxy.relayExclude ?? []} onCommit={(v) => save({ proxy: { relayExclude: v } })} label={t("Excluded sites")} placeholder="devuploads.com" rows={3} />
               </Row>

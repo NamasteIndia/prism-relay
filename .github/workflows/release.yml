@@ -1,6 +1,6 @@
 name: Release builds
 
-# Push a tag such as v1.3.5 to build the Windows installers and publish a GitHub release.
+# Push a tag such as v1.3.5 to build the Windows installers and the Android app and publish a GitHub release.
 #
 # Secrets (Settings › Secrets and variables › Actions):
 #   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
@@ -8,6 +8,8 @@ name: Release builds
 #       latest.json, so installed copies are not offered the update.
 #   WINDOWS_CERTIFICATE (the .pfx, base64), WINDOWS_CERTIFICATE_PASSWORD
 #       Optional: Authenticode-sign the Windows app and installers (scripts/sign-windows.ps1).
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+#       Sign the Android app (android/README.md, "Signing"). Without them nothing is published.
 
 on:
   push:
@@ -96,9 +98,15 @@ jobs:
           name: prism-extension
           path: extension/build/*.zip
 
+  android:
+    uses: ./.github/workflows/android-apk.yml
+    with:
+      release: true
+    secrets: inherit
+
   publish:
     name: Publish GitHub release
-    needs: build
+    needs: [build, android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     env:
@@ -124,7 +132,7 @@ jobs:
           UPDATES_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
           mkdir -p out
-          find artifacts -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.zip' \) -exec cp {} out/ \;
+          find artifacts -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.zip' -o -name '*.apk' \) -exec cp {} out/ \;
           # Manifest for the in-app updater (signatures come from the .sig files).
           if [ -n "$UPDATES_TOKEN" ]; then
             export UPDATE_BASE_URL="https://github.com/${UPDATES_REPO}/releases/download/${GITHUB_REF_NAME}/"

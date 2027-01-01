@@ -293,6 +293,7 @@ def run(sums, api):
     step("it goes on where it was after the app was killed")
 
     browser()
+    pair()
     night()
     torrent()
     device()
@@ -355,6 +356,30 @@ def run(sums, api):
     time.sleep(1)
     shot("36-light")
     step("settings")
+    update(api)
+
+
+def update(api):
+    assert "versionName=99" not in sh(f"dumpsys package {APP}")
+    sh(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")
+    find("Version 99.0.0 is ready")
+    shot("37-update")
+    tap(find("Update"))
+    # Android's own question: this copy came from adb, not from the app.
+    end = time.time() + 90
+    while not (ask := [n for n in screen() if n.get("package") != APP and re.fullmatch("(?i)update|install", n.get("text") or "")]):
+        assert time.time() < end, "Android doesn't ask"
+    shot("37-update-asked")
+    tap(ask[0])
+    end = time.time() + 90
+    while "versionName=99.0.0" not in sh(f"dumpsys package {APP}"):
+        assert time.time() < end, "the update wasn't installed"
+        time.sleep(2)
+    time.sleep(3)
+    sh(f"am start -W -n {MAIN}")
+    find("README.md", 40)
+    assert not any("is ready" in (n.get("text") or "") for n in screen())
+    step("the app updates itself and keeps its list")
 
 
 def address(url):
@@ -414,6 +439,60 @@ def browser():
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
     step("switched on again, they are stopped again")
+    tap(find("More"))
+    shot("25-browser-menu")
+    tap(find("Find in page"))
+    sh("input text Members")
+    find("1/1")
+    shot("26-find")
+    tap(find("Close"))
+    step("words are found in the page")
+    tap(find("More"))
+    tap(find("New private tab"))
+    find("Private tabs leave no.*")
+    shot("27-private")
+    address("http://127.0.0.1:9001/page?private")
+    find("scripts stopped", 60)
+    find("Blocked: [2-9]")
+    step("private tabs are protected too")
+    tap(find("More"))
+    tap(find("History"))
+    find("Test page")
+    assert not any("private" in (n.get("text") or "") for n in screen() if "Private" not in (n.get("text") or ""))
+    shot("28-history")
+    sh("input keyevent 4")
+    tap(find("More"))
+    tap(find("Add-ons"))
+    find("uBlock Origin")
+    tap(find("Install"))
+    find("(?s)Install uBlock Origin.*", 90)
+    shot("29-addon")
+    tap(find("Allow"))
+    find("Version .*", 60)
+    shot("29-addons")
+    step("a Firefox add-on installs")
+    sh("input keyevent 4")
+    tap(find("Downloads"))
+
+
+def pair():
+    tap(find("Relay"))
+    tap(find("Pair with PC"))
+    find("Scan the code")
+    shot("38-pair")
+    type_into("Or paste it as text", "hello")
+    hide_keyboard()
+    tap(find("Use the text"))
+    find("That isn't a code.*")
+    type_into("Or paste it as text", "prism-relay://pair?u=http%3A%2F%2F127.0.0.1%3A8787%2F&k=test-key&a=example&c=tokyo+singapore")
+    hide_keyboard()
+    tap(find("Use the text"))
+    find("127.0.0.1, with 2 more regions.*")
+    shot("39-pair")
+    tap(find("Use it"))
+    find("Relay is on")
+    find("Singapore")
+    step("the relay is copied from the PC's code")
     tap(find("Downloads"))
 
 

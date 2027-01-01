@@ -37,16 +37,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -59,36 +64,52 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Popup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 
 @Composable
-fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onShield: () -> Unit) {
+fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onPage: (String) -> Unit) {
+    val onShield = { onPage("browser") }
     val tab = browser.current
     var showTabs by remember { mutableStateOf(false) }
     var showMedia by remember { mutableStateOf(false) }
-    BackHandler(tab != null) {
-        if (tab == null) return@BackHandler
-        when {
-            tab.web.canGoBack() -> tab.web.goBack()
-            tab.opener != null -> browser.close(tab)
-            else -> browser.current = null
-        }
+    // Looking for words in the page; null while that is closed.
+    var words by remember(tab) { mutableStateOf<String?>(null) }
+    BackHandler(tab != null) { if (tab != null) browser.back(tab) }
+    BackHandler(words != null) {
+        words = null
+        browser.look("")
     }
     Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-        TopBar(browser, tab, onShield, { showTabs = true }, act)
-        if (tab != null && tab.progress < 100) Bar(tab.progress / 100f, height = 3.dp) else Spacer(Modifier.height(3.dp))
+        if (!browser.full) {
+            val looking = words
+            if (looking != null) FindBar(browser, looking, { words = it; browser.look(it) }) { words = null; browser.look("") }
+            else TopBar(browser, tab, onPage, { showTabs = true }, { words = "" }, act)
+        }
+        if (browser.full) Unit
+        else if (tab != null && tab.progress < 100) Bar(tab.progress / 100f, height = 3.dp) else Spacer(Modifier.height(3.dp))
         if (tab == null) {
             StartPage(browser, onShield)
         } else {
             Box(Modifier.weight(1f)) {
-                AndroidView({ FrameLayout(it) }, Modifier.fillMaxSize()) { frame ->
-                    if (frame.getChildAt(0) !== tab.web) {
-                        frame.removeAllViews()
-                        (tab.web.parent as? ViewGroup)?.removeView(tab.web)
-                        frame.addView(tab.web, FrameLayout.LayoutParams(-1, -1))
+                // One view for all tabs: a session can be shown by only one at a time.
+                AndroidView({ FrameLayout(it) }, Modifier.fillMaxSize(), onRelease = { it.removeAllViews() }) { frame ->
+                    val view = browser.host?.view ?: return@AndroidView
+                    if (view.parent !== frame) {
+                        (view.parent as? ViewGroup)?.removeView(view)
+                        frame.addView(view, FrameLayout.LayoutParams(-1, -1))
+                    }
+                    if (view.session !== tab.session) {
+                        view.releaseSession()
+                        view.setSession(tab.session)
                     }
                 }
-                if (tab.media.isNotEmpty()) {
+                if (tab.media.isNotEmpty() && !browser.full) {
                     MainButton(
                         stringResource(R.string.media_found, tab.media.size),
                         Modifier.align(Alignment.BottomEnd).padding(16.dp), R.drawable.ic_download,
@@ -100,6 +121,7 @@ fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onShie
     if (showTabs) TabSheet(browser) { showTabs = false }
     if (showMedia && tab != null) MediaSheet(browser, tab) { showMedia = false }
     browser.held?.let { HeldSheet(browser, it) }
+    if (tab != null) AddonPopup(browser)
     browser.outside?.let { intent ->
         val c = LocalContext.current
         AlertDialog(
@@ -119,13 +141,56 @@ fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onShie
 }
 
 @Composable
-private fun TopBar(browser: Browser, tab: Tab?, onShield: () -> Unit, onTabs: () -> Unit, act: Actions) {
+private fun FindBar(browser: Browser, words: String, onWords: (String) -> Unit, onClose: () -> Unit) = Row(
+    Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val name = stringResource(R.string.find_in_page)
+    Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).background(card2).padding(horizontal = 16.dp), Alignment.CenterStart) {
+        if (words.isEmpty()) Text(name, color = muted, fontSize = 14.sp)
+        BasicTextField(
+            words, onWords, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = name },
+            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), singleLine = true,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { browser.look(words) }),
+        )
+    }
+    browser.found?.let { (at, all) -> Text("$at/$all", Modifier.padding(start = 10.dp), muted, fontSize = 13.sp) }
+    IconButton({ browser.look(words, back = true) }, Modifier.size(40.dp)) { Glyph(R.drawable.ic_arrow_left, stringResource(R.string.previous), 20.dp) }
+    IconButton({ browser.look(words) }, Modifier.size(40.dp)) { Glyph(R.drawable.ic_arrow_right, stringResource(R.string.next), 20.dp) }
+    IconButton(onClose, Modifier.size(40.dp)) { Glyph(R.drawable.ic_close, stringResource(R.string.close), 20.dp) }
+}
+
+@Composable
+private fun TopBar(browser: Browser, tab: Tab?, onPage: (String) -> Unit, onTabs: () -> Unit, onFind: () -> Unit, act: Actions) {
+    val onShield = { onPage("browser") }
     val focus = LocalFocusManager.current
     // While typing; null shows where the page is.
     var typed by remember(tab) { mutableStateOf<TextFieldValue?>(null) }
+    val entered = typed?.takeIf { it.selection.collapsed }?.text.orEmpty()
+    val near by produceState(emptyList<Visited>(), entered) {
+        value = if (entered.length < 2) emptyList() else withContext(Dispatchers.IO) {
+            val marked = Prefs.bookmarks.filter { it.title.contains(entered, true) || it.url.contains(entered, true) }.map { Visited(it.url, it.title, 0) }
+            (marked + browser.history.find(entered, 6)).distinctBy { it.url }.take(6)
+        }
+    }
+    if (near.isNotEmpty()) {
+        Popup(offset = IntOffset(0, with(LocalDensity.current) { 60.dp.roundToPx() })) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(18.dp)).background(card2).padding(vertical = 6.dp)) {
+                for (v in near) {
+                    Column(Modifier.fillMaxWidth().clickable { focus.clearFocus(); browser.open(v.url) }.padding(horizontal = 16.dp, vertical = 7.dp)) {
+                        Text(v.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Hint(hostOf(v.url))
+                    }
+                }
+            }
+        }
+    }
     Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).height(44.dp).clip(CircleShape).background(card2).padding(start = 4.dp, end = 14.dp),
+            Modifier.weight(1f).height(44.dp).clip(CircleShape).background(if (browser.private) MaterialTheme.colorScheme.secondaryContainer else card2).padding(start = 4.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val shieldName = stringResource(R.string.shield_blocked, tab?.blocked ?: 0)
@@ -138,7 +203,7 @@ private fun TopBar(browser: Browser, tab: Tab?, onShield: () -> Unit, onTabs: ()
                 if (tab != null && tab.blocked > 0) Text("${tab.blocked}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Box(Modifier.weight(1f), Alignment.CenterStart) {
-                if (typed == null && tab == null) Text(stringResource(R.string.search_or_address), color = muted, fontSize = 14.sp, maxLines = 1)
+                if (typed == null && tab == null) Text(stringResource(if (browser.private) R.string.search_private else R.string.search_or_address), color = muted, fontSize = 14.sp, maxLines = 1)
                 BasicTextField(
                     typed ?: TextFieldValue(tab?.let { hostOf(it.url).ifEmpty { it.url } }.orEmpty()),
                     { if (typed != null) typed = it },
@@ -164,12 +229,12 @@ private fun TopBar(browser: Browser, tab: Tab?, onShield: () -> Unit, onTabs: ()
                 Text("${browser.tabs.size}", fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        BrowserMenu(browser, tab, onShield, act)
+        BrowserMenu(browser, tab, onPage, onFind, act)
     }
 }
 
 @Composable
-private fun BrowserMenu(browser: Browser, tab: Tab?, onShield: () -> Unit, act: Actions) {
+private fun BrowserMenu(browser: Browser, tab: Tab?, onPage: (String) -> Unit, onFind: () -> Unit, act: Actions) {
     var open by remember { mutableStateOf(false) }
     val c = LocalContext.current
     Box {
@@ -178,8 +243,8 @@ private fun BrowserMenu(browser: Browser, tab: Tab?, onShield: () -> Unit, act: 
             if (tab != null) {
                 val marked = Prefs.bookmarks.any { it.url == tab.url }
                 Row(Modifier.padding(horizontal = 4.dp)) {
-                    IconButton({ open = false; tab.web.goForward() }, enabled = tab.canForward) { Glyph(R.drawable.ic_arrow_right, stringResource(R.string.forward)) }
-                    IconButton({ open = false; tab.web.reload() }) { Glyph(R.drawable.ic_refresh_url, stringResource(R.string.reload)) }
+                    IconButton({ open = false; tab.session.goForward() }, enabled = tab.canForward) { Glyph(R.drawable.ic_arrow_right, stringResource(R.string.forward)) }
+                    IconButton({ open = false; tab.session.reload() }) { Glyph(R.drawable.ic_refresh_url, stringResource(R.string.reload)) }
                     IconButton({
                         open = false
                         Prefs.bookmarks = if (marked) Prefs.bookmarks.filter { it.url != tab.url }
@@ -187,13 +252,18 @@ private fun BrowserMenu(browser: Browser, tab: Tab?, onShield: () -> Unit, act: 
                     }) { Glyph(R.drawable.ic_star, stringResource(R.string.bookmark), tint = if (marked) MaterialTheme.colorScheme.primary else null) }
                 }
             }
-            Entry(R.string.new_tab) { open = false; browser.current = null }
+            Entry(R.string.new_tab) { open = false; browser.show(null); browser.private = false }
+            Entry(R.string.new_private_tab) { open = false; browser.show(null); browser.private = true }
             if (tab != null) {
+                Entry(R.string.find_in_page) { open = false; onFind() }
                 Entry(R.string.copy_link) { open = false; copy(c, tab.url) }
                 Entry(R.string.download_page) { open = false; act.offer(NewLink(tab.url)) }
             }
             Entry(if (browser.desktop) R.string.mobile_site else R.string.desktop_site) { open = false; browser.useDesktop(!browser.desktop) }
-            Entry(R.string.private_browser) { open = false; onShield() }
+            Entry(R.string.history) { open = false; onPage("history") }
+            Entry(R.string.addons) { open = false; onPage("addons") }
+            if (tab != null) AddonButtons(browser) { open = false }
+            Entry(R.string.private_browser) { open = false; onPage("browser") }
             Entry(R.string.clear_data, danger = true) { open = false; browser.clear() }
         }
     }
@@ -215,6 +285,7 @@ private fun StartPage(browser: Browser, onShield: () -> Unit) = Column(
             }
         }
     }
+    if (browser.private) Hint(stringResource(R.string.private_text))
     Heading(R.string.bookmarks)
     if (Prefs.bookmarks.isEmpty()) Hint(stringResource(R.string.no_bookmarks))
     for (b in Prefs.bookmarks) {
@@ -251,17 +322,18 @@ private fun TabSheet(browser: Browser, onClose: () -> Unit) = Sheet(onClose, R.s
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                 .background(if (t === browser.current) MaterialTheme.colorScheme.secondaryContainer else card2)
-                .clickable { browser.current = t; onClose() }.padding(start = 14.dp),
+                .clickable { browser.show(t); onClose() }.padding(start = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(t.title.ifEmpty { hostOf(t.url) }, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Hint(hostOf(t.url))
+                Hint(if (t.private) stringResource(R.string.private_tab, hostOf(t.url)) else hostOf(t.url))
             }
             IconButton({ browser.close(t) }) { Glyph(R.drawable.ic_close, stringResource(R.string.close_tab), 18.dp) }
         }
     }
-    MainButton(stringResource(R.string.new_tab), Modifier.fillMaxWidth(), R.drawable.ic_plus) { browser.current = null; onClose() }
+    MainButton(stringResource(R.string.new_tab), Modifier.fillMaxWidth(), R.drawable.ic_plus) { browser.show(null); browser.private = false; onClose() }
+    MainButton(stringResource(R.string.new_private_tab), Modifier.fillMaxWidth(), R.drawable.ic_lock, quiet = true) { browser.show(null); browser.private = true; onClose() }
     if (browser.tabs.isNotEmpty()) {
         MainButton(stringResource(R.string.close_all), Modifier.fillMaxWidth(), quiet = true) { browser.closeAll(); onClose() }
     }
@@ -291,12 +363,15 @@ private fun MediaSheet(browser: Browser, tab: Tab, onClose: () -> Unit) = Sheet(
 private fun HeldSheet(browser: Browser, held: Browser.Held) {
     val c = LocalContext.current
     val close = { browser.held = null }
-    Sheet(close, if (held.link != null) R.string.link else R.string.image) {
-        Hint((held.link ?: held.image).orEmpty().take(300))
+    Sheet(close, if (held.link != null) R.string.link else if (held.image != null) R.string.image else R.string.media_one) {
+        Hint((held.link ?: held.image ?: held.media).orEmpty().take(300))
         held.link?.let { link ->
             MainButton(stringResource(R.string.download_link), Modifier.fillMaxWidth(), R.drawable.ic_download) { close(); browser.download(link, browser.current) }
             MainButton(stringResource(R.string.open_new_tab), Modifier.fillMaxWidth(), quiet = true) { close(); browser.open(link, newTab = true) }
             MainButton(stringResource(R.string.copy_link), Modifier.fillMaxWidth(), quiet = true) { close(); copy(c, link) }
+        }
+        held.media?.let { media ->
+            MainButton(stringResource(R.string.download_media), Modifier.fillMaxWidth(), R.drawable.ic_download, quiet = held.link != null) { close(); browser.download(media, browser.current) }
         }
         held.image?.let { image ->
             MainButton(stringResource(R.string.download_image), Modifier.fillMaxWidth(), quiet = held.link != null) { close(); browser.download(image, browser.current) }
@@ -314,8 +389,16 @@ fun ShieldChoices(onChange: () -> Unit = {}) = ListPanel {
     Choice(R.drawable.ic_images, R.string.block_popups, R.string.block_popups_text, Prefs.blockPopups) { Prefs.blockPopups = it; onChange() }
 }
 
+/** The permissions a site can have been given here. */
+private val PermissionNames = mapOf(
+    PermissionDelegate.PERMISSION_GEOLOCATION to R.string.may_location,
+    PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS to R.string.may_drm,
+    PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS to R.string.may_device,
+    PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS to R.string.may_network,
+)
+
 @Composable
-fun ShieldScreen(browser: Browser, onBack: () -> Unit) = Page(stringResource(R.string.private_browser), onBack) {
+fun ShieldScreen(browser: Browser, onBack: () -> Unit, onPage: (String) -> Unit) = Page(stringResource(R.string.private_browser), onBack) {
     val tab = browser.current
     val host = tab?.url?.let { android.net.Uri.parse(it).host }
     if (host != null) {
@@ -325,18 +408,29 @@ fun ShieldScreen(browser: Browser, onBack: () -> Unit) = Page(stringResource(R.s
                 stringResource(R.string.shield_blocked_page, tab.blocked),
             ) {
                 Toggle(host !in Prefs.unshielded) {
-                    Prefs.unshielded = if (it) Prefs.unshielded - host else Prefs.unshielded + host
-                    browser.applyShield()
+                    browser.protect(tab, it)
+                }
+            }
+            val asked = tab.permissions.mapNotNull { p -> PermissionNames[p.permission]?.let { p to it } }.filter { it.first.value != ContentPermission.VALUE_PROMPT }
+            for ((p, name) in asked) {
+                var on by remember(p) { mutableStateOf(p.value == ContentPermission.VALUE_ALLOW) }
+                Line(R.drawable.ic_lock, stringResource(name)) {
+                    Toggle(on) {
+                        on = it
+                        browser.allow(p, if (it) ContentPermission.VALUE_ALLOW else ContentPermission.VALUE_DENY)
+                    }
                 }
             }
         }
     }
     ShieldChoices(browser::applyShield)
     ListPanel {
-        Choice(R.drawable.ic_history, R.string.forget, R.string.forget_text, Prefs.forget) { Prefs.forget = it }
+        Line(R.drawable.ic_history, stringResource(R.string.history), stringResource(if (Prefs.keepHistory) R.string.history_on else R.string.history_off), { onPage("history") })
+        Line(R.drawable.ic_lock, stringResource(R.string.logins), stringResource(R.string.logins_text), { onPage("logins") })
+        Line(R.drawable.ic_programs, stringResource(R.string.addons), stringResource(R.string.addons_short), { onPage("addons") })
+        Choice(R.drawable.ic_trash, R.string.forget, R.string.forget_text, Prefs.forget) { Prefs.forget = it }
     }
     MainButton(stringResource(R.string.clear_data), Modifier.fillMaxWidth(), R.drawable.ic_trash, quiet = true) { browser.clear() }
     Hint(stringResource(if (browser.listsReady) R.string.lists_ready else R.string.lists_loading))
-    Hint(stringResource(R.string.no_history))
     Hint(stringResource(R.string.pages_direct))
 }

@@ -12,3 +12,14 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+  # Mozilla's browser engine in the Android app. Without a wait, as its updates close security holes. Once tested, each becomes a
+  # draft release (.github/workflows/android-engine.yml).
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "org.mozilla.geckoview:*"
+    groups:
+      geckoview:
+        patterns: ["org.mozilla.geckoview:*"]

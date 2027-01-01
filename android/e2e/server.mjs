@@ -1,7 +1,7 @@
 // For run.py: the real Worker (relay/cloudflare-worker.js) on port 8787, and a file server on port 9000
 // that only this computer reaches, so a file can only arrive through the Worker.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { Readable } from "node:stream";
@@ -70,6 +70,14 @@ const files = (req, res) => {
   if (name.startsWith("announce")) {
     return res.end(Buffer.concat([Buffer.from("d8:intervali60e5:peers6:"), Buffer.from([10, 0, 2, 2, 6881 >> 8, 6881 & 255]), Buffer.from("e")]));
   }
+  // GitHub's answer about this repository's releases, and the newer version's APK beside app.apk.
+  if (name === "releases") {
+    const size = statSync("newer.apk").size;
+    const digest = "sha256:" + createHash("sha256").update(readFileSync("newer.apk")).digest("hex");
+    const asset = (v) => ({ name: `Prism-Relay_${v}_android.apk`, size, digest, browser_download_url: "http://127.0.0.1:9001/newer.apk" });
+    return res.end(JSON.stringify([{ assets: [{ name: "Prism-Relay_1.0.0_x64-setup.exe", size: 1 }] }, { assets: [asset("0.9.0"), asset("99.0.0")] }]));
+  }
+  if (name === "newer.apk") return createReadStream("newer.apk").pipe(res.writeHead(200));
   if (name === "garden-film.torrent") return res.writeHead(200, { "content-type": "application/x-bittorrent" }).end(TORRENT);
   if (name.startsWith("page")) {
     console.log("page:", req.url);

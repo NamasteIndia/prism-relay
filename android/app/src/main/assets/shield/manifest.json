@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Prism Relay",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "shield@prism-relay.app" } },
+  "permissions": ["<all_urls>", "webRequest", "webRequestBlocking", "webNavigation", "cookies", "tabs", "nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["page.js"], "all_frames": true, "match_about_blank": true, "run_at": "document_start" }
+  ]
+}

@@ -1,0 +1,116 @@
+name: Android engine update
+
+# When Mozilla releases its browser engine, Dependabot raises it on a branch and "Android" tests that. If it passes, this
+# builds the next version with the owner's key and leaves it as a draft release. Nothing reaches anyone, main included,
+# until the owner publishes the draft.
+
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency: android-engine
+
+jobs:
+  version:
+    name: Next version
+    # Only Dependabot's own branches in this repository: what follows has the owner's key.
+    if: >
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && startsWith(github.event.workflow_run.head_branch, 'dependabot/gradle/android/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.next.outputs.sha }}
+      version: ${{ steps.next.outputs.version }}
+      engine: ${{ steps.next.outputs.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - id: next
+        run: |
+          changed=$(git diff --name-only origin/main...HEAD)
+          if [ "$changed" != android/gradle/libs.versions.toml ]; then
+            echo "::error::More than the engine's version changed: $changed"; exit 1
+          fi
+          if ! git diff --quiet HEAD...origin/main -- android crates Cargo.lock; then
+            echo "::error::The app changed on main since this was tested. Comment '@dependabot rebase' on the pull request."; exit 1
+          fi
+          file=android/app/build.gradle.kts
+          now=$(sed -n 's/^val number = .*"\([0-9.]*\)".*/\1/p' $file)
+          version="${now%.*}.$((${now##*.} + 1))"
+          sed -i "/^val number = /s/\"$now\"/\"$version\"/" $file
+          engine=$(sed -n 's/^geckoview = "\([0-9.]*\)"$/\1/p' android/gradle/libs.versions.toml)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Android $version: browser engine $engine"
+          git push --force origin HEAD:refs/heads/android-engine-update
+          { echo "sha=$(git rev-parse HEAD)"; echo "version=$version"; echo "engine=$engine"; } >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: version
+    uses: ./.github/workflows/android-apk.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+      release: true
+    secrets: inherit
+
+  draft:
+    name: Draft release
+    needs: [version, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.version.outputs.sha }}
+      VERSION: ${{ needs.version.outputs.version }}
+      ENGINE: ${{ needs.version.outputs.engine }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prism-relay-android
+      - run: |
+          # Drafts of earlier engines that were never published.
+          gh api "repos/$GH_REPO/releases?per_page=50" \
+            -q '.[] | select(.draft and (.tag_name | startswith("android-v")) and .author.login == "github-actions[bot]") | .id' \
+            | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          cat > notes.md <<END
+          Mozilla updated its browser engine, GeckoView, to $ENGINE, usually with
+          [security fixes](https://www.mozilla.org/security/advisories/). Nothing else changed.
+
+          For phones with Android 8 or later. Prism Relay offers the update by itself. The Windows app isn't affected.
+          END
+          # A pre-release is never the "latest" one, which is where the Windows app looks for its updates.
+          url=$(gh release create "android-v$VERSION" ./*.apk --draft --prerelease --target "$SHA" \
+            --title "Prism Relay for Android $VERSION" --notes-file notes.md)
+          echo "[Draft]($url)" >> "$GITHUB_STEP_SUMMARY"
+          number=$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%/*}:$BRANCH" -q '.[0].number')
+          [ -z "$number" ] || gh api "repos/$GH_REPO/issues/$number/comments" -f body="@${GH_REPO%/*} Prism Relay for Android $VERSION with this engine passed its tests and is ready: [open the draft]($url) and publish it. Keep \"Set as a pre-release\" ticked. This pull request then closes by itself, so don't merge it."
+
+  merge:
+    name: Bring a published update into main
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'android-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" -q .sha)
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=main -f head="$sha" -f commit_message="Merge $TAG"

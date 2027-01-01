@@ -1509,5 +1509,11 @@
   "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "Thao tác này đăng ký máy tính của bạn với Cloudflare như một thiết bị WARP mới và bật V2Ray. Prism Relay không phải ứng dụng của Cloudflare và dùng một giao diện mà Cloudflare không cung cấp chính thức: nó có thể ngừng hoạt động hoặc bị chặn bất cứ lúc nào.",
   "Read Cloudflare's terms": "Đọc điều khoản của Cloudflare",
   "Agree and connect": "Đồng ý và kết nối",
-  "Could not get Cloudflare WARP": "Không thể lấy Cloudflare WARP"
+  "Could not get Cloudflare WARP": "Không thể lấy Cloudflare WARP",
+  "Pair a phone": "Ghép nối điện thoại",
+  "Copies your relay to Prism Relay for Android: the Worker, its key and your regions.": "Sao chép relay của bạn sang Prism Relay cho Android: Worker, khóa và các khu vực của bạn.",
+  "Show code": "Hiện mã",
+  "Hide code": "Ẩn mã",
+  "On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.": "Trên điện thoại, mở Relay, chạm Pair with PC rồi quét mã này. Ai thấy mã này đều có thể dùng Worker của bạn.",
+  "Copy as text": "Sao chép dạng văn bản"
 }

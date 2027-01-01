@@ -1557,5 +1557,11 @@
   "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "Ceci enregistre votre ordinateur auprès de Cloudflare comme nouvel appareil WARP et active V2Ray. Prism Relay n'est pas l'application de Cloudflare et utilise une interface que Cloudflare ne propose pas officiellement : elle peut cesser de fonctionner ou être bloquée à tout moment.",
   "Read Cloudflare's terms": "Lire les conditions de Cloudflare",
   "Agree and connect": "Accepter et se connecter",
-  "Could not get Cloudflare WARP": "Impossible d'obtenir Cloudflare WARP"
+  "Could not get Cloudflare WARP": "Impossible d'obtenir Cloudflare WARP",
+  "Pair a phone": "Associer un téléphone",
+  "Copies your relay to Prism Relay for Android: the Worker, its key and your regions.": "Copie votre relais dans Prism Relay pour Android : le Worker, sa clé et vos régions.",
+  "Show code": "Afficher le code",
+  "Hide code": "Masquer le code",
+  "On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.": "Sur le téléphone, ouvrez Relay, touchez Pair with PC, puis scannez ce code. Quiconque le voit peut utiliser votre Worker.",
+  "Copy as text": "Copier en texte"
 }

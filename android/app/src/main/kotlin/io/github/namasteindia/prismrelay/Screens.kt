@@ -111,12 +111,15 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
             when {
                 now == "settings" -> SettingsScreen(back, open)
                 now == "rules" -> RulesScreen(state.items, back)
-                now == "browser" -> ShieldScreen(browser, back)
+                now == "browser" -> ShieldScreen(browser, back, open)
+                now == "history" -> HistoryScreen(browser, back) { browser.open(it); onTab(BROWSER); pages = listOf() }
+                now == "logins" -> LoginsScreen(browser, back)
+                now == "addons" -> AddonsScreen(browser, back) { if (it.isNotEmpty()) browser.open(it, newTab = true, secret = false); onTab(BROWSER); pages = listOf() }
                 now == "about" -> AboutScreen(back)
                 now == "apps" -> AppsScreen(act, back)
                 item != null -> DetailsScreen(item, speeds[item.id].orEmpty(), back, act)
                 else -> Scaffold(
-                    bottomBar = { Tabs(tab, onTab) },
+                    bottomBar = { if (!browser.full) Tabs(tab, onTab) },
                     floatingActionButton = {
                         if (tab == DOWNLOADS) AddButton(R.string.add_link, act)
                         if (tab == TORRENTS) AddButton(R.string.add_magnet, act)
@@ -125,7 +128,7 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
                     when (tab) {
                         DOWNLOADS -> DownloadList(state.items.filter { !it.torrent }, padding, act) { open(it.id) }
                         TORRENTS -> TorrentsScreen(state.items, padding, act) { open(it.id) }
-                        BROWSER -> BrowserScreen(browser, padding, act) { open("browser") }
+                        BROWSER -> BrowserScreen(browser, padding, act, open)
                         RELAY -> RelayScreen(state, padding)
                         else -> DeviceScreen(padding, act) { open("apps") }
                     }
@@ -133,6 +136,7 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
             }
         }
     }
+    PromptDialog(browser.prompts)
     if (adding != null) AddSheet(adding, act) { onTab(if (adding.isTorrent) TORRENTS else DOWNLOADS); pages = listOf() }
 }
 
@@ -186,6 +190,7 @@ private fun DownloadList(items: List<Item>, padding: PaddingValues, act: Actions
                 ListMenu(items, act)
             }
         }
+        item { UpdateBanner() }
         if (search != null) {
             item { Field(search.orEmpty(), { search = it }, R.string.search) }
         }

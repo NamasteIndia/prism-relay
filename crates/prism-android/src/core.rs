@@ -423,11 +423,13 @@ impl Core {
         }
         self.rt.block_on(async {
             for _ in 0..100 {
-                let st = self.inner.lock();
-                if st.runs.is_empty() && st.torrents.is_empty() {
+                let ended = {
+                    let st = self.inner.lock();
+                    st.runs.is_empty() && st.torrents.is_empty()
+                };
+                if ended {
                     break;
                 }
-                drop(st);
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
             self.inner.end_session().await;

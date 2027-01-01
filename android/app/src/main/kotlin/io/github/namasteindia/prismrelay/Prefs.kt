@@ -46,6 +46,10 @@ object Prefs {
     var cleanLinks by flag("cleanLinks", true)
     var blockPopups by flag("blockPopups", true)
     var forget by flag("forget", false)
+    var keepHistory by flag("keepHistory", true)
+    var autoUpdate by flag("autoUpdate", true)
+    var updateChecked by Kept({ it.getLong("updateChecked", 0) }, { e, v -> e.putLong("updateChecked", v) })
+    var saveLogins by flag("saveLogins", true)
     var blocked by Kept({ it.getLong("blocked", 0) }, { e, v -> e.putLong("blocked", v) })
 
     /** Hosts on which the user turned blocking off. */

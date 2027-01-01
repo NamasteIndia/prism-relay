@@ -78,6 +78,8 @@ fun SettingsScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
             Line(R.drawable.ic_star, stringResource(R.string.tutorial), stringResource(R.string.tutorial_text), { Prefs.tutorialSeen = false })
             Line(R.drawable.ic_info, stringResource(R.string.about), stringResource(R.string.about_text), { onPage("about") })
         }
+        UpdateBanner()
+        UpdateSettings()
     }
 }
 

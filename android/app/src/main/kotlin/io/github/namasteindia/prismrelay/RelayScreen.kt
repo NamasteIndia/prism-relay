@@ -82,6 +82,7 @@ fun RelayScreen(state: State, padding: PaddingValues) {
     // What the Workers answered, by region; "" is the main one.
     var checks by remember { mutableStateOf<Map<String, RelayCheck>>(emptyMap()) }
     var adding by remember { mutableStateOf(false) }
+    var pairing by remember { mutableStateOf(false) }
     LaunchedEffect(set.relayUrl, set.relayKey, set.regions) {
         if (!ready) return@LaunchedEffect
         var ask = buildList {
@@ -120,6 +121,7 @@ fun RelayScreen(state: State, padding: PaddingValues) {
             Heading(R.string.carried)
             Carried(state.carried)
         }
+        ListPanel { Line(R.drawable.ic_monitor, stringResource(R.string.pair), stringResource(R.string.pair_short), { pairing = true }) }
         Heading(if (ready) R.string.your_worker else R.string.connect_worker)
         Panel { WorkerFields() }
         if (!ready) {
@@ -131,6 +133,7 @@ fun RelayScreen(state: State, padding: PaddingValues) {
         }
         Hint(stringResource(R.string.relay_later))
     }
+    if (pairing) PairDialog { pairing = false }
     if (adding) AddRegion(checks) { adding = false }
 }
 

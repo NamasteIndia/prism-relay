@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeRegion, REGIONS, regionUrlExample, relayAddress, relayTone, relayUse, regionsToAsk, withRegionUrl } from "./relay";
+import { activeRegion, pairingLink, REGIONS, regionUrlExample, relayAddress, relayTone, relayUse, regionsToAsk, withRegionUrl } from "./relay";
 import type { DownloadItem, RelayStatus, Settings } from "./types";
 
 declare const process: { getBuiltinModule(id: "node:fs"): { readFileSync(path: URL, encoding: "utf8"): string } };
@@ -50,6 +50,13 @@ describe("regions", () => {
     expect(urls(other)).toMatchObject({ "": p.relayUrl, tokyo: "https://prism-relay-tokyo.second.workers.dev", london: "https://prism-relay-london.second.workers.dev/" });
     // An address of one's own says nothing about the others, and none is guessed.
     expect(regionsToAsk({ ...p, relayUrl: "https://relay.example.com/" }).map((r) => r.id)).toEqual([""]);
+  });
+
+  it("a phone gets the Worker, its key and the regions", () => {
+    const q = { ...p, relayKey: "a+b &c", relayRegions: [{ id: "tokyo", url: "https://prism-relay-tokyo.example.workers.dev" }, { id: "paris", url: "https://paris.example.com/" }], relayRegion: "tokyo" };
+    const url = new URL(pairingLink(q));
+    expect(url.protocol + url.host).toBe("prism-relay:pair");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ u: p.relayUrl, k: "a+b &c", a: "example", c: "tokyo", x: "paris https://paris.example.com/", r: "tokyo" });
   });
 
   it("each region is an environment in relay/wrangler.toml", () => {
