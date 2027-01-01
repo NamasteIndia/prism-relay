@@ -314,6 +314,7 @@ def part(use):
         print(f"✗ {name}: {e}", flush=True)
         FAILED.append(name)
         shot(f"failed-{where.tb_lineno}")
+        set_clock(time.strftime("%m%d%H%M%Y.%S", time.gmtime()))
         sh(f"svc wifi enable; input keyevent 224; wm dismiss-keyguard; am force-stop {APP}; am start -W -n {MAIN}", check=False)
         tap(find("Downloads"))
 
@@ -331,7 +332,7 @@ def wifi():
     assert served("small.zip") == 0
     shot("30-wifi")
     sh("svc wifi enable")
-    saved("small.zip", sums["small.zip"], 120)
+    saved("small.zip", SUMS["small.zip"], 120)
     step("a download waits for Wi-Fi")
 
 
