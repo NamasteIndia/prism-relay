@@ -1,0 +1,20 @@
+name: GeckoView classes (temporary)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/gecko.yml"]
+permissions:
+  contents: read
+jobs:
+  gecko:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          V=162.0.20261218144139
+          curl -s -o a.aar https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/$V/geckoview-arm64-v8a-$V.aar
+          unzip -v a.aar | sort -k1 -n | tail -6
+          unzip -qo a.aar classes.jar
+          G='org.mozilla.geckoview.'
+          D='GeckoSession$PromptDelegate$'
+          P='GeckoSession$PermissionDelegate$'
+          for c in "${D}BasePrompt" "${D}AlertPrompt" "${D}ButtonPrompt" "${D}ButtonPrompt\$Type" "${D}TextPrompt" "${D}AuthPrompt" "${D}AuthPrompt\$AuthOptions" "${D}ChoicePrompt" "${D}ChoicePrompt\$Type" "${D}ChoicePrompt\$Choice" "${D}ColorPrompt" "${D}DateTimePrompt" "${D}DateTimePrompt\$Type" "${D}BeforeUnloadPrompt" "${D}RepostConfirmPrompt" "${D}PopupPrompt" "${D}SharePrompt" "${D}SharePrompt\$Result" "${D}FilePrompt\$Type" "${D}FolderUploadPrompt" "${D}RedirectPrompt" "${P}MediaCallback" "${P}MediaSource" "${P}Callback" 'Autocomplete$Option' 'Autocomplete$LoginSaveOption' 'Autocomplete$LoginSelectOption' 'Autocomplete$LoginEntry$Builder' 'ContentBlocking$Settings' 'ContentBlocking$AntiTracking' 'ContentBlocking$CookieBehavior' 'ContentBlocking$EtpLevel' 'ContentBlocking$SafeBrowsing' GeckoSessionSettings GeckoRuntimeSettings 'WebExtension$Action' 'WebExtension$ActionDelegate' 'WebExtension$TabDelegate' 'WebExtension$SessionTabDelegate' 'WebExtension$SessionController' 'WebExtension$CreateTabDetails' 'WebExtension$MessageSender' 'WebExtension$PermissionPromptResponse' 'WebExtension$InstallException' 'WebExtension$DisabledFlags' 'WebExtensionController$AddonManagerDelegate' 'WebExtensionController$EnableSource' 'GeckoSession$FinderResult' WebMessage WebRequestError AllowOrDeny Image SessionPdfFileSaver 'GeckoSession$ScrollDelegate' 'MediaSession$Delegate' GeckoDisplay; do javap -public -cp classes.jar "$G$c" | sed 's/org.mozilla.geckoview.//g; s/java.lang.//g; s/java.util.//g; s/public //; s/static final/sf/; /^Compiled/d' || true; done
