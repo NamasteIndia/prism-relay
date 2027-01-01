@@ -325,6 +325,8 @@ impl Inner {
         let t = i.torrent.get_or_insert_default();
         t.files = meta.files.iter().map(|f| inside.join(&f.path)).collect();
         t.hash = Some(meta.info_hash);
+        // They were for the .torrent file's site.
+        i.wish.cookies = None;
         i.name = meta.name;
         i.total = Some(meta.total_size);
         i.path = Some(path);
@@ -356,7 +358,7 @@ impl Inner {
             .await
             .map_err(|e| e.to_string())?;
         let mut req = DownloadRequest::new(parsed, dir);
-        req.file_name = Some(format!("{}.torrent", uuid::Uuid::new_v4()));
+        req.destination.file_name = Some(format!("{}.torrent", uuid::Uuid::new_v4()));
         req.direct = wish.direct;
         req.cookies = wish.cookies;
         req.referer = wish.referer;

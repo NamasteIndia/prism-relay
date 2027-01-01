@@ -18,6 +18,18 @@ const PAGE = `<!doctype html><meta name=viewport content="width=device-width"><t
 <script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
 <script>onload=()=>{ran.textContent=(window.google_tag_manager||window.googletag?.pubads)?"scripts ran":"scripts stopped"}</script>`;
 
+// For the README's pictures (tour.py): a page as people know them, with two adverts that must not show.
+const hill = (a, b, c) => `<svg viewBox="0 0 360 200" style="width:100%;border-radius:16px;display:block"><defs><linearGradient id="${a.slice(1)}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="360" height="200" fill="url(#${a.slice(1)})"/><circle cx="270" cy="62" r="26" fill="#fff" opacity=".85"/><path d="M0 150q90-70 180-18t180-30v98H0z" fill="${c}"/><path d="M0 178q110-50 210-14t150-16v52H0z" fill="#0b1a14" opacity=".35"/></svg>`;
+const GARDEN = `<!doctype html><meta name=viewport content="width=device-width"><title>The garden diary</title>
+<style>body{font:16px/1.5 sans-serif;margin:0;padding:20px;color:#1b1f2a}h1{font-size:28px;line-height:1.2;margin:4px 0 14px}small{color:#6b7280}p{margin:14px 0}.ad-banner{background:gold;padding:50px;margin:16px 0}</style>
+<small>Spring issue</small><h1>What grows after the rain</h1>${hill("#7cc5ff", "#dff3ff", "#4f9d69")}
+<ins class="adsbygoogle ad-banner" data-ad-client="x" data-ad-slot="1" style="display:block">advert</ins>
+<p>Three warm nights were enough. The beans have climbed past the fence, and the pond has its first visitors.</p>
+<p><a href="/garden-film.mkv">Watch the film</a> or read on.</p>${hill("#ffb37c", "#ffe9d6", "#a5623f")}
+<ins class="adsbygoogle ad-banner" data-ad-client="x" data-ad-slot="2" style="display:block">advert</ins>
+<p>By noon the light had reached the far beds.</p>
+<script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script><script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>`;
+
 const block = Buffer.alloc(1 << 20);
 for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
 const served = {};
@@ -86,6 +98,7 @@ const files = (req, res) => {
     console.log("page:", req.url);
     return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);
   }
+  if (name === "garden") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(GARDEN);
   if (name === "clip.mp4") return res.writeHead(200, { "content-type": "video/mp4" }).end(block.subarray(0, 1000));
   if (name === "members.zip") console.log("members.zip asked for, cookie:", !!req.headers.cookie);
   if (name === "members.zip" && !req.headers.cookie?.includes("member=7")) return res.writeHead(403).end();

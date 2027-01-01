@@ -437,6 +437,11 @@ def browser():
         time.sleep(1)
     shot("21-page")
     step("ads and trackers are stopped, and the place of the advert is hidden")
+    address("http://garden.localhost:9001/garden")
+    find("What grows after the rain")
+    time.sleep(2)
+    assert not any("advert" == (n.get("text") or "") for n in screen())
+    shot("21-garden")
     address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
     time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
