@@ -108,7 +108,11 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
                 return if (refused(request, page) != null) nothing() else null
             }
         })
-        scope.launch { listsReady = withContext(Dispatchers.IO) { Downloads.filters() } }
+        scope.launch {
+            listsReady = withContext(Dispatchers.IO) { Downloads.filters() }
+            // The first page was there before them.
+            for (t in tabs.toList()) hideAds(t.web, t.web.url ?: continue)
+        }
     }
 
     /** What was typed: an address, or words to search for. */

@@ -364,9 +364,12 @@ def browser():
     address("http://127.0.0.1:9001/page?a=1&utm_source=mail")
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
-    time.sleep(2)
+    # Once the lists are downloaded.
+    end = time.time() + 40
+    while any("advert" == (n.get("text") or "") for n in screen()):
+        assert time.time() < end, "the advert still shows"
+        time.sleep(1)
     shot("21-page")
-    assert not any("advert" == (n.get("text") or "") for n in screen()), "the advert still shows"
     step("ads and trackers are stopped, and the place of the advert is hidden")
     find(r"Download media \(1\)")
 

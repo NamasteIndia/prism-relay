@@ -11,7 +11,7 @@ const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20, "membe
 // For the built-in browser: two scripts it has to block, a file only for those with the page's cookie, a video.
 const PAGE = `<!doctype html><meta name=viewport content="width=device-width"><title>Test page</title>
 <body style="font:20px sans-serif;padding:16px"><h1>Files</h1><p id=ran>checking</p>
-<div class="adsbygoogle" id="ad" style="background:gold;padding:20px">advert</div>
+<ins class="adsbygoogle ad-banner" data-ad-client="x" data-ad-slot="1" style="display:block;background:gold;padding:20px">advert</ins>
 <p><a href="/members.zip">Members file</a></p><video src="/clip.mp4" width=200 height=80 preload=auto></video>
 <script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
 <script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
