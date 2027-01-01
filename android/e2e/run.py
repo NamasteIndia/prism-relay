@@ -73,11 +73,15 @@ def type_into(label, text):
     sh("input keyevent " + " ".join(["112"] * 12 + ["67"] * 12))
     sh("input text " + shlex.quote(text))
     time.sleep(0.5)
-    # A busy emulator loses a letter now and then. What is hidden can't be compared.
-    if not any(text == n.get("text") or "•" in (n.get("text") or "") for n in screen()):
+    # A busy emulator loses a letter now and then.
+    for _ in range(4):
+        fields = [n.get("text") for n in screen() if n.get("focused") == "true" and n.get("class", "").endswith("EditText")]
+        if not fields or any(f == text or f == "•" * len(text) for f in fields):
+            return
         sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
         sh("input text " + shlex.quote(text))
-        time.sleep(0.5)
+        time.sleep(1)
+    raise SystemExit(f"can't type into {label}: {fields}")
 
 
 def hide_keyboard():
@@ -140,9 +144,14 @@ def step(text):
 
 def root():
     """To change the clock. Android's own images for emulators allow it."""
-    adb("root")
-    adb("wait-for-device")
-    time.sleep(2)
+    # The connection breaks as the phone's side starts again, sometimes before the answer.
+    for _ in range(10):
+        adb("root", check=False)
+        adb("wait-for-device")
+        time.sleep(2)
+        if sh("id -u", check=False) == "0":
+            return
+    raise SystemExit("the emulator doesn't allow root")
 
 
 def main():
@@ -317,7 +326,7 @@ def part(use):
         print(f"✗ {name}: {e}", flush=True)
         FAILED.append(name)
         log = adb("logcat", "-d", "-v", "time", "-t", "6000", check=False).decode(errors="replace").splitlines()
-        print("\n".join([l[:300] for l in log if re.search(r"PrismRelay|E/AndroidRuntime|Gecko", l) and "asking the relay" not in l][-40:]), flush=True)
+        print("\n".join([l[:300] for l in log if re.search(r"PrismRelay|E/AndroidRuntime|E/Gecko|GeckoConsole", l) and "asking the relay" not in l][-40:]), flush=True)
         print("the server:", "".join((shots / "server.txt").read_text().splitlines(True)[-12:]), flush=True)
         shot(f"failed-{where.tb_lineno}")
         set_clock(time.strftime("%m%d%H%M%Y.%S", time.gmtime()))
@@ -448,19 +457,13 @@ def browser():
     time.sleep(2)
     assert not any("advert" == (n.get("text") or "") for n in screen())
     shot("21-garden")
-    address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
+    # The downloads below need an address the engine knows too. There EasyList leaves the advert, and the places the engine
+    # names for what is below it are those from before it came: a tap would miss.
+    address("http://127.0.0.1:9001/page?plain")
     time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
 
-    link = find("Members file")
-    print("  the link is at", link.get("bounds"))
-    tap(link)
-    try:
-        find("5.* from 127.0.0.1", 10)
-    except SystemExit:
-        a, b, c, d = map(int, re.findall(r"\d+", link.get("bounds")))
-        print("  a tap did nothing; now a longer one", flush=True)
-        sh(f"input swipe {(a + c) // 2} {(b + d) // 2} {(a + c) // 2} {(b + d) // 2} 90")
+    tap(find("Members file"))
     find("5.* from 127.0.0.1")
     find("members.zip")
     time.sleep(1)
