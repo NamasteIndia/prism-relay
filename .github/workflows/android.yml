@@ -1,11 +1,11 @@
-name: Android (test APK)
+name: Android
 
-# Builds the Android app's test APK and uses it on emulators: with a data transfer job (Android 15) and with
+# Builds the Android app and uses it on emulators: with a data transfer job (Android 15) and with
 # the foreground service of older versions (Android 11). The APK is attached to the run.
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, mobile, "claude/**"]
     paths:
       - "android/**"
       - "crates/prism-android/**"
@@ -59,9 +59,9 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           cargo ndk -t arm64-v8a -t x86_64 -P 26 -o android/app/src/main/jniLibs build -p prism-android --release
           ls -l android/app/src/main/jniLibs/*
-      # The same key for every test build, so that a new one installs over the last. It proves nothing about
-      # who made an APK, and a release must not use it.
-      - name: Key for test builds
+      # Used only without the owner's key (the ANDROID_* secrets, android/README.md). The same one for every build,
+      # so that a new one installs over the last, as long as GitHub keeps it. It proves nothing about who made an APK.
+      - name: Key for builds without the owner's
         id: key
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -74,15 +74,28 @@ jobs:
       - name: APK
         working-directory: android
         env:
-          PRISM_TEST_KEYSTORE: ${{ github.workspace }}/test.keystore
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PRISM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PRISM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PRISM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -n "$KEYSTORE" ]; then
+            export PRISM_KEYSTORE="$RUNNER_TEMP/owner.keystore"
+            printf %s "$KEYSTORE" | base64 -d > "$PRISM_KEYSTORE"
+            echo "Signed with the owner's key." >> "$GITHUB_STEP_SUMMARY"
+          else
+            export PRISM_KEYSTORE="$GITHUB_WORKSPACE/test.keystore"
+            unset PRISM_KEYSTORE_PASSWORD PRISM_KEY_ALIAS PRISM_KEY_PASSWORD
+            echo "Signed with the build machine's key: no ANDROID_KEYSTORE_BASE64 secret." >> "$GITHUB_STEP_SUMMARY"
+          fi
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Prism-Relay-Android-test.apk
-          ls -l ../Prism-Relay-Android-test.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Prism-Relay-Android.apk
+          ls -l ../Prism-Relay-Android.apk
+          "$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --verbose --print-certs ../Prism-Relay-Android.apk | head -12
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: prism-relay-android-test
-          path: Prism-Relay-Android-test.apk
+          name: prism-relay-android
+          path: Prism-Relay-Android.apk
 
   emulator:
     name: Use it on Android (API ${{ matrix.api }})
@@ -98,7 +111,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: prism-relay-android-test
+          name: prism-relay-android
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -113,7 +126,12 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          script: python3 android/e2e/run.py Prism-Relay-Android-test.apk shots
+          script: python3 android/e2e/run.py Prism-Relay-Android.apk shots
+      # Small pictures in the log too, so that the look can be checked where artifacts can't be downloaded.
+      - if: always()
+        run: |
+          pip install --quiet --break-system-packages pillow
+          python3 android/e2e/print_shots.py shots
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

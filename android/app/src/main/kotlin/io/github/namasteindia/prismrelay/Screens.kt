@@ -1,10 +1,10 @@
 package io.github.namasteindia.prismrelay
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,23 +25,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,118 +46,153 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+/** What the screens can have done; the activity does it. */
+interface Actions {
+    /** Opens the New download sheet with this link, or closes it. */
+    fun offer(link: NewLink?)
+
+    /** False when it isn't a link. */
+    fun add(link: NewLink, relay: Boolean, connections: Int, wifiOnly: Boolean): Boolean
+    fun toggle(item: Item)
+    fun remove(item: Item, file: Boolean)
+    fun open(item: Item)
+    fun share(item: Item)
+    fun limit(item: Item, bytes: Long)
+    fun askNotifications()
+}
+
+private val Tabs = listOf(
+    R.drawable.ic_download to R.string.tab_downloads,
+    R.drawable.ic_browser to R.string.tab_browser,
+    R.drawable.ic_proxy to R.string.tab_relay,
+    R.drawable.ic_settings to R.string.tab_settings,
+)
+const val DOWNLOADS = 0
+const val BROWSER = 1
+const val RELAY = 2
 
 @Composable
-private fun Glyph(@DrawableRes icon: Int, label: String? = null, modifier: Modifier = Modifier) =
-    Icon(painterResource(icon), label, modifier.size(22.dp))
-
-@Composable
-fun AppScreen(
-    state: State,
-    adding: String?,
-    onAdding: (String?) -> Unit,
-    onAdd: (String) -> Boolean,
-    onPause: (Item) -> Unit,
-    onResume: (Item) -> Unit,
-    onRemove: (Item, Boolean) -> Unit,
-    onOpen: (Item) -> Unit,
-) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var shown by rememberSaveable { mutableStateOf<String?>(null) }
-    Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                listOf(R.drawable.ic_download to R.string.tab_downloads, R.drawable.ic_proxy to R.string.tab_relay)
-                    .forEachIndexed { n, (icon, name) ->
-                        NavigationBarItem(tab == n, { tab = n }, { Glyph(icon) }, label = { Text(stringResource(name)) })
+fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, browser: Browser, tab: Int, onTab: (Int) -> Unit, act: Actions) {
+    // A page above the tabs: a download's id, or one of the settings' pages.
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    if (!Prefs.tutorialSeen && adding == null) {
+        Tutorial(act) { Prefs.tutorialSeen = true }
+        return
+    }
+    BackHandler(page != null) { page = null }
+    AnimatedContent(page, label = "page") { now ->
+        val item = state.items.find { it.id == now }
+        when {
+            now == "rules" -> RulesScreen { page = null }
+            now == "browser" -> ShieldScreen(browser) { page = null }
+            now == "about" -> AboutScreen { page = null }
+            item != null -> DetailsScreen(item, speeds[item.id].orEmpty(), { page = null }, act)
+            else -> Scaffold(
+                bottomBar = { Tabs(tab, onTab) },
+                floatingActionButton = {
+                    if (tab == DOWNLOADS) {
+                        ExtendedFloatingActionButton(
+                            text = { Text(stringResource(R.string.add_link), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                            icon = { Glyph(R.drawable.ic_plus) },
+                            onClick = { act.offer(NewLink("")) },
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            shape = RoundedCornerShape(18.dp),
+                        )
                     }
+                },
+            ) { padding ->
+                when (tab) {
+                    DOWNLOADS -> DownloadList(state.items, padding, act) { page = it.id }
+                    BROWSER -> BrowserScreen(browser, padding, act) { page = "browser" }
+                    RELAY -> RelayScreen(state, padding)
+                    else -> SettingsScreen(padding) { page = it }
+                }
             }
-        },
-        floatingActionButton = {
-            if (tab == 0) {
-                ExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.add_link), fontWeight = FontWeight.SemiBold) },
-                    icon = { Glyph(R.drawable.ic_plus) },
-                    onClick = { onAdding("") },
-                )
-            }
-        },
-    ) { padding ->
-        if (tab == 0) {
-            DownloadList(state.items, padding, onPause, onResume, onOpen) { shown = it.id }
-        } else {
-            RelayScreen(padding)
         }
     }
-    if (adding != null) AddSheet(adding, state.relayOn, onAdding) { url -> onAdd(url).also { if (it) tab = 0 } }
-    state.items.find { it.id == shown }?.let { item ->
-        DetailsSheet(item, { shown = null }, onPause, onResume, onOpen) { file -> shown = null; onRemove(item, file) }
-    }
+    if (adding != null) AddSheet(adding, act) { onTab(DOWNLOADS); page = null }
 }
 
 @Composable
-private fun Title(@StringRes text: Int) = Row(
-    Modifier.padding(top = 12.dp, bottom = 14.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-) {
-    Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Color.White), Alignment.Center) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(54.dp))
+private fun Tabs(tab: Int, onTab: (Int) -> Unit) = NavigationBar(containerColor = card, tonalElevation = 0.dp) {
+    Tabs.forEachIndexed { n, (icon, name) ->
+        NavigationBarItem(
+            tab == n, { onTab(n) }, { Glyph(icon) },
+            label = { Text(stringResource(name), fontSize = 11.5.sp, fontWeight = if (tab == n) FontWeight.SemiBold else FontWeight.Medium) },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                unselectedIconColor = muted, unselectedTextColor = muted,
+            ),
+        )
     }
-    Text(stringResource(text), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
 }
 
+private val Filters = listOf(R.string.filter_all, R.string.filter_active, R.string.filter_waiting, R.string.filter_finished)
+
 @Composable
-private fun DownloadList(
-    items: List<Item>,
-    padding: PaddingValues,
-    onPause: (Item) -> Unit,
-    onResume: (Item) -> Unit,
-    onOpen: (Item) -> Unit,
-    onShow: (Item) -> Unit,
-) {
+private fun DownloadList(items: List<Item>, padding: PaddingValues, act: Actions, onShow: (Item) -> Unit) {
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var search by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(search != null) { search = null }
+    val shown = items.filter {
+        when (filter) {
+            1 -> it.status == "running"
+            2 -> it.status == "waiting" || it.status == "paused" || it.status == "failed"
+            3 -> it.status == "done"
+            else -> true
+        } && it.name.contains(search.orEmpty(), ignoreCase = true)
+    }
     LazyColumn(
         Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
     ) {
-        item { Title(R.string.tab_downloads) }
-        if (items.isEmpty()) {
+        item {
+            Title(R.string.tab_downloads, logo = true) {
+                IconButton({ search = if (search == null) "" else null }) { Glyph(R.drawable.ic_search, stringResource(R.string.search)) }
+                ListMenu(items, act)
+            }
+        }
+        if (search != null) {
+            item { Field(search.orEmpty(), { search = it }, R.string.search) }
+        }
+        item {
+            Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                Filters.forEachIndexed { n, name -> Chip(stringResource(name), filter == n) { filter = n } }
+            }
+        }
+        if (shown.isEmpty()) {
             item {
-                Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.empty_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
+                Column(Modifier.fillMaxWidth().padding(top = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
+                        Glyph(R.drawable.ic_download, size = 32.dp, tint = MaterialTheme.colorScheme.primary)
+                    }
                     Text(
-                        stringResource(R.string.empty_text),
-                        Modifier.width(260.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        stringResource(if (items.isEmpty()) R.string.empty_title else R.string.nothing_here),
+                        Modifier.padding(top = 18.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     )
+                    if (items.isEmpty()) {
+                        Text(stringResource(R.string.empty_text), Modifier.width(270.dp), color = muted, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
-        items(items, key = { it.id }) { item ->
+        items(shown, key = { it.id }) { item ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onShow(item) }.padding(vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -170,273 +201,167 @@ private fun DownloadList(
                 FileTile(item.name)
                 Column(Modifier.weight(1f)) {
                     Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    if (item.status == "running" || item.status == "paused") Progress(item, Modifier.padding(top = 8.dp))
+                    if (item.status == "running" || item.status == "paused") Bar(item.fraction, Modifier.padding(top = 8.dp))
                     Text(
                         statusText(LocalContext.current, item),
-                        Modifier.padding(top = 4.dp),
-                        color = if (item.status == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        Modifier.padding(top = 3.dp),
+                        color = if (item.status == "failed") MaterialTheme.colorScheme.error else muted,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val action = action(item)
-                FilledTonalIconButton({ act(item, onPause, onResume, onOpen) }) {
-                    Glyph(action.first, stringResource(action.second))
+                val (icon, name) = mainAction(item)
+                IconButton({ act.toggle(item) }, Modifier.size(38.dp).clip(CircleShape).background(card2)) {
+                    Glyph(icon, stringResource(name), 18.dp)
                 }
             }
         }
     }
 }
 
-private fun action(i: Item) = when (i.status) {
+@Composable
+private fun ListMenu(items: List<Item>, act: Actions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Glyph(R.drawable.ic_more_vertical, stringResource(R.string.more)) }
+        DropdownMenu(open, { open = false }, containerColor = card2) {
+            Entry(R.string.pause_all_downloads) { open = false; items.filter { it.active }.forEach(act::toggle) }
+            Entry(R.string.resume_all) { open = false; items.filter { it.status == "paused" || it.status == "failed" }.forEach(act::toggle) }
+            Entry(R.string.clear_finished) { open = false; items.filter { it.status == "done" }.forEach { act.remove(it, false) } }
+        }
+    }
+}
+
+@Composable
+fun Entry(name: Int, danger: Boolean = false, onClick: () -> Unit) = DropdownMenuItem(
+    { Text(stringResource(name), color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) },
+    onClick,
+)
+
+/** The button that fits where a download stands. */
+fun mainAction(i: Item) = when (i.status) {
     "done" -> R.drawable.ic_open_file to R.string.open
     "paused" -> R.drawable.ic_resume to R.string.resume
     "failed" -> R.drawable.ic_retry to R.string.retry
     else -> R.drawable.ic_pause to R.string.pause
 }
 
-private fun act(i: Item, onPause: (Item) -> Unit, onResume: (Item) -> Unit, onOpen: (Item) -> Unit) = when (i.status) {
-    "done" -> onOpen(i)
-    "paused", "failed" -> onResume(i)
-    else -> onPause(i)
-}
+/** How many connections a download may use; 0 leaves it to the engine. */
+val Connections = listOf(0, 1, 2, 4, 8, 16, 32)
 
 @Composable
-private fun Progress(item: Item, modifier: Modifier = Modifier) = LinearProgressIndicator(
-    progress = { item.fraction },
-    modifier = modifier.fillMaxWidth().height(4.dp),
-    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    gapSize = 0.dp,
-    drawStopIndicator = {},
-)
-
-/** The file type's tile, as in the Windows app. */
-@Composable
-private fun FileTile(name: String) {
-    val (icon, tint) = when (name.substringAfterLast('.', "").lowercase()) {
-        "mp4", "mkv", "webm", "mov", "avi", "m4v", "ts" -> R.drawable.ic_file_video to Color(0xFF8B7BFF)
-        "mp3", "flac", "m4a", "ogg", "opus", "wav", "aac" -> R.drawable.ic_file_audio to Color(0xFFFF7F8F)
-        "jpg", "jpeg", "png", "gif", "webp", "svg", "heic", "avif" -> R.drawable.ic_file_image to Color(0xFF2ED3A9)
-        "zip", "rar", "7z", "gz", "xz", "zst", "tar", "bz2" -> R.drawable.ic_file_archive to Color(0xFFF2C14E)
-        "pdf" -> R.drawable.ic_file_pdf to Color(0xFFFF6B5E)
-        "doc", "docx", "txt", "md", "xls", "xlsx", "csv", "ppt", "pptx", "epub" -> R.drawable.ic_file_document to Color(0xFF46A8FF)
-        "apk", "apks", "xapk", "aab" -> R.drawable.ic_file_android to Color(0xFF4CC97F)
-        "iso", "img", "dmg" -> R.drawable.ic_disk_image to Color(0xFF7F9CC0)
-        else -> R.drawable.ic_file to Color(0xFF80859A)
-    }
-    Box(
-        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-            .background(Brush.verticalGradient(listOf(lerp(tint, Color.White, .08f), lerp(tint, Color.Black, .4f)))),
-        Alignment.Center,
-    ) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Color.White) }
-}
-
-@Composable
-private fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) = Button(
-    onClick,
-    modifier.height(50.dp),
-    enabled,
-    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
-) { Text(text, fontWeight = FontWeight.SemiBold) }
+fun connectionsText(n: Int) = if (n == 0) stringResource(R.string.automatic) else stringResource(R.string.at_once, n)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddSheet(url: String, relayOn: Boolean, onUrl: (String?) -> Unit, onAdd: (String) -> Boolean) {
+private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
+    val set = Downloads.settings
+    val relayReady = set.relayOn && set.relayAddress.isNotBlank()
     var wrong by remember { mutableStateOf(false) }
-    ModalBottomSheet({ onUrl(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp).imePadding()) {
+    var relay by rememberSaveable { mutableStateOf(true) }
+    var wifi by rememberSaveable { mutableStateOf(false) }
+    var connections by rememberSaveable { mutableIntStateOf(0) }
+    var choosing by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        { act.offer(null) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = card,
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 18.dp).imePadding(),
+            Arrangement.spacedBy(10.dp),
+        ) {
             Text(stringResource(R.string.new_download), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(
-                url,
-                { wrong = false; onUrl(it) },
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                label = { Text(stringResource(R.string.link)) },
-                isError = wrong,
-                supportingText = if (wrong) ({ Text(stringResource(R.string.not_a_link)) }) else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                maxLines = 4,
-                shape = RoundedCornerShape(14.dp),
-            )
-            Spacer(Modifier.height(10.dp))
-            Hint(if (relayOn) R.string.through_relay else R.string.relay_is_off)
-            Hint(R.string.save_to)
-            MainButton(stringResource(R.string.download), Modifier.fillMaxWidth().padding(top = 16.dp)) { wrong = !onAdd(url) }
-        }
-    }
-}
-
-@Composable
-private fun Hint(@StringRes text: Int) = Text(
-    stringResource(text),
-    Modifier.padding(vertical = 2.dp),
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    fontSize = 14.sp,
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DetailsSheet(
-    item: Item,
-    onClose: () -> Unit,
-    onPause: (Item) -> Unit,
-    onResume: (Item) -> Unit,
-    onOpen: (Item) -> Unit,
-    onRemove: (Boolean) -> Unit,
-) {
-    val c = LocalContext.current
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FileTile(item.name)
-                Column {
-                    Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                    Text(statusText(c, item), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            if (link.name.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FileTile(link.name)
+                    Column {
+                        Text(link.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
+                        val from = hostOf(link.url)
+                        Text(
+                            link.size?.let { stringResource(R.string.size_from, formatSize(LocalContext.current, it), from) } ?: from,
+                            color = muted, fontSize = 12.5.sp,
+                        )
+                    }
                 }
-            }
-            if (item.status != "done") Progress(item, Modifier.padding(vertical = 16.dp)) else Spacer(Modifier.height(12.dp))
-            if (item.status == "running") {
-                Fact(R.string.speed, "${formatSize(c, item.speed)}/s")
-                Fact(R.string.time_left, formatTime(item.secondsLeft))
-                Fact(R.string.connections, item.connections.toString())
-            }
-            if (item.status != "waiting") {
-                Fact(
-                    R.string.route,
-                    when {
-                        !item.relayed -> stringResource(R.string.route_direct)
-                        item.colo != null -> stringResource(R.string.route_relay_colo, item.colo)
-                        else -> stringResource(R.string.route_relay)
-                    },
+            } else {
+                OutlinedTextField(
+                    link.url,
+                    { wrong = false; act.offer(link.copy(url = it)) },
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.link)) },
+                    isError = wrong,
+                    supportingText = if (wrong) ({ Text(stringResource(R.string.not_a_link)) }) else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    maxLines = 3,
+                    shape = RoundedCornerShape(14.dp),
                 )
             }
-            Text(
-                item.url,
-                Modifier.padding(vertical = 10.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            MainButton(stringResource(action(item).second), Modifier.fillMaxWidth()) { act(item, onPause, onResume, onOpen) }
-            Row {
-                TextButton({ onRemove(false) }) { Text(stringResource(R.string.remove)) }
-                if (item.status == "done") {
-                    TextButton({ onRemove(true) }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            SheetRow(R.drawable.ic_folder, R.string.save_to, stringResource(R.string.folder)) {}
+            SheetRow(
+                R.drawable.ic_proxy, R.string.through_relay,
+                when {
+                    !relayReady -> stringResource(R.string.relay_is_off)
+                    !relay -> stringResource(R.string.connects_directly)
+                    else -> Regions.find(set.region)?.name ?: stringResource(R.string.near_you)
+                },
+            ) { if (relayReady) Toggle(relay) { relay = it } }
+            SheetRow(R.drawable.ic_bolt, R.string.connections, connectionsText(if (connections == 0) set.connections else connections), { choosing = !choosing }) {
+                Glyph(if (choosing) R.drawable.ic_close else R.drawable.ic_chevron_right, size = 18.dp)
+            }
+            if (choosing) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    for (n in Connections) {
+                        Chip(if (n == 0) stringResource(R.string.automatic) else "$n", connections == n) { connections = n; choosing = false }
+                    }
                 }
+            }
+            Row(Modifier.fillMaxWidth().clickable { wifi = !wifi }.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.only_wifi), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                Toggle(wifi || set.wifiOnly) { wifi = it }
+            }
+            MainButton(stringResource(R.string.download), Modifier.fillMaxWidth(), R.drawable.ic_download) {
+                if (act.add(link, relay, connections, wifi)) onAdded() else wrong = true
             }
         }
     }
 }
 
 @Composable
-private fun Fact(@StringRes name: Int, value: String) = Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-    Text(stringResource(name), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, fontWeight = FontWeight.Medium)
-}
-
-@Composable
-private fun RelayScreen(padding: PaddingValues) {
-    val scope = rememberCoroutineScope()
-    var saved by remember { mutableStateOf(Downloads.settings()) }
-    var url by rememberSaveable { mutableStateOf(saved.url) }
-    var key by remember { mutableStateOf(saved.key) }
-    var checking by remember { mutableStateOf(false) }
-    var check by remember { mutableStateOf<RelayCheck?>(null) }
-    fun save(s: RelaySettings) {
-        Downloads.save(s)
-        saved = s
-    }
-    Column(
-        Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Title(R.string.tab_relay)
-        Panel { Choice(R.string.relay_on, R.string.relay_on_text, saved.on) { save(saved.copy(on = it)) } }
-        Panel {
-            OutlinedTextField(
-                url, { url = it; check = null }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.relay_address)) },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
-                singleLine = true, shape = RoundedCornerShape(14.dp),
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                key, { key = it; check = null }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.relay_key)) },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
-                singleLine = true, shape = RoundedCornerShape(14.dp),
-            )
-            MainButton(
-                stringResource(if (checking) R.string.relay_checking else R.string.relay_check),
-                Modifier.fillMaxWidth().padding(top = 14.dp),
-                enabled = !checking,
-            ) {
-                checking = true
-                scope.launch {
-                    val c = withContext(Dispatchers.IO) { Downloads.check(url, key) }
-                    checking = false
-                    check = c
-                    // One that works is what the user wants to use.
-                    save(saved.copy(on = saved.on || c.state == "ok", url = url.trim(), key = key.trim()))
-                }
-            }
-            check?.let { Verdict(it) }
-        }
-        Panel { Choice(R.string.relay_strict, R.string.relay_strict_text, saved.strict) { save(saved.copy(strict = it)) } }
-        Hint(R.string.relay_later)
-        Text(
-            stringResource(R.string.about, BuildConfig.VERSION_NAME),
-            Modifier.padding(bottom = 24.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
-    }
-}
-
-@Composable
-private fun Panel(content: @Composable () -> Unit) = Card(
-    Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
-) { Column(Modifier.padding(16.dp)) { content() } }
-
-@Composable
-private fun Choice(@StringRes name: Int, @StringRes text: Int, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.clickable { onChange(!on) },
+private fun SheetRow(icon: Int, label: Int, value: String, onClick: (() -> Unit)? = null, end: @Composable () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(card2)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .height(58.dp).padding(horizontal = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
+    Glyph(icon)
     Column(Modifier.weight(1f)) {
-        Text(stringResource(name), fontWeight = FontWeight.SemiBold)
-        Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Text(stringResource(label), color = muted, fontSize = 11.5.sp, lineHeight = 15.sp)
+        Text(value, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    Switch(
-        on, onChange,
-        colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primaryContainer, checkedThumbColor = Color.White),
-    )
+    end()
 }
 
+/** Chooses a speed limit, in MB/s. */
 @Composable
-private fun Verdict(c: RelayCheck) = Row(
-    Modifier.padding(top = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    val good = c.state == "ok"
-    val color = if (good) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-    Box(Modifier.size(8.dp).background(color, CircleShape))
-    Text(
-        when {
-            good && c.colo != null -> stringResource(R.string.relay_ok_colo, c.pingMs ?: 0, c.colo)
-            good -> stringResource(R.string.relay_ok, c.pingMs ?: 0)
-            c.state == "key" -> stringResource(R.string.relay_wrong_key)
-            c.state == "address" -> stringResource(R.string.relay_bad_address)
-            c.state == "error" -> stringResource(R.string.relay_error, c.error ?: "")
-            else -> stringResource(R.string.relay_unreachable)
-        },
-        color = color,
-        fontSize = 14.sp,
-    )
-}
+fun LimitDialog(now: Long, onClose: () -> Unit, onChoose: (Long) -> Unit) = AlertDialog(
+    onClose,
+    { TextButton(onClose) { Text(stringResource(R.string.close)) } },
+    title = { Text(stringResource(R.string.limit_speed), fontSize = 18.sp) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in listOf(0, 1, 2, 5, 10, 20).chunked(3)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (mb in row) {
+                        val name = if (mb == 0) stringResource(R.string.no_limit) else stringResource(R.string.mb_per_second, mb)
+                        Chip(name, now == mb * 1_000_000L) { onChoose(mb * 1_000_000L); onClose() }
+                    }
+                }
+            }
+        }
+    },
+    containerColor = card,
+)

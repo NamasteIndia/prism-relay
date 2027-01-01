@@ -13,31 +13,37 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "io.github.namasteindia.prismrelay.test"
+        applicationId = "io.github.namasteindia.prismrelay"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     signingConfigs {
-        // Test builds only: a key made on the build machine (see android/README.md).
-        create("test") {
-            storeFile = file(providers.environmentVariable("PRISM_TEST_KEYSTORE").orNull ?: "test.keystore")
-            storePassword = "android"
-            keyAlias = "test"
-            keyPassword = "android"
+        // The owner's key, or the build machine's own (android/README.md, "Signing").
+        create("app") {
+            fun env(name: String) = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+            storeFile = file(env("PRISM_KEYSTORE") ?: "test.keystore")
+            storePassword = env("PRISM_KEYSTORE_PASSWORD") ?: "android"
+            keyAlias = env("PRISM_KEY_ALIAS") ?: "test"
+            keyPassword = env("PRISM_KEY_PASSWORD") ?: storePassword
+            // All of them: tools that sign again, and some phones' installers, look for the old one.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
     buildTypes {
-        release { signingConfig = signingConfigs["test"] }
+        release { signingConfig = signingConfigs["app"] }
     }
 
     buildFeatures { buildConfig = true }
 
-    // The two libraries come from `cargo ndk` (android/README.md).
-    packaging { jniLibs.useLegacyPackaging = false }
+    // The two libraries come from `cargo ndk` (android/README.md). Packed: unpacked ones must stay aligned in the
+    // APK, which many tools that sign it again break, and then it doesn't install.
+    packaging { jniLibs.useLegacyPackaging = true }
 
     lint { checkReleaseBuilds = false }
 }

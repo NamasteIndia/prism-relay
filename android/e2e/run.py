@@ -4,6 +4,7 @@
 Through adb only, without an instrumented test: that would keep the app alive, and whether Android lets it go on
 with the screen off is what has to be seen."""
 import json
+import os
 import pathlib
 import re
 import shlex
@@ -13,8 +14,8 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
-APP = "io.github.namasteindia.prismrelay.test"
-MAIN = f"{APP}/io.github.namasteindia.prismrelay.MainActivity"
+APP = "io.github.namasteindia.prismrelay"
+MAIN = f"{APP}/.MainActivity"
 FOLDER = "/sdcard/Download/Prism Relay"
 HERE = pathlib.Path(__file__).parent
 apk, shots = sys.argv[1], pathlib.Path(sys.argv[2])
@@ -80,6 +81,39 @@ def hide_keyboard():
         time.sleep(0.7)
 
 
+def tap_switch(n):
+    """The nth switch on the screen."""
+    tap([s for s in screen() if s.get("checkable") == "true"][n])
+
+
+def scroll():
+    sh("input swipe 500 1700 500 700 300")
+    time.sleep(1)
+
+
+def sign_again():
+    """What people do who sign the APK with their own key. Returns the new file."""
+    tools = max((pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
+    run = lambda *a: subprocess.run([str(x) for x in a], check=True, capture_output=True)
+    run("keytool", "-genkeypair", "-keystore", "own.keystore", "-alias", "own", "-storepass", "own-key", "-keyalg", "RSA",
+        "-keysize", "2048", "-validity", "1000", "-dname", "CN=Own")
+    run(tools / "zipalign", "-f", "-p", "4", apk, "own.apk")
+    run(tools / "apksigner", "sign", "--ks", "own.keystore", "--ks-pass", "pass:own-key", "own.apk")
+    return "own.apk"
+
+
+def install_signed_again():
+    own = sign_again()
+    adb("install", apk)
+    refused = subprocess.run(["adb", "install", "-r", own], capture_output=True, text=True)
+    assert "SIGNATURES" in refused.stdout + refused.stderr or "UPDATE_INCOMPATIBLE" in refused.stdout + refused.stderr, refused
+    adb("uninstall", APP)
+    adb("install", own)
+    step("signed with another key it doesn't install over the old one, but does after that is removed")
+    adb("uninstall", APP)
+    adb("install", apk)
+
+
 def served(name):
     return json.load(urllib.request.urlopen("http://127.0.0.1:9000/stats")).get(name, 0)
 
@@ -124,22 +158,36 @@ def main():
             print("\n".join([l for l in log if re.search(r"PrismRelay|AndroidRuntime|JobScheduler.*prismrelay", l)][-60:]))
     rest = server.stdout.read()
     assert "THE KEY" not in rest, rest
+    assert "page: /page?a=1\n" in rest and "utm_source" not in rest, rest
+
+
+SUMS = {}
 
 
 def run(sums, api):
+    SUMS.update(sums)
     sh("settings put global hide_error_dialogs 1")
     sh("svc power stayon false; settings put system screen_off_timeout 600000; cmd uimode night yes", check=False)
     adb("reverse", "tcp:8787", "tcp:8787")
-    adb("install", "-r", apk)
+    adb("reverse", "tcp:9001", "tcp:9001")
+    install_signed_again()
     sh(f"pm grant {APP} android.permission." + ("POST_NOTIFICATIONS" if api >= 33 else "WRITE_EXTERNAL_STORAGE"), check=False)
     adb("logcat", "-c")
     sh(f"am start -W -n {MAIN}")
-    find("No downloads yet")
-    shot("1-empty")
-    step("the app opens")
-
-    tap(find("Relay"))
+    find("Welcome to Prism Relay")
+    time.sleep(1)
+    shot("01-tutorial")
+    for page, title in enumerate(["Three ways to download", "A browser without ads", "Your own relay"]):
+        tap(find("Next"))
+        find(title)
+        time.sleep(0.5)
+        shot(f"0{page + 2}-tutorial")
+    tap(find("Set one up"))
+    find("Copy the code")
+    shot("05-guide")
+    tap(find("I have a Worker"))
     type_into("Worker address", "http://127.0.0.1:8787/")
+    hide_keyboard()
     type_into("Worker key", "wrong")
     hide_keyboard()
     tap(find("Save and check"))
@@ -149,22 +197,50 @@ def run(sums, api):
     hide_keyboard()
     tap(find("Save and check"))
     find("The relay works.*")
-    shot("2-relay")
-    step("the relay works and is on")
+    tap(find("Next"))
+    find("Keep downloads running")
+    shot("06-background")
+    tap(find("Next"))
+    find("You're ready")
+    shot("07-ready")
+    tap(find("Home screen widget"))
+    tap(find("(?i)add automatically|add to home screen|add"))
+    time.sleep(2)
+    sh(f"am start -W -n {MAIN}")
+    tap(find("Start"))
+    find("No downloads yet")
+    shot("10-empty")
+    step("the tutorial sets up the relay and the widget")
+    tap(find("Relay"))
+    find("Relay is on")
+    shot("11-relay")
 
     video = "holiday-video-4k.mp4"
     share(f"http://127.0.0.1:9000/{video}")
-    find("Goes through your relay")
-    shot("3-share")
+    find("Through the relay")
+    find("Near you")
+    time.sleep(1)
+    shot("12-add")
     assert served(video) == 0, "a shared link started by itself"
     tap(find("Download"))
     find(r".* of 1[34]\d.*/s")
-    shot("4-running")
+    shot("13-running")
+    tap(find(video))
+    find("Connections: .*")
+    time.sleep(4)
+    shot("14-details")
+    sh("input keyevent 4")
+    find("Add link")
     step("a shared link downloads through the relay")
     sh("cmd statusbar expand-notifications")
     time.sleep(2)
-    shot("5-notification")
+    shot("15-notification")
     sh("cmd statusbar collapse")
+    sh("input keyevent 3")
+    time.sleep(2)
+    shot("16-widget")
+    sh(f"am start -W -n {MAIN}")
+    find("Add link")
 
     sh("dumpsys battery unplug")
     sh("input keyevent 223")
@@ -194,7 +270,7 @@ def run(sums, api):
     before = served(notes)
     time.sleep(3)
     assert served(notes) == before, "it went on while paused"
-    shot("6-paused")
+    shot("17-paused")
     tap(find("Resume"))
     find(r".* of 5\d.*/s")
     step("pause and resume")
@@ -209,18 +285,111 @@ def run(sums, api):
     assert after < 45 << 20, "it started over after the app was killed"
     step("it goes on where it was after the app was killed")
 
+    browser()
+
+    # Android calls a phone's own network metered, as most are.
+    sh("svc wifi disable")
+    time.sleep(3)
+    share("http://127.0.0.1:9000/small.zip")
+    find("Only on Wi-Fi")
+    tap_switch(1)
+    tap(find("Download"))
+    find("Waiting for Wi-Fi")
+    time.sleep(3)
+    assert served("small.zip") == 0
+    shot("30-wifi")
+    sh("svc wifi enable")
+    saved("small.zip", sums["small.zip"], 120)
+    step("a download waits for Wi-Fi")
+
     # A real server, with Android checking its certificate.
-    tap(find("Relay"))
-    tap(find("Download through the relay"))
     share("https://raw.githubusercontent.com/NamasteIndia/prism-download-manager/main/README.md")
-    find("Connects directly.*")
+    find("Through the relay")
+    tap_switch(0)
+    find("Connects directly")
     tap(find("Download"))
     saved("README.md", None, 60)
     step("HTTPS, directly")
     find("README.md")
-    sh("cmd uimode night no", check=False)
+
+    tile = f"{APP}/.RelayTile"
+    sh(f"cmd statusbar add-tile {tile}; cmd statusbar expand-settings")
     time.sleep(3)
-    shot("7-light")
+    shot("31-tile")
+    sh(f"cmd statusbar click-tile {tile}")
+    time.sleep(1)
+    sh("cmd statusbar collapse")
+    tap(find("Relay"))
+    find("Relay is off")
+    step("the Quick Settings tile turns the relay off")
+    tap_switch(0)
+    find("Relay is on")
+
+    tap(find("Settings"))
+    find("Accent colour")
+    shot("32-settings")
+    tap(find("Downloads and rules"))
+    find("Only while charging")
+    shot("33-rules")
+    sh("input keyevent 4")
+    tap(find("About"))
+    find("Source code")
+    shot("34-about")
+    sh("input keyevent 4")
+    find("Accent colour")
+    tap_switch(0)
+    time.sleep(1)
+    shot("35-light")
+    tap(find("Downloads"))
+    time.sleep(1)
+    shot("36-light")
+    step("settings")
+
+
+def address(url):
+    tap(find("address|Search or enter an address"))
+    sh("input keyevent 123 " + " ".join(["67"] * 60))
+    sh("input text " + shlex.quote(url))
+    sh("input keyevent 66")
+
+
+def browser():
+    tap(find("Browser"))
+    find("Bookmarks")
+    shot("20-browser")
+    address("http://127.0.0.1:9001/page?a=1&utm_source=mail")
+    find("scripts stopped", 60)
+    find("Blocked: [2-9]")
+    time.sleep(2)
+    shot("21-page")
+    assert not any("advert" == (n.get("text") or "") for n in screen()), "the advert still shows"
+    step("ads and trackers are stopped, and the place of the advert is hidden")
+    find(r"Download media \(1\)")
+
+    tap(find("Members file"))
+    find("5.* from 127.0.0.1")
+    time.sleep(1)
+    shot("22-browser-download")
+    tap(find("Download"))
+    saved("members.zip", SUMS["members.zip"], 60)
+    step("a file behind a sign-in downloads from the browser")
+    tap(find("Browser"))
+    tap(find("Blocked: .*"))
+    find("Block trackers")
+    shot("23-shield")
+    # After "Protect me on": ads, then trackers.
+    tap_switch(1)
+    tap_switch(2)
+    sh("input keyevent 4")
+    find("scripts ran", 60)
+    find("Blocked: 0")
+    step("with both switches off the same scripts run")
+    tap(find("Blocked: 0"))
+    tap_switch(1)
+    tap_switch(2)
+    sh("input keyevent 4")
+    find("scripts stopped", 60)
+    tap(find("Downloads"))
 
 
 main()

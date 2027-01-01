@@ -7,14 +7,28 @@ import { Readable } from "node:stream";
 
 const KEY = "test-key";
 const RATE = 300 * 1024; // bytes per second and connection
-const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20 };
+const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20, "members.zip": 5 << 20, "small.zip": 3 << 20 };
+// For the built-in browser: two scripts it has to block, a file only for those with the page's cookie, a video.
+const PAGE = `<!doctype html><meta name=viewport content="width=device-width"><title>Test page</title>
+<body style="font:20px sans-serif;padding:16px"><h1>Files</h1><p id=ran>checking</p>
+<div class="adsbygoogle" id="ad" style="background:gold;padding:20px">advert</div>
+<p><a href="/members.zip">Members file</a></p><video src="/clip.mp4" width=200 height=80 preload=auto></video>
+<script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
+<script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
+<script>onload=()=>{ran.textContent=(window.google_tag_manager||window.googletag?.pubads)?"scripts ran":"scripts stopped"}</script>`;
 
 const block = Buffer.alloc(1 << 20);
 for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
 const served = {};
 
-http.createServer((req, res) => {
+const files = (req, res) => {
   const name = req.url.slice(1);
+  if (name.startsWith("page")) {
+    console.log("page:", req.url);
+    return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);
+  }
+  if (name === "clip.mp4") return res.writeHead(200, { "content-type": "video/mp4" }).end(block.subarray(0, 1000));
+  if (name === "members.zip" && !req.headers.cookie?.includes("member=7")) return res.writeHead(403).end();
   if (name === "stats") return res.end(JSON.stringify(served));
   const size = SIZES[name];
   if (!size) return res.writeHead(404).end();
@@ -35,7 +49,10 @@ http.createServer((req, res) => {
     if (at > to) { clearInterval(timer); res.end(); }
   }, 100);
   res.on("close", () => clearInterval(timer));
-}).listen(9000, "127.0.0.1");
+};
+http.createServer(files).listen(9000, "127.0.0.1");
+// The same for the browser on the phone.
+http.createServer(files).listen(9001, "127.0.0.1");
 
 const source = readFileSync(new URL("../../relay/cloudflare-worker.js", import.meta.url), "utf8")
   .replace('import { connect } from "cloudflare:sockets";', "const connect = undefined;");
