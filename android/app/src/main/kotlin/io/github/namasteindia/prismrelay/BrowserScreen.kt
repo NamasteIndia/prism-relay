@@ -1,5 +1,6 @@
 package io.github.namasteindia.prismrelay
 
+import android.graphics.Region
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -54,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -98,7 +100,10 @@ fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onPage
         } else {
             Box(Modifier.weight(1f)) {
                 // One view for all tabs: a session can be shown by only one at a time.
-                AndroidView({ FrameLayout(it) }, Modifier.fillMaxSize(), onRelease = { it.removeAllViews() }) { frame ->
+                // GeckoView learns where it is on the screen when Android asks for its transparent parts, which Compose never does.
+                // Without that TalkBack, lists and the menu for selected text would be a toolbar's height too high.
+                val placed = Modifier.fillMaxSize().onGloballyPositioned { browser.host?.view?.gatherTransparentRegion(Region()) }
+                AndroidView({ FrameLayout(it) }, placed, onRelease = { it.removeAllViews() }) { frame ->
                     val view = browser.host?.view ?: return@AndroidView
                     if (view.parent !== frame) {
                         (view.parent as? ViewGroup)?.removeView(view)
