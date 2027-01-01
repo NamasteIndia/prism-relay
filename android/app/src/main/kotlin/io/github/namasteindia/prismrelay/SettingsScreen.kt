@@ -99,7 +99,7 @@ fun RulesScreen(onBack: () -> Unit) = Page(stringResource(R.string.rules), onBac
                 if (whole == 0) stringResource(R.string.no_limit) else "$whole",
                 fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.8).sp,
             )
-            if (whole > 0) Text("MB/s", Modifier.padding(bottom = 5.dp), muted, 13.sp)
+            if (whole > 0) Text("MB/s", Modifier.padding(bottom = 5.dp), muted, fontSize = 13.sp)
         }
         Slider(
             mb, { mb = it }, valueRange = 0f..50f,

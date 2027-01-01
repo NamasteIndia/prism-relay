@@ -13,8 +13,13 @@ there (`cfg(target_os = "macos")`, `cfg(not(windows))`) but nothing builds or te
 The one exception is the Android app (`android/README.md`), a separate program around the same engine:
 `crates/prism-android` (the list, called from Kotlin in JSON) and `android/` (the app). `prism-engine` therefore has to
 keep building for Android. Downloads there run only between `run` and `hold`, called by the job or service that Android
-lets work in the background. `android.yml` builds a test APK and uses it on emulators through adb (`android/e2e/run.py`);
+lets work in the background. `android.yml` builds the APK and uses it on emulators through adb (`android/e2e/run.py`);
 never turn that into an instrumented test, which would keep the app alive and hide what is tested.
+
+Its browser (`Browser.kt`) is the WebView with `crates/prism-android/src/shield.rs` in front of every request; the filter lists are
+downloaded, never bundled (their licence). Cookies given to a download stay out of `Core::state` and the log. Keep the line that pages
+don't go through the relay. The APK is signed with the owner's key from the `ANDROID_*` secrets, else with a cached one; keep
+`useLegacyPackaging`, or APKs signed again by hand stop installing.
 
 ## Fork additions
 

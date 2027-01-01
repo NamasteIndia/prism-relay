@@ -86,7 +86,7 @@ fun DetailsScreen(item: Item, speeds: List<Long>, onBack: () -> Unit, act: Actio
                 val (number, unit) = sizeParts(c, item.speed)
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(number, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.8).sp)
-                    Text("$unit/s", Modifier.padding(bottom = 5.dp), muted, 13.sp)
+                    Text("$unit/s", Modifier.padding(bottom = 5.dp), muted, fontSize = 13.sp)
                 }
                 Graph(speeds)
             }

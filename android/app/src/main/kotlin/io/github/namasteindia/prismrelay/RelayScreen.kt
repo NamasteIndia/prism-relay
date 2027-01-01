@@ -202,7 +202,7 @@ private fun Carried(byHour: Map<Long, Long>) = Panel {
     val (number, unit) = sizeParts(LocalContext.current, week.sumOf { it.second })
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(number, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.8).sp)
-        Text(unit, Modifier.padding(bottom = 5.dp), muted, 13.sp)
+        Text(unit, Modifier.padding(bottom = 5.dp), muted, fontSize = 13.sp)
     }
     val most = week.maxOf { it.second }.coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().height(84.dp).padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {

@@ -172,11 +172,11 @@ class TransferService : Service() {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PrismRelay:downloads")
                 .apply { setReferenceCounted(false) }
             hold()
-            val show = { s: State ->
+            val show: (State) -> Unit = { s ->
                 Notices.update(this, s)
                 // The phone may sleep while a rule holds everything back.
-                val busy = s.items.any { it.status == "running" }
-                if (!busy) awake?.release() else if (awake?.isHeld == false) hold()
+                val held = s.items.filter { it.active }.all { it.waitsFor != null }
+                if (held) awake?.release() else hold()
             }
             following = Transfer.follow(applicationContext, show) { stopSelf() }
         }
@@ -185,7 +185,7 @@ class TransferService : Service() {
 
     @SuppressLint("WakelockTimeout") // Released when the last download ends, in onDestroy.
     private fun hold() {
-        awake?.acquire()
+        if (awake?.isHeld == false) awake?.acquire()
     }
 
     override fun onDestroy() {

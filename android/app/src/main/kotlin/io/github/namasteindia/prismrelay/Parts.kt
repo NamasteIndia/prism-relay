@@ -97,7 +97,7 @@ fun BackTitle(text: String, onBack: () -> Unit, actions: @Composable RowScope.()
 
 @Composable
 fun Heading(@StringRes text: Int) = Text(
-    stringResource(text), Modifier.padding(start = 2.dp, top = 8.dp), muted, 13.sp, fontWeight = FontWeight.SemiBold,
+    stringResource(text), Modifier.padding(start = 2.dp, top = 8.dp), muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
 )
 
 @Composable
@@ -189,7 +189,7 @@ fun Bar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 4.dp, fill:
 fun Dot(color: Color) = Box(Modifier.size(8.dp).clip(CircleShape).background(color))
 
 @Composable
-fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, muted, 13.sp, lineHeight = 18.sp)
+fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, muted, fontSize = 13.sp, lineHeight = 18.sp)
 
 @Composable
 fun Field(
