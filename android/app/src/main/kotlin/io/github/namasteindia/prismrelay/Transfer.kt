@@ -49,8 +49,9 @@ object Transfer {
             // When everything waits for Wi-Fi, Android starts the job once it is there.
             val wifi = items.filter { it.alive }.all { it.waitsFor == "wifi" }
             val before = jobs.getPendingJob(JOB)
-            // Scheduling it again would stop the one that runs, so only for one that waits for too much.
-            val tooStrict = !wifi && before?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+            // Scheduling it again would stop the one that runs, and Android may then start neither. So only for one that
+            // waits for too much, not for one that Android is about to start because Wi-Fi came back.
+            val tooStrict = !wifi && !unmetered(context) && before?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
             if (before != null && !tooStrict) return
             val job = JobInfo.Builder(JOB, ComponentName(context, TransferJob::class.java))
                 .setUserInitiated(true)
@@ -67,10 +68,14 @@ object Transfer {
         }
     }
 
+    private fun unmetered(context: Context): Boolean {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        return net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    }
+
     /** Tells the Rust side what the rules go by. */
     fun look(context: Context) {
-        val net = context.getSystemService(ConnectivityManager::class.java)
-        val wifi = net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+        val wifi = unmetered(context)
         val charging = context.getSystemService(BatteryManager::class.java).isCharging
         Downloads.conditions(wifi, charging, Night.isNow(Downloads.settings, LocalDateTime.now()))
     }
