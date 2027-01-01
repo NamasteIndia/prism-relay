@@ -69,8 +69,8 @@ def shot(name):
 def type_into(label, text):
     """Replaces what the field holds."""
     tap(find(label))
-    for _ in range(2):  # the emulator sometimes loses a key
-        sh("input keyevent 123 " + " ".join(["67"] * 12))  # to the end, then delete
+    # Wherever the tap put the cursor: delete forwards, then backwards.
+    sh("input keyevent " + " ".join(["112"] * 12 + ["67"] * 12))
     sh("input text " + shlex.quote(text))
     time.sleep(0.5)
 
@@ -85,11 +85,6 @@ def hide_keyboard():
 def tap_switch(n):
     """The nth switch on the screen."""
     tap([s for s in screen() if s.get("checkable") == "true"][n])
-
-
-def scroll():
-    sh("input swipe 500 1700 500 700 300")
-    time.sleep(1)
 
 
 def sign_again():
@@ -156,7 +151,7 @@ def main():
         server.kill()
         if sys.exc_info()[0]:
             log = (shots / "logcat.txt").read_text(errors="replace").splitlines()
-            print("\n".join([l for l in log if re.search(r"PrismRelay|AndroidRuntime|JobScheduler.*prismrelay", l)][-60:]))
+            print("\n".join([l for l in log if re.search(r"PrismRelay|E/AndroidRuntime|chromium|JobScheduler.*prismrelay", l)][-60:]))
     rest = server.stdout.read()
     assert "THE KEY" not in rest, rest
     assert "page: /page?a=1\n" in rest and "utm_source" not in rest, rest
@@ -361,16 +356,21 @@ def browser():
     tap(find("Browser"))
     find("Bookmarks")
     shot("20-browser")
-    address("http://127.0.0.1:9001/page?a=1&utm_source=mail")
+    # By a name: EasyList may leave everything on local IP addresses visible. Chromium finds *.localhost by itself.
+    address("http://site.localhost:9001/page?a=1&utm_source=mail")
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
     # Once the lists are downloaded.
     end = time.time() + 40
     while any("advert" == (n.get("text") or "") for n in screen()):
-        assert time.time() < end, "the advert still shows"
+        if time.time() > end:
+            shot("missing")
+            raise AssertionError("the advert still shows")
         time.sleep(1)
     shot("21-page")
     step("ads and trackers are stopped, and the place of the advert is hidden")
+    address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
+    time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
 
     tap(find("Members file"))
