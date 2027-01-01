@@ -105,7 +105,7 @@ Prism Relay for Android has the same engine, with a phone's interface around it:
 
 <p align="center">
   <img src="docs/screenshots/android-downloads.webp" width="195" alt="Downloads">
-  <img src="docs/screenshots/android-browser.webp" width="195" alt="The browser with an advert and two trackers blocked">
+  <img src="docs/screenshots/android-browser.webp" width="195" alt="The browser with ads and trackers blocked">
   <img src="docs/screenshots/android-torrents.webp" width="195" alt="Torrents">
   <img src="docs/screenshots/android-device.webp" width="195" alt="The whole phone through a V2Ray server">
 </p>

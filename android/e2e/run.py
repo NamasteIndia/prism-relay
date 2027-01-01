@@ -174,7 +174,7 @@ def main():
             print("\n".join([l for l in log if re.search(r"PrismRelay|E/AndroidRuntime|chromium|JobScheduler.*prismrelay", l)][-60:]))
     rest = said.read_text()
     assert "THE KEY" not in rest, rest
-    assert "page: /page?a=1\n" in rest and "utm_source" not in rest, rest
+    assert "page: /page?a=1\n" in rest and "page: /page?private\n" in rest and "utm_source" not in rest, rest
 
 
 SUMS = {}
@@ -507,7 +507,7 @@ def browser():
     tap(find("New private tab"))
     find("Private tabs leave no.*")
     shot("27-private")
-    address("http://127.0.0.1:9001/page?private")
+    address("http://127.0.0.1:9001/page?private&utm_source=mail")
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
     step("private tabs are protected too")

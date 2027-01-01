@@ -65,3 +65,6 @@ browser.runtime.onMessage.addListener(async (m, sender) => {
   // As the user's own style: no page can forbid or override it.
   if (css) await browser.tabs.insertCSS(sender.tab.id, { code: css, frameId: sender.frameId, cssOrigin: "user", matchAboutBlank: true, runAt: "document_start" });
 });
+
+// The engine learns of the listeners above a moment later. It answers this after them, so from now on no page loads past them.
+browser.tabs.query({}).finally(() => port.postMessage({ what: "listening" }));

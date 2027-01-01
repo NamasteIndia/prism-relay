@@ -58,6 +58,7 @@ class Shield(app: Context) {
     private val coming = HashMap<Int, Visit>()
     private val sessions = HashMap<Int, GeckoSession>()
     private var port: WebExtension.Port? = null
+    private var listening = false
     private var ready = false
     private val queue = mutableListOf<() -> Unit>()
     private val cookies = HashMap<Int, (String) -> Unit>()
@@ -81,7 +82,6 @@ class Shield(app: Context) {
                     if (port === from) port = null
                 }
             })
-            go()
         }
 
         override fun onMessage(name: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
@@ -119,7 +119,7 @@ class Shield(app: Context) {
     }
 
     private fun go() {
-        if (ready || port == null || !hasProxy) return
+        if (ready || !listening || !hasProxy) return
         ready = true
         queue.forEach { it() }
         queue.clear()
@@ -198,6 +198,10 @@ class Shield(app: Context) {
         val tab = m.optInt("tab", -1)
         when (m.getString("what")) {
             "request" -> from.postMessage(request(m, tab).put("id", m.getInt("id")))
+            "listening" -> {
+                listening = true
+                go()
+            }
             "media" -> media(tab, m.getString("url"))
             "page" -> {
                 val visit = coming.remove(tab) ?: Visit()
