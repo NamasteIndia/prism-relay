@@ -73,6 +73,11 @@ def type_into(label, text):
     sh("input keyevent " + " ".join(["112"] * 12 + ["67"] * 12))
     sh("input text " + shlex.quote(text))
     time.sleep(0.5)
+    # A busy emulator loses a letter now and then. What is hidden can't be compared.
+    if not any(text == n.get("text") or "•" in (n.get("text") or "") for n in screen()):
+        sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
+        sh("input text " + shlex.quote(text))
+        time.sleep(0.5)
 
 
 def hide_keyboard():
@@ -142,14 +147,12 @@ def root():
 
 def main():
     root()
-    server = subprocess.Popen(["node", HERE / "server.mjs"], stdout=subprocess.PIPE, text=True)
-    sums = {}
-    for line in server.stdout:
-        if line.startswith("sha256"):
-            _, name, value = line.split()
-            sums[name] = value
-        if line.startswith("ready"):
-            break
+    said = shots / "server.txt"
+    server = subprocess.Popen(["node", HERE / "server.mjs"], stdout=open(said, "w"), text=True)
+    while "ready" not in said.read_text():
+        assert server.poll() is None, "the server didn't start"
+        time.sleep(0.5)
+    sums = dict(line.split()[1:] for line in said.read_text().splitlines() if line.startswith("sha256"))
     api = int(sh("getprop ro.build.version.sdk"))
     try:
         run(sums, api)
@@ -160,7 +163,7 @@ def main():
         if sys.exc_info()[0]:
             log = (shots / "logcat.txt").read_text(errors="replace").splitlines()
             print("\n".join([l for l in log if re.search(r"PrismRelay|E/AndroidRuntime|chromium|JobScheduler.*prismrelay", l)][-60:]))
-    rest = server.stdout.read()
+    rest = said.read_text()
     assert "THE KEY" not in rest, rest
     assert "page: /page?a=1\n" in rest and "utm_source" not in rest, rest
 
@@ -313,8 +316,9 @@ def part(use):
         name = f"{where.tb_frame.f_code.co_name}, line {where.tb_lineno}"
         print(f"✗ {name}: {e}", flush=True)
         FAILED.append(name)
-        log = adb("logcat", "-d", "-v", "time", "-t", "3000", check=False).decode(errors="replace").splitlines()
-        print("\n".join([l[:300] for l in log if re.search(r"PrismRelay|AndroidRuntime|GeckoConsole|GeckoSession", l) and "asking the relay" not in l][-40:]), flush=True)
+        log = adb("logcat", "-d", "-v", "time", "-t", "6000", check=False).decode(errors="replace").splitlines()
+        print("\n".join([l[:300] for l in log if re.search(r"PrismRelay|E/AndroidRuntime|Gecko", l) and "asking the relay" not in l][-40:]), flush=True)
+        print("the server:", "".join((shots / "server.txt").read_text().splitlines(True)[-12:]), flush=True)
         shot(f"failed-{where.tb_lineno}")
         set_clock(time.strftime("%m%d%H%M%Y.%S", time.gmtime()))
         sh(f"svc wifi enable; input keyevent 224; wm dismiss-keyguard; am force-stop {APP}; am start -W -n {MAIN}", check=False)
@@ -386,7 +390,9 @@ def system():
 
 def update(api):
     assert "versionName=99" not in sh(f"dumpsys package {APP}")
-    sh(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")
+    sh(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")  # which ends the app
+    time.sleep(1)
+    sh(f"am start -W -n {MAIN}")
     urllib.request.urlopen("http://127.0.0.1:9000/offer")
     tap(find("Settings"))
     sh("input swipe 500 1800 500 600 300")
@@ -446,7 +452,15 @@ def browser():
     time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
 
-    tap(find("Members file"))
+    link = find("Members file")
+    print("  the link is at", link.get("bounds"))
+    tap(link)
+    try:
+        find("5.* from 127.0.0.1", 10)
+    except SystemExit:
+        a, b, c, d = map(int, re.findall(r"\d+", link.get("bounds")))
+        print("  a tap did nothing; now a longer one", flush=True)
+        sh(f"input swipe {(a + c) // 2} {(b + d) // 2} {(a + c) // 2} {(b + d) // 2} 90")
     find("5.* from 127.0.0.1")
     find("members.zip")
     time.sleep(1)
