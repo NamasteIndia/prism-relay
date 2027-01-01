@@ -14,7 +14,7 @@
   <a href="https://github.com/NamasteIndia/prism-relay/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NamasteIndia/prism-relay?style=flat-square&label=release&color=6461f2"></a>
   <a href="https://github.com/NamasteIndia/prism-relay/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NamasteIndia/prism-relay/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ecc71?style=flat-square"></a>
-  <img alt="Platform" src="https://img.shields.io/badge/Windows-555?style=flat-square">
+  <img alt="Platforms" src="https://img.shields.io/badge/Windows%20%7C%20Android-555?style=flat-square">
   <a href="https://github.com/FortoGraphy/prism-download-manager"><img alt="Based on Prism" src="https://img.shields.io/badge/based%20on-Prism%20by%20Jan%20Sechovec-8a5cf6?style=flat-square"></a>
 </p>
 
@@ -22,6 +22,7 @@
   <a href="https://github.com/NamasteIndia/prism-relay/releases/latest"><b>⬇&nbsp;Download</b></a> ·
   <a href="https://namasteindia.github.io/prism-relay/"><b>Website</b></a> ·
   <a href="relay/README.md"><b>☁&nbsp;Set&nbsp;up&nbsp;the&nbsp;relay</b></a> ·
+  <a href="#-on-your-phone">📱&nbsp;Android</a> ·
   <a href="docs/guide/installation.md">Install&nbsp;guide</a> ·
   <a href="docs/guide/browser-extension.md">Browser&nbsp;extension</a> ·
   <a href="#-credits">Credits</a>
@@ -85,6 +86,32 @@ Free, open source, no ads, no accounts, no telemetry.
   <img src="docs/screenshots/details-window.webp" width="760" alt="Prism Relay download details: 16 live connections, file map, speed graph and the flag of the server's country">
 </p>
 
+## 📱 On your phone
+
+<p align="center">
+  <img src="docs/media/android-tour.gif" width="290" alt="A walk through Prism Relay for Android">
+</p>
+
+Prism Relay for Android has the same engine, with a phone's interface around it:
+
+| | |
+|---|---|
+| ⬇ **Downloads that finish** | Many connections, pause and resume, and they go on with the screen off. Only on Wi-Fi, only while charging or only at night, if you like. |
+| 🛡 **A browser without ads** | Mozilla's engine, Firefox add-ons, private tabs, and a switch each for ads, trackers, cookies, tracking codes and pop-ups. Files and media on a page download with a tap. |
+| 🧲 **Torrents** | Magnet links and `.torrent` files, shared up to a limit you choose. |
+| ☁ **Your relay** | The same Worker and regions. Scan them from your PC: Settings › Proxy › Pair a phone. |
+| 🔀 **Whole device** | Every app, or those you choose, through your V2Ray or WireGuard server, with a kill switch. |
+| 🧩 **Around the app** | A home screen widget, a Quick Settings tile and a tutorial for the first start. |
+
+<p align="center">
+  <img src="docs/screenshots/android-downloads.webp" width="195" alt="Downloads">
+  <img src="docs/screenshots/android-browser.webp" width="195" alt="The browser with an advert and two trackers blocked">
+  <img src="docs/screenshots/android-torrents.webp" width="195" alt="Torrents">
+  <img src="docs/screenshots/android-device.webp" width="195" alt="The whole phone through a V2Ray server">
+</p>
+
+More about it, and how to build it: **[Prism Relay for Android](android/README.md)**.
+
 ## ⬇ Download
 
 Grab the file from the **[latest release](https://github.com/NamasteIndia/prism-relay/releases/latest)**:
@@ -92,9 +119,10 @@ Grab the file from the **[latest release](https://github.com/NamasteIndia/prism-
 | System | File |
 |---|---|
 | **Windows** 10 / 11 | `Prism-Relay_<version>_x64-setup.exe` — recommended, no admin rights needed<br>`…_x64_en-US.msi` for all users · `…-windows-x64-portable.zip` for USB sticks |
+| **Android** 8 or later, 64-bit | `Prism-Relay_<version>_android.apk`; the app updates itself after that |
 
 An installed Prism (from before the app was called Prism Relay) updates in place and keeps your
-downloads and settings. Prism Relay is for Windows: 1.3.18 is the last version with Linux packages.
+downloads and settings. On computers, Prism Relay is for Windows: 1.3.18 is the last version with Linux packages.
 
 > **First start:** the installers are not code-signed yet.
 > Windows: *More info → Run anyway*.

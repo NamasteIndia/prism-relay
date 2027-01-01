@@ -1,7 +1,21 @@
-# Prism Relay 1.11.0 — One beam. Many rays. Any route.
+# Prism Relay 1.12.0 — One beam. Many rays. Any route.
 
-A fast, open-source download manager for Windows, with your own Cloudflare relay, browser integration
+A fast, open-source download manager for Windows and Android, with your own Cloudflare relay, browser integration
 and video downloads.
+
+## What's new in 1.12.0
+
+- **Prism Relay for Android.** The same engine on your phone: downloads that go on with the screen off, your relay and its regions,
+  torrents, and rules for Wi-Fi, charging and the night. Download `Prism-Relay_1.1.0_android.apk` below and open it on a phone with
+  Android 8 or later. Later versions are offered in the app.
+- **A browser without ads on the phone.** It uses Mozilla's engine, takes Firefox add-ons such as uBlock Origin, and has private tabs, history,
+  saved sign-ins, and a switch each for ads, trackers, third-party cookies, tracking codes and pop-ups. Files and media on a page download with a tap.
+- **The whole phone through your server.** Every app, or only those you choose, goes through a V2Ray or WireGuard server, and nothing
+  slips by when it stops answering.
+- **Pair a phone.** Settings › Proxy on your PC shows your relay as a code; scan it with the phone under Relay › Pair with PC. The code
+  holds your Worker's key, so show it only to your own phone.
+- Torrents through the relay stay experimental on Android too, and likely against Cloudflare's terms.
+- If you tried a test build of the Android app, remove it first: this version is signed with its final key.
 
 ## What's new in 1.11.0
 

@@ -37,6 +37,11 @@ jobs:
           targets: aarch64-linux-android, x86_64-linux-android
       - if: ${{ !inputs.release }}
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Before the long part, so that a mistake shows after two minutes.
+      - name: Kotlin compiles
+        if: ${{ !inputs.release }}
+        working-directory: android
+        run: ./gradlew --no-daemon compileReleaseKotlin
       - name: Rust libraries
         run: |
           cargo install cargo-ndk --version 4.1.2 --locked

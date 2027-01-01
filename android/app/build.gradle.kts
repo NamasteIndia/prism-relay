@@ -19,7 +19,7 @@ val updates = providers.gradleProperty("updates").getOrElse("https://api.github.
 
 android {
     namespace = "io.github.namasteindia.prismrelay"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "io.github.namasteindia.prismrelay"
