@@ -73,13 +73,16 @@ class Shield(app: Context) {
     private val messages = object : WebExtension.MessageDelegate {
         override fun onConnect(new: WebExtension.Port) {
             port = new
+            listening = false
             new.setDelegate(object : WebExtension.PortDelegate {
                 override fun onPortMessage(message: Any, from: WebExtension.Port) {
                     if (message is JSONObject) answer(message, from)
                 }
 
                 override fun onDisconnect(from: WebExtension.Port) {
-                    if (port === from) port = null
+                    if (port !== from) return
+                    port = null
+                    listening = false
                 }
             })
         }
@@ -99,7 +102,12 @@ class Shield(app: Context) {
             { ext ->
                 extension = ext
                 ext?.setMessageDelegate(messages, "browser")
-                if (ext != null) runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true).accept({}, {})
+                // This starts the extension again, and until then it stops nothing.
+                if (ext == null || ext.metaData.allowedInPrivateBrowsing) settled()
+                else runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true).accept({ settled() }, {
+                    Log.e(TAG, "private tabs aren't protected", it)
+                    settled()
+                })
             },
             { Log.e(TAG, "the browser's blocking didn't start", it) },
         )
@@ -111,6 +119,13 @@ class Shield(app: Context) {
         extension?.let { session.webExtensionController.setMessageDelegate(it, messages, "browser") }
     }
 
+    private var isSettled = false
+
+    private fun settled() {
+        isSettled = true
+        go()
+    }
+
     private var hasProxy = false
 
     private fun proxied() {
@@ -119,7 +134,7 @@ class Shield(app: Context) {
     }
 
     private fun go() {
-        if (ready || !listening || !hasProxy) return
+        if (ready || !listening || !isSettled || !hasProxy) return
         ready = true
         queue.forEach { it() }
         queue.clear()
