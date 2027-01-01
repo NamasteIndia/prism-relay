@@ -484,6 +484,7 @@ class Browser private constructor(val app: Context) {
 
         /** Something the engine doesn't show: a file. */
         override fun onExternalResponse(s: GeckoSession, r: WebResponse) {
+            Log.i("PrismRelay", "a page leads to a file")
             shield.stayed(s)
             fun header(name: String) = r.headers.entries.find { it.key.equals(name, ignoreCase = true) }?.value
             // "Some bytes" says nothing, but would turn a .zip into a .bin.

@@ -313,6 +313,8 @@ def part(use):
         name = f"{where.tb_frame.f_code.co_name}, line {where.tb_lineno}"
         print(f"✗ {name}: {e}", flush=True)
         FAILED.append(name)
+        log = adb("logcat", "-d", "-v", "time", "-t", "3000", check=False).decode(errors="replace").splitlines()
+        print("\n".join([l[:300] for l in log if re.search(r"PrismRelay|AndroidRuntime|GeckoConsole|GeckoSession", l) and "asking the relay" not in l][-40:]), flush=True)
         shot(f"failed-{where.tb_lineno}")
         set_clock(time.strftime("%m%d%H%M%Y.%S", time.gmtime()))
         sh(f"svc wifi enable; input keyevent 224; wm dismiss-keyguard; am force-stop {APP}; am start -W -n {MAIN}", check=False)
@@ -385,7 +387,13 @@ def system():
 def update(api):
     assert "versionName=99" not in sh(f"dumpsys package {APP}")
     sh(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")
+    urllib.request.urlopen("http://127.0.0.1:9000/offer")
+    tap(find("Settings"))
+    sh("input swipe 500 1800 500 600 300")
+    time.sleep(1)
+    tap(find("Check now"))
     find("Version 99.0.0 is ready")
+    time.sleep(1)
     shot("37-update")
     tap(find("Update"))
     # Android's own question: this copy came from adb, not from the app.

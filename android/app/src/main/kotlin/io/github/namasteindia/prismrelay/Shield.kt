@@ -2,6 +2,8 @@ package io.github.namasteindia.prismrelay
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +47,8 @@ class Shield(app: Context) {
             .globalPrivacyControlEnabled(true)
             // "Add to Firefox" on addons.mozilla.org.
             .extensionsWebAPIEnabled(true)
+            // The test's builds say what goes wrong inside the engine.
+            .consoleOutput(BuildConfig.UPDATES.startsWith("http://127."))
             .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM)
             .build(),
     )
@@ -172,6 +176,8 @@ class Shield(app: Context) {
         val port = port ?: return then("")
         val id = ++asked
         cookies[id] = then
+        // Without an answer the download goes on without them.
+        Handler(Looper.getMainLooper()).postDelayed({ cookies.remove(id)?.also { Log.w(TAG, "the browser didn't name its cookies") }?.invoke("") }, 3000)
         port.postMessage(JSONObject().put("what", "cookies").put("id", id).put("url", url).put("private", private))
     }
 

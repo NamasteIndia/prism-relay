@@ -21,6 +21,7 @@ const PAGE = `<!doctype html><meta name=viewport content="width=device-width"><t
 const block = Buffer.alloc(1 << 20);
 for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
 const served = {};
+let offered = false;
 
 // A torrent, its tracker and the one peer that has it, at the address the emulator knows this computer by.
 const FILM = "garden-film.mkv";
@@ -71,6 +72,8 @@ const files = (req, res) => {
     return res.end(Buffer.concat([Buffer.from("d8:intervali60e5:peers6:"), Buffer.from([10, 0, 2, 2, 6881 >> 8, 6881 & 255]), Buffer.from("e")]));
   }
   // GitHub's answer about this repository's releases, and the newer version's APK beside app.apk.
+  if (name === "offer") offered = true;
+  if (name === "releases" && !offered) return res.end("[]");
   if (name === "releases") {
     const size = statSync("newer.apk").size;
     const digest = "sha256:" + createHash("sha256").update(readFileSync("newer.apk")).digest("hex");
@@ -84,8 +87,9 @@ const files = (req, res) => {
     return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);
   }
   if (name === "clip.mp4") return res.writeHead(200, { "content-type": "video/mp4" }).end(block.subarray(0, 1000));
+  if (name === "members.zip") console.log("members.zip asked for, cookie:", !!req.headers.cookie);
   if (name === "members.zip" && !req.headers.cookie?.includes("member=7")) return res.writeHead(403).end();
-  if (name === "stats") return res.end(JSON.stringify(served));
+  if (name === "stats" || name === "offer") return res.end(JSON.stringify(served));
   const size = SIZES[name];
   if (!size) return res.writeHead(404).end();
   if (req.headers["x-proxy-key"]) console.log("THE KEY REACHED THE FILE SERVER");

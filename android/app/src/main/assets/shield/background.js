@@ -15,7 +15,12 @@ const ask = (question) =>
 port.onMessage.addListener(async (m) => {
   if (m.what === "cookies") {
     // For a download, which the app makes itself.
-    const all = await browser.cookies.getAll({ url: m.url, storeId: m.private ? "firefox-private" : "firefox-default" }).catch(() => []);
+    let all = [];
+    try {
+      all = await browser.cookies.getAll({ url: m.url, storeId: m.private ? "firefox-private" : "firefox-default" });
+    } catch (e) {
+      console.error(`no cookies: ${e}`);
+    }
     port.postMessage({ what: "cookies", id: m.id, cookies: all.map((c) => `${c.name}=${c.value}`).join("; ") });
   } else if (m.what === "again") {
     for (const tab of await browser.tabs.query({})) browser.tabs.sendMessage(tab.id, "again").catch(() => {});

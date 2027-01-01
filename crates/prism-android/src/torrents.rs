@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use prism_engine::{
-    DownloadRequest, RelayConfig, TcpTunnel, Url, fetch_small_file, start_tcp_tunnel, tunnel_check,
+    DownloadHandle, DownloadRequest, RelayConfig, TcpTunnel, Url, start_tcp_tunnel, tunnel_check,
 };
 use prism_torrent::{
     StallWatch, TorrentEngine, TorrentMeta, TorrentProgress, TorrentSource, TorrentState,
@@ -13,13 +13,22 @@ use prism_torrent::{
 use tokio::sync::Notify;
 
 use crate::core::{Inner, State};
-use crate::store::{Item, Settings, Status, Torrent};
+use crate::store::{Item, Settings, Status, Torrent, Wish};
 
 /// Torrents that download at the same time. Shared ones don't count.
 const AT_ONCE: usize = 3;
 
 /// Far above what `.torrent` files have.
-const MOST: usize = 32 << 20;
+const MOST: u64 = 32 << 20;
+
+/// Ends a download nobody waits for any more, such as when its torrent was paused.
+struct CancelOnDrop(DownloadHandle);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.cancel(true);
+    }
+}
 
 /// How peers are reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -210,15 +219,19 @@ impl Inner {
     async fn carry(&self, id: &str) -> Result<(), String> {
         let text = |e: anyhow::Error| format!("{e:#}");
         let engine = self.session().await?;
-        let (url, known) = {
+        let (url, known, wish) = {
             let mut st = self.lock();
             let i = st.item(id).ok_or("removed")?;
-            (i.url.clone(), i.torrent.clone().unwrap_or_default())
+            (
+                i.url.clone(),
+                i.torrent.clone().unwrap_or_default(),
+                i.wish.clone(),
+            )
         };
         let hash = match known.hash.filter(|h| engine.is_managed(h)) {
             Some(hash) => hash,
             None => {
-                let source = self.source(&url, known.file.as_deref()).await?;
+                let source = self.source(&url, known.file.as_deref(), wish).await?;
                 let meta = engine.layout(&source).await.map_err(text)?;
                 self.found(id, meta)?;
                 engine
@@ -319,7 +332,12 @@ impl Inner {
         Ok(())
     }
 
-    async fn source(&self, url: &str, file: Option<&Path>) -> Result<TorrentSource, String> {
+    async fn source(
+        &self,
+        url: &str,
+        file: Option<&Path>,
+        wish: Wish,
+    ) -> Result<TorrentSource, String> {
         if let Some(file) = file {
             let bytes = tokio::fs::read(file).await.map_err(|e| e.to_string())?;
             return Ok(TorrentSource::File(bytes));
@@ -332,11 +350,26 @@ impl Inner {
             "connection: downloading a .torrent file from {}",
             parsed.host_str().unwrap_or_default()
         );
-        let cfg = self.engine.config();
-        let file = fetch_small_file(&cfg, &DownloadRequest::new(parsed, ""), MOST)
+        // As any other download, so that the relay, its strict mode and the site's cookies count.
+        let dir = self.torrents_dir.join("links");
+        tokio::fs::create_dir_all(&dir)
             .await
-            .map_err(|e| e.user_message())?;
-        Ok(TorrentSource::File(file.bytes.to_vec()))
+            .map_err(|e| e.to_string())?;
+        let mut req = DownloadRequest::new(parsed, dir);
+        req.file_name = Some(format!("{}.torrent", uuid::Uuid::new_v4()));
+        req.direct = wish.direct;
+        req.cookies = wish.cookies;
+        req.referer = wish.referer;
+        req.user_agent = wish.user_agent;
+        let run = CancelOnDrop(self.engine.start(req, None, vec![]));
+        let done = run.0.wait().await.map_err(|e| e.user_message())?;
+        let bytes = if done.size > MOST {
+            Err("the file is too large".to_owned())
+        } else {
+            tokio::fs::read(&done.path).await.map_err(|e| e.to_string())
+        };
+        let _ = tokio::fs::remove_file(&done.path).await;
+        Ok(TorrentSource::File(bytes?))
     }
 
     /// The BitTorrent session by the route that is wanted now.

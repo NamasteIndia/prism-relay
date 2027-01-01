@@ -59,7 +59,7 @@ object Update {
     var message by mutableStateOf<Int?>(null)
 
     fun daily() {
-        if (Prefs.autoUpdate && System.currentTimeMillis() - Prefs.updateChecked !in 0..DAY) check(asked = false)
+        if (Prefs.autoUpdate && found == null && System.currentTimeMillis() - Prefs.updateChecked !in 0..DAY) check(asked = false)
     }
 
     fun check(asked: Boolean) {
@@ -69,7 +69,8 @@ object Update {
         scope.launch {
             try {
                 found = withContext(Dispatchers.IO) { newest() }
-                Prefs.updateChecked = System.currentTimeMillis()
+                // A version that waits is looked up again at the next start, as nothing else remembers it.
+                Prefs.updateChecked = if (found == null) System.currentTimeMillis() else 0
                 if (asked && found == null) message = R.string.up_to_date
             } catch (e: Exception) {
                 Log.w(TAG, "no answer about updates: $e")
