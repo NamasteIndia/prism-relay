@@ -96,7 +96,7 @@ const files = (req, res) => {
   if (name === "garden-film.torrent") return res.writeHead(200, { "content-type": "application/x-bittorrent" }).end(TORRENT);
   if (name.startsWith("page")) {
     console.log("page:", req.url);
-    return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(name.includes("plain") ? PAGE.replace(/<ins.*<\/ins>/, "") : PAGE);
+    return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);
   }
   if (name === "garden") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(GARDEN);
   if (name === "clip.mp4") return res.writeHead(200, { "content-type": "video/mp4" }).end(block.subarray(0, 1000));

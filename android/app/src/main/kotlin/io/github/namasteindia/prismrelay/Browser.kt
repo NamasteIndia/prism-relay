@@ -170,7 +170,8 @@ class Browser private constructor(val app: Context) {
             }
             found = null
         }
-        current = tab ?: return
+        current = tab
+        if (tab == null) return
         private = tab.private
         if (tab.asleep) {
             tab.asleep = false

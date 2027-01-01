@@ -411,12 +411,17 @@ def update(api):
     time.sleep(1)
     shot("37-update")
     tap(find("Update"))
-    # Android's own question: this copy came from adb, not from the app.
+    # From Android 12 on it may install without a question, as the app updates itself. Before, Android asks.
+    installed = lambda: "versionName=99.0.0" in sh(f"dumpsys package {APP}")
     end = time.time() + 90
-    while not (ask := [n for n in screen() if n.get("package") != APP and re.fullmatch("(?i)update|install", n.get("text") or "")]):
-        assert time.time() < end, "Android doesn't ask"
-    shot("37-update-asked")
-    tap(ask[0])
+    while not (done := installed()):
+        ask = [n for n in screen() if n.get("package") != APP and re.fullmatch("(?i)update|install", n.get("text") or "")]
+        if ask:
+            shot("37-update-asked")
+            tap(ask[0])
+            break
+        assert time.time() < end, "Android neither asks nor installs"
+    print("  without a question" if done else "  after Android's question")
     end = time.time() + 90
     while "versionName=99.0.0" not in sh(f"dumpsys package {APP}"):
         assert time.time() < end, "the update wasn't installed"
@@ -457,9 +462,7 @@ def browser():
     time.sleep(2)
     assert not any("advert" == (n.get("text") or "") for n in screen())
     shot("21-garden")
-    # The downloads below need an address the engine knows too. There EasyList leaves the advert, and the places the engine
-    # names for what is below it are those from before it came: a tap would miss.
-    address("http://127.0.0.1:9001/page?plain")
+    address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
     time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
 
