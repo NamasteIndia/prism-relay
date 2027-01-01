@@ -1,0 +1,31 @@
+[package]
+name = "prism-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Prism Relay for Android: the download list around the engine, called from the Kotlin app in android/."
+
+[lib]
+# cdylib: libprism_android.so in the APK. rlib: the tests, on any computer.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+prism-engine = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+# Brave's ad blocker, for the built-in browser. Without `single-thread`: pages ask from several threads.
+adblock = { version = "0.14", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# The versions the engine's TLS uses, which has to be told about the app before its first connection.
+jni = { version = "0.22", default-features = false }
+rustls-platform-verifier = "0.7"
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+prism-testserver = { path = "../prism-testserver" }
+tempfile = { workspace = true }

@@ -1,0 +1,5 @@
+<!-- Unencrypted pages too, as in any browser. It takes the place of the certificate checker's, which only allows
+     the addresses where certificates are looked up. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
