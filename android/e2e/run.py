@@ -200,11 +200,13 @@ def run(sums, api):
     step("pause and resume")
     time.sleep(5)
     sh(f"am force-stop {APP}")
+    time.sleep(1)
+    killed = served(notes)
     sh(f"am start -W -n {MAIN}")
     saved(notes, sums[notes], 120)
-    total = served(notes)
-    print(f"  served {total >> 20} MB for a file of 50 MB")
-    assert total < 80 << 20, "it started over after the app was killed"
+    after = served(notes) - killed
+    print(f"  {killed >> 20} MB served when it was killed, {after >> 20} MB after that, for a file of 50 MB")
+    assert after < 45 << 20, "it started over after the app was killed"
     step("it goes on where it was after the app was killed")
 
     # A real server, with Android checking its certificate.
