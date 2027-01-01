@@ -62,9 +62,18 @@ def shot(name):
 
 
 def type_into(label, text):
+    """Replaces what the field holds."""
     tap(find(label))
+    sh("input keyevent 123 " + " ".join(["67"] * 12))  # to the end, then delete
     sh("input text " + shlex.quote(text))
     time.sleep(0.5)
+
+
+def hide_keyboard():
+    # Without a keyboard on the screen, Back would leave the app.
+    if "mInputShown=true" in sh("dumpsys input_method"):
+        sh("input keyevent 4")
+        time.sleep(0.7)
 
 
 def served(name):
@@ -124,14 +133,12 @@ def run(sums, api):
     tap(find("Relay"))
     type_into("Worker address", "http://127.0.0.1:8787/")
     type_into("Worker key", "wrong")
-    sh("input keyevent 4")  # the keyboard
+    hide_keyboard()
     tap(find("Save and check"))
     find(".*the key is wrong.*")
     step("a wrong key is named")
-    type_into("Worker key", "")
-    sh("input keyevent --longpress " + " ".join(["67"] * 8))
-    sh("input text test-key")
-    sh("input keyevent 4")
+    type_into("Worker key", "test-key")
+    hide_keyboard()
     tap(find("Save and check"))
     find("The relay works.*")
     shot("2-relay")
