@@ -41,6 +41,22 @@ jobs:
       - run: cargo test -p prism-android
       - run: cargo clippy -p prism-android --all-targets -- -D warnings
 
+  gecko:
+    name: What GeckoView offers
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://maven.mozilla.org/maven2/org/mozilla/geckoview
+          curl -s $B/geckoview-arm64-v8a/maven-metadata.xml | tail -12
+          V=$(curl -s $B/geckoview-arm64-v8a/maven-metadata.xml | grep -oP '(?<=<release>)[^<]+')
+          for a in geckoview-arm64-v8a geckoview-x86_64 geckoview-omni; do curl -sI $B/$a/$V/$a-$V.aar | grep -iE '^HTTP|content-length'; done
+          curl -s -o a.aar $B/geckoview-arm64-v8a/$V/geckoview-arm64-v8a-$V.aar
+          curl -s $B/geckoview-arm64-v8a/$V/geckoview-arm64-v8a-$V.pom | grep -A3 '<dependency>'
+          unzip -v a.aar | sort -k1 -n | tail -12
+          unzip -qo a.aar classes.jar AndroidManifest.xml; cat AndroidManifest.xml
+          P='org.mozilla.geckoview.'
+          for c in GeckoRuntime 'GeckoRuntimeSettings$Builder' GeckoSession 'GeckoSessionSettings$Builder' 'GeckoSession$NavigationDelegate' 'GeckoSession$NavigationDelegate$LoadRequest' 'GeckoSession$ProgressDelegate' 'GeckoSession$ContentDelegate' 'GeckoSession$ContentDelegate$ContextElement' 'GeckoSession$PromptDelegate' 'GeckoSession$PermissionDelegate' 'GeckoSession$PermissionDelegate$ContentPermission' 'GeckoSession$HistoryDelegate' GeckoView WebResponse WebExtension 'WebExtension$MessageDelegate' 'WebExtension$PortDelegate' 'WebExtension$Port' 'WebExtension$MetaData' WebExtensionController 'WebExtensionController$PromptDelegate' ContentBlocking 'ContentBlocking$Settings$Builder' StorageController 'StorageController$ClearFlags' SessionFinder 'Autocomplete$StorageDelegate' 'Autocomplete$LoginEntry' GeckoResult 'GeckoSession$SessionState' 'GeckoSession$Loader' 'GeckoSession$PromptDelegate$FilePrompt' 'GeckoSession$PromptDelegate$AutocompleteRequest' PanZoomController GeckoPreferenceController; do javap -public -cp classes.jar "$P$c" || true; done
+
   apk:
     name: Build the APK
     runs-on: ubuntu-latest

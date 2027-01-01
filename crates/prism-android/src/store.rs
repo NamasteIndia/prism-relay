@@ -8,7 +8,7 @@ use prism_engine::{RelayConfig, ResumeState};
 use serde::{Deserialize, Serialize};
 
 /// The app's settings.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     /// Downloads go through the relay.
@@ -31,6 +31,53 @@ pub struct Settings {
     pub wifi_only: bool,
     /// Downloads wait for the charger.
     pub charging_only: bool,
+    /// Downloads wait for the night.
+    pub night_only: bool,
+    /// When the night begins and ends, in minutes since midnight. The Kotlin side looks at the clock.
+    pub night_from: u16,
+    /// See [`Self::night_from`].
+    pub night_to: u16,
+    /// The days on which a night may begin, from Monday in the lowest bit.
+    pub night_days: u8,
+    /// Finished torrents are shared, on a network without a data limit.
+    pub share: bool,
+    /// How much of a torrent's size is given back, in percent.
+    pub share_percent: u32,
+    /// Torrents connect to their peers through the relay. Experimental.
+    pub torrent_relay: bool,
+    /// Links of V2Ray servers. They hold passwords: never logged, and not part of [`crate::Core::state`].
+    pub servers: Vec<String>,
+    /// The one in use.
+    pub server: usize,
+    /// While the server can't be reached, nothing connects around it.
+    pub kill_switch: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            relay_on: false,
+            relay_url: String::new(),
+            relay_key: String::new(),
+            relay_strict: false,
+            relay_regions: Vec::new(),
+            relay_region: String::new(),
+            connections: 0,
+            speed_limit: 0,
+            wifi_only: false,
+            charging_only: false,
+            night_only: false,
+            night_from: 60,
+            night_to: 7 * 60,
+            night_days: 0x7f,
+            share: false,
+            share_percent: 150,
+            torrent_relay: false,
+            servers: Vec::new(),
+            server: 0,
+            kill_switch: true,
+        }
+    }
 }
 
 /// A region's copy of the Worker.
@@ -78,6 +125,22 @@ pub enum Status {
     Done,
     /// Stopped with an error.
     Failed,
+    /// A finished torrent that other people still get parts from.
+    Sharing,
+}
+
+/// What is known of a torrent.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Torrent {
+    /// Its info-hash, once its metadata is there.
+    pub hash: Option<String>,
+    /// A `.torrent` file that was opened from the phone.
+    pub file: Option<PathBuf>,
+    /// Its files' paths in the download folder.
+    pub files: Vec<PathBuf>,
+    /// Bytes given to others.
+    pub uploaded: u64,
 }
 
 /// One download of the list.
@@ -116,6 +179,9 @@ pub struct Item {
     /// What the engine needs to go on.
     #[serde(default)]
     pub resume: Option<ResumeState>,
+    /// For a torrent.
+    #[serde(default)]
+    pub torrent: Option<Torrent>,
     /// How the user wants it.
     #[serde(default, flatten)]
     pub wish: Wish,
@@ -129,6 +195,8 @@ pub struct Wish {
     pub direct: bool,
     /// Only on a network without a data limit.
     pub item_wifi_only: bool,
+    /// Only at night.
+    pub item_night_only: bool,
     /// Connections; 0 = as in the settings.
     pub item_connections: u8,
     /// Bytes per second; 0 = no limit of its own.
