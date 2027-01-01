@@ -72,15 +72,17 @@ def type_into(label, text):
     # Wherever the tap put the cursor: delete forwards, then backwards.
     sh("input keyevent " + " ".join(["112"] * 12 + ["67"] * 12))
     sh("input text " + shlex.quote(text))
-    time.sleep(0.5)
-    # A busy emulator loses a letter now and then.
+    read = lambda: [n.get("text") for n in screen() if n.get("focused") == "true" and n.get("class", "").endswith("EditText")]
+    # A busy emulator loses a letter now and then, and may still be typing when this looks.
     for _ in range(4):
-        fields = [n.get("text") for n in screen() if n.get("focused") == "true" and n.get("class", "").endswith("EditText")]
+        before, fields = None, read()
+        while fields and not any(f == text or f == "•" * len(text) for f in fields) and fields != before:
+            time.sleep(1.5)
+            before, fields = fields, read()
         if not fields or any(f == text or f == "•" * len(text) for f in fields):
             return
         sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
         sh("input text " + shlex.quote(text))
-        time.sleep(1)
     raise SystemExit(f"can't type into {label}: {fields}")
 
 
