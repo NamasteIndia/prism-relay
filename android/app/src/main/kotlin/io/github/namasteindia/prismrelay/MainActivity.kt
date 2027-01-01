@@ -4,8 +4,12 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
 import android.view.ViewGroup
@@ -37,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,6 +49,9 @@ import kotlinx.coroutines.withContext
 
 /** Points of the speed graph, one every half second. */
 const val SPEEDS = 60
+
+/** Far above what .torrent files have. */
+private const val MOST_TORRENT = 32 shl 20
 
 class MainActivity : ComponentActivity(), Actions {
     private var state by mutableStateOf(State())
@@ -60,10 +68,17 @@ class MainActivity : ComponentActivity(), Actions {
         browser.filePicked(it.resultCode, it.data)
     }
 
+    private val pickTorrent = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) openTorrent(it) }
+    private val allowVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) Device.start(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        adding = savedInstanceState?.getString("adding")?.let { NewLink(it) }
+        adding = savedInstanceState?.getString("adding")?.let {
+            NewLink(it, savedInstanceState.getString("name").orEmpty(), file = savedInstanceState.getString("file"))
+        }
         tab = savedInstanceState?.getInt("tab") ?: DOWNLOADS
         if (savedInstanceState == null) take(intent)
         browser.pickFile = { runCatching { pick.launch(it) }.isSuccess }
@@ -111,6 +126,8 @@ class MainActivity : ComponentActivity(), Actions {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("adding", adding?.url)
+        outState.putString("name", adding?.name)
+        outState.putString("file", adding?.file)
         outState.putInt("tab", tab)
     }
 
@@ -135,6 +152,50 @@ class MainActivity : ComponentActivity(), Actions {
             // Someone who shares a link knows what they want: the tutorial comes after it.
             offer(NewLink(linkIn(text) ?: text))
         }
+        val data = intent.data
+        if (intent.action == Intent.ACTION_VIEW && data != null) {
+            if (data.scheme == "magnet") offer(NewLink(data.toString())) else openTorrent(data)
+        }
+    }
+
+    /** Copies a .torrent file into the app's own folder, as it may be gone later, and shows it in the sheet. */
+    private fun openTorrent(from: Uri) {
+        lifecycleScope.launch {
+            val link = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = contentResolver.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Torrent"
+                    val folder = File(filesDir, "torrents").apply { mkdirs() }
+                    val file = File(folder, "${UUID.randomUUID()}.torrent")
+                    contentResolver.openInputStream(from)!!.use { input ->
+                        val bytes = ByteArray(MOST_TORRENT + 1)
+                        var size = 0
+                        while (size < bytes.size) {
+                            val n = input.read(bytes, size, bytes.size - size)
+                            if (n < 0) break
+                            size += n
+                        }
+                        // Every torrent is a dictionary in BitTorrent's own notation.
+                        require(size in 1..MOST_TORRENT && bytes[0] == 'd'.code.toByte())
+                        file.writeBytes(bytes.copyOf(size))
+                    }
+                    NewLink("", name.removeSuffix(".torrent"), file = file.path)
+                }.getOrNull()
+            }
+            if (link != null) offer(link) else Toast.makeText(this@MainActivity, R.string.not_a_torrent, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun pickTorrent() {
+        // Many apps don't know the type of these files.
+        runCatching { pickTorrent.launch(arrayOf("application/x-bittorrent", "application/octet-stream")) }
+    }
+
+    override fun device(on: Boolean) {
+        if (!on) return Device.stop(this)
+        // Android asks once whether this app may.
+        val question = VpnService.prepare(this)
+        if (question != null) allowVpn.launch(question) else Device.start(this)
     }
 
     private fun refresh(tick: Boolean = false) {
@@ -148,7 +209,7 @@ class MainActivity : ComponentActivity(), Actions {
                 speeds = now.items.filter { it.status == "running" }
                     .associate { it.id to (speeds[it.id].orEmpty() + it.speed).takeLast(SPEEDS) }
             }
-            val waiting = now.items.any { it.active } && !now.allowed
+            val waiting = now.items.any { it.alive } && !now.allowed
             if (waiting && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && mayWrite()) {
                 Transfer.start(this@MainActivity, now.items)
             }
@@ -162,8 +223,8 @@ class MainActivity : ComponentActivity(), Actions {
         adding = link
     }
 
-    override fun add(link: NewLink, relay: Boolean, connections: Int, wifiOnly: Boolean): Boolean {
-        if (!Downloads.add(link, relay, connections, wifiOnly)) return false
+    override fun add(link: NewLink, relay: Boolean, connections: Int, wifiOnly: Boolean, nightOnly: Boolean): Boolean {
+        if (!Downloads.add(link, relay, connections, wifiOnly, nightOnly)) return false
         adding = null
         val missing = buildList {
             if (!mayWrite()) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -214,12 +275,23 @@ class MainActivity : ComponentActivity(), Actions {
             Toast.makeText(this, R.string.file_gone, Toast.LENGTH_LONG).show()
             return
         }
+        if (file.isDirectory) return openFolder(file)
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
         try {
             val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
             startActivity(intent(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** A torrent of several files: shows their folder in the phone's own file app. */
+    private fun openFolder(folder: File) {
+        val uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/Prism Relay/${folder.name}")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, getString(R.string.files_in, folder.name), Toast.LENGTH_LONG).show()
         }
     }
 

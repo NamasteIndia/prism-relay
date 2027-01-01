@@ -133,7 +133,15 @@ def step(text):
     print(f"✓ {text}", flush=True)
 
 
+def root():
+    """To change the clock. Android's own images for emulators allow it."""
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(2)
+
+
 def main():
+    root()
     server = subprocess.Popen(["node", HERE / "server.mjs"], stdout=subprocess.PIPE, text=True)
     sums = {}
     for line in server.stdout:
@@ -285,6 +293,9 @@ def run(sums, api):
     step("it goes on where it was after the app was killed")
 
     browser()
+    night()
+    torrent()
+    device()
 
     # Android calls a phone's own network metered, as most are.
     sh("svc wifi disable")
@@ -339,6 +350,7 @@ def run(sums, api):
     tap_switch(0)
     time.sleep(1)
     shot("35-light")
+    sh("input keyevent 4")
     tap(find("Downloads"))
     time.sleep(1)
     shot("36-light")
@@ -402,6 +414,120 @@ def browser():
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
     step("switched on again, they are stopped again")
+    tap(find("Downloads"))
+
+
+def set_clock(text):
+    sh(f"date {text}")
+    time.sleep(1)
+
+
+def night():
+    sh("settings put global auto_time 0")
+    now = time.gmtime()
+    sh("setprop persist.sys.timezone UTC; cmd alarm set-timezone UTC", check=False)
+    day = time.strftime("%m%d", now)
+    year = time.strftime("%Y", now)
+    set_clock(f"{day}0030{year}.00")
+    share("http://127.0.0.1:9000/night.zip")
+    find(r"Only at night \(01:00 to 07:00\)")
+    tap_switch(2)
+    shot("40-night-add")
+    tap(find("Download"))
+    find("Waiting for the night")
+    shot("41-night-waiting")
+    time.sleep(3)
+    assert served("night.zip") == 0, "it didn't wait for the night"
+    sh("input keyevent 3")
+    time.sleep(6)
+    assert "TransferJob" not in sh(f"dumpsys activity services {APP}"), "something runs all day for the night"
+    sh("input keyevent 223")
+    set_clock(f"{day}0059{year}.57")
+    saved("night.zip", SUMS["night.zip"], 120)
+    step("a download waits for the night, and starts then with the app closed and the screen off")
+    sh("input keyevent 224; wm dismiss-keyguard", check=False)
+    set_clock(time.strftime("%m%d%H%M%Y.%S", time.gmtime()))
+    sh("settings put global auto_time 1")
+    time.sleep(2)
+    sh(f"am start -W -n {MAIN}")
+
+
+def torrent():
+    tap(find("Torrents"))
+    find("No torrents yet")
+    shot("42-torrents-empty")
+    tap(find("Share after finishing"))
+    name = "garden-film.mkv"
+    share("http://127.0.0.1:9000/garden-film.torrent")
+    find("Peers see")
+    time.sleep(1)
+    shot("43-torrent-add")
+    tap(find("Download"))
+    find(r".* of .*/s", 60)
+    shot("44-torrent")
+    tap(find("garden-film.*"))
+    find("Uploaded")
+    shot("45-torrent-details")
+    sh("input keyevent 4")
+    saved(name, SUMS[name], 120)
+    find("Sharing, ratio .*")
+    shot("46-sharing")
+    tap(find("Stop sharing"))
+    find("Finished, .*")
+    tap(find("Share after finishing"))
+    step("a torrent downloads from a peer, and is shared after that")
+
+
+def through_shell(address):
+    """What a program on the phone that isn't this app gets from a server."""
+    return sh(f"printf 'GET /stats HTTP/1.0\\r\\n\\r\\n' | timeout 6 nc -w 5 {address}", check=False)
+
+
+def device():
+    here, there = "10.0.2.2 9001", "203.0.113.7 80"
+    assert "200 OK" in through_shell(here)
+    assert "200 OK" not in through_shell(there)
+    config = HERE / "v2ray.json"
+    os.chmod("xray", 0o755)
+    start = lambda: subprocess.Popen(["./xray", "run", "-c", str(config)], stdout=open(shots / "v2ray.txt", "a"), stderr=subprocess.STDOUT)
+    server = start()
+    try:
+        tap(find("Device"))
+        find("Add a V2Ray or WireGuard server first")
+        shot("50-device")
+        tap(find("Add a server"))
+        type_into("Server link", "vless://b831381d-6324-4d53-ad4f-8cda48b30811@10.0.2.2:10443?encryption=none&type=tcp&security=none#Home")
+        shot("51-server")
+        tap(find("Add"))
+        find("Tap to connect")
+        tap(find("Connect"))
+        tap(find("(?i)ok"))  # Android's own question
+        find("Connected", 40)
+        time.sleep(1)
+        shot("52-connected")
+        assert "200 OK" in through_shell(there), "the phone's connections don't go through the server"
+        step("every program on the phone goes through the V2Ray server")
+        tap(find("All apps"))
+        find("Apps without a tick.*")
+        time.sleep(2)
+        shot("53-apps")
+        sh("input keyevent 4")
+        server.kill()
+        server.wait()
+        time.sleep(2)
+        assert "200 OK" not in through_shell(there) and "200 OK" not in through_shell("1.1.1.1 80")
+        step("nothing slips by while the server is gone")
+        server = start()
+        time.sleep(3)
+        assert "200 OK" in through_shell(there), "it doesn't go on when the server is back"
+        tap(find("Disconnect"))
+        find("Tap to connect")
+        time.sleep(1)
+        assert "200 OK" in through_shell(here)
+        assert "200 OK" not in through_shell(there)
+        step("disconnected, the phone connects by itself again")
+    finally:
+        server.kill()
     tap(find("Downloads"))
 
 

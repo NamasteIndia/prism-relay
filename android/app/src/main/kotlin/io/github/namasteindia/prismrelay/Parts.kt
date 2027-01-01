@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +74,13 @@ fun Logo(size: Dp) = Box(Modifier.size(size).clip(RoundedCornerShape(size * .23f
     Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(size * 1.55f))
 }
 
+/** Opens the settings. */
+val LocalSettings = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** What the phone's bars cover, for lists that reach under them. */
+@Composable
+fun systemBars() = WindowInsets.systemBars.asPaddingValues()
+
 /** A tab's heading. */
 @Composable
 fun Title(@StringRes text: Int, logo: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) = Row(
@@ -81,7 +93,19 @@ fun Title(@StringRes text: Int, logo: Boolean = false, actions: @Composable RowS
     }
     Text(stringResource(text), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.4).sp)
     actions()
+    IconButton(LocalSettings.current) { Glyph(R.drawable.ic_settings, stringResource(R.string.tab_settings)) }
 }
+
+/** What stands where a list has nothing to show. */
+@Composable
+fun Empty(@DrawableRes icon: Int, title: String, text: String?, top: Int = 96) =
+    Column(Modifier.fillMaxWidth().padding(top = top.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
+            Glyph(icon, size = 32.dp, tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(title, Modifier.padding(top = 18.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        if (text != null) Text(text, Modifier.width(270.dp), color = muted, textAlign = TextAlign.Center)
+    }
 
 /** The heading of a page with a way back. */
 @Composable

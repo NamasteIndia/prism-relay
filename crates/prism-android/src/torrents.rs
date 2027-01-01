@@ -60,7 +60,14 @@ pub(crate) fn magnet_name(url: &Url) -> Result<String, String> {
     for (k, v) in url.query_pairs() {
         match k.as_ref() {
             "dn" if !v.trim().is_empty() => name = Some(v.trim().to_owned()),
-            "xt" => hash = hash.or_else(|| v.strip_prefix("urn:btih:").map(str::to_owned)),
+            // In hexadecimal, or in base 32.
+            "xt" => {
+                hash = hash.or_else(|| {
+                    v.strip_prefix("urn:btih:")
+                        .filter(|h| matches!(h.len(), 40 | 32))
+                        .map(str::to_owned)
+                });
+            }
             _ => {}
         }
     }

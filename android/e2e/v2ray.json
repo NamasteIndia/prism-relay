@@ -1,0 +1,12 @@
+{
+  "log": { "loglevel": "info" },
+  "inbounds": [{
+    "listen": "127.0.0.1", "port": 10443, "protocol": "vless",
+    "settings": { "clients": [{ "id": "b831381d-6324-4d53-ad4f-8cda48b30811" }], "decryption": "none" }
+  }],
+  "outbounds": [
+    { "protocol": "freedom", "settings": { "finalRules": [{ "action": "allow" }] } },
+    { "tag": "here", "protocol": "freedom", "settings": { "redirect": "127.0.0.1:9001", "finalRules": [{ "action": "allow" }] } }
+  ],
+  "routing": { "rules": [{ "ip": ["203.0.113.7"], "outboundTag": "here" }] }
+}

@@ -51,6 +51,9 @@ object Prefs {
     /** Hosts on which the user turned blocking off. */
     var unshielded by Kept<Set<String>>({ it.getStringSet("unshielded", null)?.toSet() ?: emptySet() }, { e, v -> e.putStringSet("unshielded", v) })
 
+    /** Apps that stay outside the whole phone's tunnel. */
+    var outside by Kept<Set<String>>({ it.getStringSet("outside", null)?.toSet() ?: emptySet() }, { e, v -> e.putStringSet("outside", v) })
+
     var bookmarks by Kept<List<Bookmark>>(
         { f ->
             val all = JSONArray(f.getString("bookmarks", null) ?: "[]")

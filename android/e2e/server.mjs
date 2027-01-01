@@ -3,11 +3,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import { Readable } from "node:stream";
 
 const KEY = "test-key";
 const RATE = 300 * 1024; // bytes per second and connection
-const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20, "members.zip": 5 << 20, "small.zip": 3 << 20 };
+const SIZES = { "holiday-video-4k.mp4": 130 << 20, "notes.zip": 50 << 20, "members.zip": 5 << 20, "small.zip": 3 << 20, "night.zip": 3 << 20, "garden-film.mkv": 12 << 20 };
 // For the built-in browser: two scripts it has to block, a file only for those with the page's cookie, a video.
 const PAGE = `<!doctype html><meta name=viewport content="width=device-width"><title>Test page</title>
 <body style="font:20px sans-serif;padding:16px"><h1>Files</h1><p id=ran>checking</p>
@@ -21,8 +22,55 @@ const block = Buffer.alloc(1 << 20);
 for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
 const served = {};
 
+// A torrent, its tracker and the one peer that has it, at the address the emulator knows this computer by.
+const FILM = "garden-film.mkv";
+const PIECE = 256 << 10;
+const sha1 = (...parts) => parts.reduce((h, p) => h.update(p), createHash("sha1")).digest();
+const part = (at, length) => block.subarray(at % block.length, (at % block.length) + length);
+const pieces = Buffer.concat(Array.from({ length: SIZES[FILM] / PIECE }, (_, n) => sha1(part(n * PIECE, PIECE))));
+const info = Buffer.concat([
+  Buffer.from(`d6:lengthi${SIZES[FILM]}e4:name${FILM.length}:${FILM}12:piece lengthi${PIECE}e6:pieces${pieces.length}:`), pieces, Buffer.from("e"),
+]);
+const ANNOUNCE = "http://10.0.2.2:9000/announce";
+const TORRENT = Buffer.concat([Buffer.from(`d8:announce${ANNOUNCE.length}:${ANNOUNCE}4:info`), info, Buffer.from("e")]);
+
+net.createServer((peer) => {
+  let got = Buffer.alloc(0);
+  let met = false;
+  const message = (id, ...body) => {
+    const all = Buffer.concat([Buffer.from([id]), ...body]);
+    const size = Buffer.alloc(4);
+    size.writeUInt32BE(all.length);
+    peer.write(Buffer.concat([size, all]));
+  };
+  peer.on("error", () => {});
+  peer.on("data", (d) => {
+    got = Buffer.concat([got, d]);
+    if (!met) {
+      if (got.length < 68) return;
+      met = true;
+      got = got.subarray(68);
+      peer.write(Buffer.concat([Buffer.from("\x13BitTorrent protocol", "latin1"), Buffer.alloc(8), sha1(info), Buffer.from("-PR0001-abcdefghijkl")]));
+      message(5, Buffer.alloc(pieces.length / 20 / 8, 255));
+      message(1);
+    }
+    while (got.length >= 4 && got.length >= 4 + got.readUInt32BE(0)) {
+      const m = got.subarray(4, 4 + got.readUInt32BE(0));
+      got = got.subarray(4 + m.length);
+      if (m[0] !== 6) continue;
+      const [piece, from, length] = [1, 5, 9].map((at) => m.readUInt32BE(at));
+      // Slowly enough to be seen.
+      setTimeout(() => peer.writable && message(7, m.subarray(1, 9), part(piece * PIECE + from, length)), 400);
+    }
+  });
+}).listen(6881, "127.0.0.1");
+
 const files = (req, res) => {
   const name = req.url.slice(1);
+  if (name.startsWith("announce")) {
+    return res.end(Buffer.concat([Buffer.from("d8:intervali60e5:peers6:"), Buffer.from([10, 0, 2, 2, 6881 >> 8, 6881 & 255]), Buffer.from("e")]));
+  }
+  if (name === "garden-film.torrent") return res.writeHead(200, { "content-type": "application/x-bittorrent" }).end(TORRENT);
   if (name.startsWith("page")) {
     console.log("page:", req.url);
     return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);

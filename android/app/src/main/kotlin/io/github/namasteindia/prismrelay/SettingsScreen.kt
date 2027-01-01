@@ -1,8 +1,10 @@
 package io.github.namasteindia.prismrelay
 
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,14 +12,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -31,23 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
 const val REPOSITORY = "https://github.com/NamasteIndia/prism-relay"
 
 @Composable
-fun SettingsScreen(padding: PaddingValues, onPage: (String) -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     val c = LocalContext.current
-    Column(
-        Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
-        Arrangement.spacedBy(12.dp),
-    ) {
-        Title(R.string.tab_settings)
+    Page(stringResource(R.string.tab_settings), onBack) {
         val dark = isDark()
         ListPanel {
             Line(
@@ -82,12 +83,48 @@ fun SettingsScreen(padding: PaddingValues, onPage: (String) -> Unit) {
 
 /** When and how fast to download. */
 @Composable
-fun RulesScreen(onBack: () -> Unit) = Page(stringResource(R.string.rules), onBack) {
+fun RulesScreen(items: List<Item>, onBack: () -> Unit) = Page(stringResource(R.string.rules), onBack) {
     val set = Downloads.settings
     Heading(R.string.when_to_download)
     ListPanel {
         Choice(R.drawable.ic_globe, R.string.only_wifi, R.string.only_wifi_text, set.wifiOnly) { Downloads.save(set.copy(wifiOnly = it)) }
         Choice(R.drawable.ic_bolt, R.string.only_charging, R.string.only_charging_text, set.chargingOnly) { Downloads.save(set.copy(chargingOnly = it)) }
+    }
+    Heading(R.string.night_downloads)
+    Panel {
+        val c = LocalContext.current
+        fun choose(now: Int, done: (Int) -> Unit) =
+            TimePickerDialog(c, { _, h, m -> done(h * 60 + m) }, now / 60, now % 60, DateFormat.is24HourFormat(c)).show()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip(clock(set.nightFrom), false) { choose(set.nightFrom) { Downloads.save(set.copy(nightFrom = it)) } }
+            Text(stringResource(R.string.to))
+            Chip(clock(set.nightTo), false) { choose(set.nightTo) { Downloads.save(set.copy(nightTo = it)) } }
+        }
+        Row(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(7.dp)) {
+            for (day in DayOfWeek.entries) {
+                val bit = 1 shl (day.value - 1)
+                val on = set.nightDays and bit != 0
+                val name = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                Box(
+                    Modifier.weight(1f).height(36.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primaryContainer else card2)
+                        .toggleable(on) { Downloads.save(set.copy(nightDays = set.nightDays xor bit)) }.semantics { contentDescription = name },
+                    Alignment.Center,
+                ) {
+                    Text(
+                        day.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else muted,
+                    )
+                }
+            }
+        }
+        val waiting = items.filter { it.active && it.waitsFor == "night" }
+        Hint(
+            if (waiting.isEmpty()) stringResource(R.string.night_text)
+            else pluralStringResource(R.plurals.night_waiting, waiting.size, waiting.size),
+        )
+    }
+    ListPanel {
+        Choice(R.drawable.ic_moon, R.string.only_night, R.string.only_night_text, set.nightOnly) { Downloads.save(set.copy(nightOnly = it)) }
     }
     Heading(R.string.speed_limit)
     Panel {

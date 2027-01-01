@@ -143,7 +143,10 @@ fn the_key_stays_out_of_the_list() {
     );
     assert!(!state.to_string().contains("s3cret"));
     drop(c);
-    assert_eq!(call(&core(dir.path()), json!({"do": "settings"})), settings);
+    let kept = call(&core(dir.path()), json!({"do": "settings"}));
+    for (name, value) in settings.as_object().unwrap() {
+        assert_eq!(&kept[name], value, "{name}");
+    }
 }
 
 #[test]

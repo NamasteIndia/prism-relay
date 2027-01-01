@@ -8,6 +8,9 @@ val verifierVersion = providers.fileContents(layout.projectDirectory.file("../..
     Regex("name = \"rustls-platform-verifier-android\"\\s+version = \"([^\"]+)\"").find(it)!!.groupValues[1]
 }
 
+/** One APK for each kind of processor: the engines are large. Phones are arm64-v8a, emulators x86_64 (`-Pabi=x86_64`). */
+val abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
+
 android {
     namespace = "io.github.namasteindia.prismrelay"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -18,6 +21,7 @@ android {
         targetSdk = 36
         versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 1
         versionName = "1.0.0"
+        ndk { abiFilters += abi }
     }
 
     signingConfigs {
@@ -41,7 +45,7 @@ android {
 
     buildFeatures { buildConfig = true }
 
-    // The two libraries come from `cargo ndk` (android/README.md). Packed: unpacked ones must stay aligned in the
+    // The libraries come from `cargo ndk` and android/engine.sh (android/README.md). Packed: unpacked ones must stay aligned in the
     // APK, which many tools that sign it again break, and then it doesn't install.
     packaging { jniLibs.useLegacyPackaging = true }
 

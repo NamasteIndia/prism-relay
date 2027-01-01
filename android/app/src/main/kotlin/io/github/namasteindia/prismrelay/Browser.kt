@@ -384,7 +384,7 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
     /** Another app's link: asks first. A page can't choose the app's part that opens, nor reach private ones. */
     private fun leaveFor(url: String) {
         if (url.startsWith("magnet:")) {
-            Toast.makeText(activity, R.string.no_torrents, Toast.LENGTH_LONG).show()
+            onDownload(NewLink(url))
             return
         }
         val intent = runCatching { Intent.parseUri(url, Intent.URI_INTENT_SCHEME) }.getOrNull() ?: return

@@ -1,0 +1,73 @@
+package io.github.namasteindia.prismrelay
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import androidx.core.content.ContextCompat
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** The hours for downloads that wait for the night. */
+object Night {
+    private fun time(minutes: Int) = LocalTime.of(minutes / 60 % 24, minutes % 60)
+
+    /** Whether a night that begins on this day is one of the chosen ones. Monday is the lowest bit. */
+    private fun chosen(s: Settings, day: LocalDateTime) = s.nightDays shr (day.dayOfWeek.value - 1) and 1 == 1
+
+    /** Hours past midnight belong to the evening before, when the night began then. */
+    fun isNow(s: Settings, now: LocalDateTime): Boolean {
+        val at = now.hour * 60 + now.minute
+        return if (s.nightFrom < s.nightTo) at >= s.nightFrom && at < s.nightTo && chosen(s, now)
+        else at >= s.nightFrom && chosen(s, now) || at < s.nightTo && chosen(s, now.minusDays(1))
+    }
+
+    /** When the next one begins; null when no day is chosen. */
+    fun next(s: Settings, now: LocalDateTime): LocalDateTime? =
+        (0L..7).map { now.toLocalDate().plusDays(it).atTime(time(s.nightFrom)) }.firstOrNull { it > now && chosen(s, it) }
+
+    private fun alarm(c: Context) = PendingIntent.getBroadcast(
+        c, 3, Intent(c, NightReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Has Android wake the app when the night begins, if anything waits for it. */
+    fun arm(c: Context, items: List<Item>) {
+        val alarms = c.getSystemService(AlarmManager::class.java)
+        if (items.none { it.active && it.waitsFor == "night" }) return alarms.cancel(alarm(c))
+        val now = LocalDateTime.now()
+        // In the middle of one, such as after a restart of the phone: an alarm may start downloads, other events may not.
+        val at = if (isNow(Downloads.settings, now)) now.plusSeconds(5) else next(Downloads.settings, now) ?: return
+        val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, alarm(c))
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, alarm(c))
+        }
+    }
+}
+
+/** The night begins, or the phone was started, got another time, or a new version of the app. */
+class NightReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != null) {
+            // What waits is known only after the rules were looked at as if it were day.
+            Downloads.conditions(wifi = true, charging = true, night = false)
+            Night.arm(context, Downloads.state().items)
+            Transfer.look(context)
+            return
+        }
+        Transfer.look(context)
+        val state = Downloads.state()
+        if (state.allowed || state.items.none { it.active }) return
+        // A data transfer job can't be started from the background; the service can, from an alarm.
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, TransferService::class.java))
+        } catch (e: IllegalStateException) {
+            Log.w("PrismRelay", "the night's downloads were refused", e)
+        }
+    }
+}
