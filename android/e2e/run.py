@@ -43,6 +43,10 @@ def find(text, seconds=20):
     end = time.time() + seconds
     while True:
         nodes = screen()
+        # A slow emulator: "Pixel Launcher isn't responding".
+        if text != "Wait" and any("responding" in (n.get("text") or "") for n in nodes):
+            tap(find("Wait"))
+            continue
         for n in nodes:
             if any(re.fullmatch(text, n.get(a) or "", re.S) for a in ("text", "content-desc")):
                 return n
@@ -115,11 +119,15 @@ def main():
         (shots / "logcat.txt").write_bytes(adb("logcat", "-d", "-v", "time", check=False))
         (shots / "jobs.txt").write_bytes(adb("shell", f"dumpsys jobscheduler {APP}", check=False))
         server.kill()
+        if sys.exc_info()[0]:
+            log = (shots / "logcat.txt").read_text(errors="replace").splitlines()
+            print("\n".join([l for l in log if re.search(r"PrismRelay|AndroidRuntime|JobScheduler.*prismrelay", l)][-60:]))
     rest = server.stdout.read()
     assert "THE KEY" not in rest, rest
 
 
 def run(sums, api):
+    sh("settings put global hide_error_dialogs 1")
     sh("svc power stayon false; settings put system screen_off_timeout 600000; cmd uimode night yes", check=False)
     adb("reverse", "tcp:8787", "tcp:8787")
     adb("install", "-r", apk)
@@ -150,7 +158,6 @@ def run(sums, api):
     shot("3-share")
     assert served(video) == 0, "a shared link started by itself"
     tap(find("Download"))
-    tap(find("Downloads"))
     find(r".* of 1[34]\d.*/s")
     shot("4-running")
     step("a shared link downloads through the relay")
@@ -208,7 +215,6 @@ def run(sums, api):
     tap(find("Download"))
     saved("README.md", None, 60)
     step("HTTPS, directly")
-    tap(find("Downloads"))
     find("README.md")
     sh("cmd uimode night no", check=False)
     time.sleep(3)

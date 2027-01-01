@@ -115,7 +115,7 @@ fun AppScreen(
             RelayScreen(padding)
         }
     }
-    if (adding != null) AddSheet(adding, state.relayOn, onAdding, onAdd)
+    if (adding != null) AddSheet(adding, state.relayOn, onAdding) { url -> onAdd(url).also { if (it) tab = 0 } }
     state.items.find { it.id == shown }?.let { item ->
         DetailsSheet(item, { shown = null }, onPause, onResume, onOpen) { file -> shown = null; onRemove(item, file) }
     }
