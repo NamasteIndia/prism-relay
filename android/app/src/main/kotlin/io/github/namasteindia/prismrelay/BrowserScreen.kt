@@ -123,6 +123,16 @@ fun BrowserScreen(browser: Browser, padding: PaddingValues, act: Actions, onPage
             }
         }
     }
+    if (tab != null && browser.shield.failed) {
+        AlertDialog(
+            { browser.back(tab) },
+            { TextButton({ browser.shield.again() }) { Text(stringResource(R.string.retry)) } },
+            dismissButton = { TextButton({ browser.back(tab) }) { Text(stringResource(R.string.cancel)) } },
+            title = { Text(stringResource(R.string.shield_failed), fontSize = 18.sp) },
+            text = { Text(stringResource(R.string.shield_failed_text)) },
+            containerColor = card,
+        )
+    }
     if (showTabs) TabSheet(browser) { showTabs = false }
     if (showMedia && tab != null) MediaSheet(browser, tab) { showMedia = false }
     browser.held?.let { HeldSheet(browser, it) }

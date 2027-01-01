@@ -74,6 +74,7 @@ class Shield(app: Context) {
         override fun onConnect(new: WebExtension.Port) {
             port = new
             listening = false
+            ready = false
             new.setDelegate(object : WebExtension.PortDelegate {
                 override fun onPortMessage(message: Any, from: WebExtension.Port) {
                     if (message is JSONObject) answer(message, from)
@@ -83,6 +84,7 @@ class Shield(app: Context) {
                     if (port !== from) return
                     port = null
                     listening = false
+                    ready = false
                 }
             })
         }
@@ -96,22 +98,49 @@ class Shield(app: Context) {
         }
     }
 
+    /** Counts the changes of the proxy: only the last one's end counts. */
+    private var change = 0
+
+    /** Whether pages go through the whole device's server. */
+    var byDevice = false
+        private set
+
+    private var isSettled = false
+    private var hasProxy = false
+
+    /** Pages wait for the blocking and the proxy. When one of them couldn't be set up they don't load at all. */
+    var failed by mutableStateOf(false)
+        private set
+
     init {
         apply()
+        start()
+        proxy()
+    }
+
+    /** The user wants to try it again. */
+    fun again() {
+        failed = false
+        if (!isSettled) start()
+        if (!hasProxy) proxy()
+    }
+
+    private fun fail(what: String, e: Throwable?) {
+        Log.e(TAG, what, e)
+        failed = true
+    }
+
+    private fun start() {
         runtime.webExtensionController.ensureBuiltIn("resource://android/assets/shield/", "shield@prism-relay.app").accept(
             { ext ->
                 extension = ext
                 ext?.setMessageDelegate(messages, "browser")
                 // This starts the extension again, and until then it stops nothing.
                 if (ext == null || ext.metaData.allowedInPrivateBrowsing) settled()
-                else runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true).accept({ settled() }, {
-                    Log.e(TAG, "private tabs aren't protected", it)
-                    settled()
-                })
+                else runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true).accept({ settled() }, { fail("private tabs aren't protected", it) })
             },
-            { Log.e(TAG, "the browser's blocking didn't start", it) },
+            { fail("the browser's blocking didn't start", it) },
         )
-        proxy().accept({ proxied() }, { Log.e(TAG, "the browser's proxy wasn't set", it) })
     }
 
     /** What a page's own script says reaches only the delegate of its session. */
@@ -119,25 +148,18 @@ class Shield(app: Context) {
         extension?.let { session.webExtensionController.setMessageDelegate(it, messages, "browser") }
     }
 
-    private var isSettled = false
-
     private fun settled() {
         isSettled = true
-        go()
-    }
-
-    private var hasProxy = false
-
-    private fun proxied() {
-        hasProxy = true
         go()
     }
 
     private fun go() {
         if (ready || !listening || !isSettled || !hasProxy) return
         ready = true
-        queue.forEach { it() }
+        failed = false
+        val waiting = queue.toList()
         queue.clear()
+        waiting.forEach { it() }
     }
 
     /** Runs it once nothing can load past the blocking or the proxy any more. */
@@ -146,8 +168,12 @@ class Shield(app: Context) {
     }
 
     /** The app itself is outside the whole phone's tunnel, so its browser goes to the engine by itself. Never directly then. */
-    fun proxy(): GeckoResult<Void> {
+    fun proxy() {
         val port = Device.port
+        val mine = ++change
+        byDevice = port != null
+        hasProxy = false
+        ready = false
         val user = GeckoPreferenceController.PREF_BRANCH_USER
         fun set(name: String, value: Any) = when (value) {
             is Int -> GeckoPreferenceController.setGeckoPref(name, value, user)
@@ -164,7 +190,12 @@ class Shield(app: Context) {
             set("media.peerconnection.ice.proxy_only", port != null),
             set("network.proxy.type", if (port != null) 1 else 5),
         )
-        return GeckoResult.allOf(all).then { GeckoResult<Void>().apply { complete(null) } }
+        GeckoResult.allOf(all).accept({
+            if (mine == change) {
+                hasProxy = true
+                go()
+            }
+        }, { if (mine == change) fail("the browser's proxy wasn't set", it) })
     }
 
     /** The switches that Mozilla's engine has itself. */

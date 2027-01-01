@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import java.net.URLDecoder
 
 /** The code Prism Relay shows on the PC (`pairingLink` in app/src/lib/relay.ts): a relay's addresses and its key. */
 object Pairing {
@@ -26,13 +27,22 @@ object Pairing {
     fun read(text: String, now: Settings): Settings? {
         val link = Uri.parse(text.trim())
         if (link.scheme != "prism-relay" || link.host != "pair") return null
-        fun one(name: String) = link.getQueryParameter(name).orEmpty().trim()
-        fun web(url: String) = url.startsWith("https://") || url.startsWith("http://127.0.0.1")
+        // As a form writes it: a plus is a space, and a plus itself is %2B.
+        val all = runCatching {
+            link.encodedQuery.orEmpty().split('&').map { part ->
+                fun read(s: String) = URLDecoder.decode(s, "UTF-8").trim()
+                read(part.substringBefore('=')) to read(part.substringAfter('=', ""))
+            }
+        }.getOrNull() ?: return null
+        fun one(name: String) = all.firstOrNull { it.first == name }?.second.orEmpty()
+        fun web(url: String) = Uri.parse(url).run {
+            userInfo == null && (scheme == "https" && !host.isNullOrEmpty() || scheme == "http" && host == "127.0.0.1")
+        }
         if (!web(one("u")) || one("k").isEmpty()) return null
         val known = Regions.all.map { it.id }.toSet()
         val account = one("a").takeIf { Regex("[A-Za-z0-9-]+").matches(it) }
         val usual = if (account == null) emptyList() else one("c").split(' ').map { it to "https://prism-relay-$it.$account.workers.dev/" }
-        val others = link.getQueryParameters("x").map { it.substringBefore(' ') to it.substringAfter(' ', "") }
+        val others = all.filter { it.first == "x" }.map { (_, it) -> it.substringBefore(' ') to it.substringAfter(' ', "") }
         val regions = (usual + others).filter { (id, url) -> id in known && web(url) }.toMap()
         return now.copy(relayOn = true, relayUrl = one("u"), relayKey = one("k"), regions = regions, region = one("r").takeIf { it in regions }.orEmpty())
     }

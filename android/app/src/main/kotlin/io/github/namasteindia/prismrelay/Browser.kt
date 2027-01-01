@@ -107,6 +107,8 @@ class Browser private constructor(val app: Context) {
     val history = History(app)
     val logins by lazy { Logins(app) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** One after the other, so that what was cleared doesn't come back with a visit noted just before. */
+    private val writing = Dispatchers.IO.limitedParallelism(1)
     private val kept = File(app.noBackupFilesDir, "tabs.json")
 
     data class Held(val link: String?, val image: String?, val media: String?)
@@ -155,6 +157,8 @@ class Browser private constructor(val app: Context) {
         tab.url = url
         show(tab)
         shield.whenReady {
+            // Closed while it waited.
+            if (tab !in tabs) return@whenReady
             if (!tab.session.isOpen) tab.session.open(shield.runtime)
             tab.session.loadUri(url)
         }
@@ -171,12 +175,14 @@ class Browser private constructor(val app: Context) {
             found = null
         }
         current = tab
+        if (begun) addons.showActions()
         if (tab == null) return
         private = tab.private
         if (tab.asleep) {
             tab.asleep = false
             shield.whenReady {
-                tab.session.open(shield.runtime)
+                if (tab !in tabs) return@whenReady
+                if (!tab.session.isOpen) tab.session.open(shield.runtime)
                 val state = tab.state
                 if (state != null) tab.session.restoreState(state) else tab.session.loadUri(tab.url)
                 wake(tab)
@@ -247,16 +253,31 @@ class Browser private constructor(val app: Context) {
 
     fun allow(p: ContentPermission, value: Int) = shield.runtime.storageController.setPermission(p, value)
 
-    /** After the whole phone's tunnel came or went. */
+    /** After the whole phone's tunnel came or went. Open pages start again through it: their connections went directly. */
     fun proxy() {
-        if (begun) shield.proxy()
+        if (!begun) return
+        val came = Device.port != null && !shield.byDevice
+        shield.proxy()
+        if (came) shield.whenReady { tabs.forEach { if (it.session.isOpen) it.session.reload() } }
     }
 
     fun clear() {
         closeAll()
-        kept.delete()
-        history.clear()
+        scope.launch(writing) { kept.delete() }
+        clearHistory()
         shield.runtime.storageController.clearData(StorageController.ClearFlags.ALL)
+    }
+
+    fun clearHistory(then: () -> Unit = {}) {
+        scope.launch {
+            withContext(writing) { history.clear() }
+            then()
+        }
+    }
+
+    /** Another part of the app comes to the screen. */
+    fun leaveFull() {
+        if (full) current?.session?.exitFullScreen()
     }
 
     fun back(tab: Tab) {
@@ -286,12 +307,12 @@ class Browser private constructor(val app: Context) {
     private fun keep() {
         val list = tabs.filter { !it.private && it.url.startsWith("http") }
         if (Prefs.forget || list.isEmpty()) {
-            kept.delete()
+            scope.launch(writing) { kept.delete() }
             return
         }
         val json = JSONArray(list.map { JSONObject().put("url", it.url).put("title", it.title).put("state", it.state?.toString()) })
         val at = list.indexOf(current)
-        scope.launch(Dispatchers.IO) { kept.writeText(JSONObject().put("tabs", json).put("current", at).toString()) }
+        scope.launch(writing) { kept.writeText(JSONObject().put("tabs", json).put("current", at).toString()) }
     }
 
     /** The tabs of the last time, which load when they are looked at. */
@@ -337,15 +358,17 @@ class Browser private constructor(val app: Context) {
     private fun save(body: InputStream, name: String) {
         scope.launch {
             val file = withContext(Dispatchers.IO) {
+                var free: File? = null
                 runCatching {
                     @Suppress("DEPRECATION")
                     val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Prism Relay").apply { mkdirs() }
                     val (stem, end) = name.substringBeforeLast('.') to name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
-                    val free = generateSequence(0) { it + 1 }.map { File(folder, if (it == 0) name else "$stem ($it)$end") }.first { it.createNewFile() }
-                    body.use { from -> free.outputStream().use { from.copyTo(it) } }
-                    MediaScannerConnection.scanFile(app, arrayOf(free.path), null, null)
-                    free
-                }.getOrNull()
+                    val new = generateSequence(0) { it + 1 }.map { File(folder, if (it == 0) name else "$stem ($it)$end") }.first { it.createNewFile() }
+                    free = new
+                    new.outputStream().use { body.copyTo(it) }
+                    MediaScannerConnection.scanFile(app, arrayOf(new.path), null, null)
+                    new
+                }.onFailure { free?.delete() }.also { runCatching { body.close() } }.getOrNull()
             }
             Toast.makeText(app, if (file != null) app.getString(R.string.saved_as, file.name) else app.getString(R.string.not_saved), Toast.LENGTH_LONG).show()
         }
@@ -467,7 +490,7 @@ class Browser private constructor(val app: Context) {
             tab.title = title.orEmpty()
             if (!tab.private && Prefs.keepHistory && tab.url.startsWith("http") && tab.title.isNotEmpty()) {
                 val (url, name) = tab.url to tab.title
-                scope.launch(Dispatchers.IO) { history.add(url, name) }
+                scope.launch(writing) { history.add(url, name) }
             }
         }
 

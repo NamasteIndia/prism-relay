@@ -50,6 +50,10 @@ class DeviceService : VpnService() {
     private var work: Job? = null
     private var tunnel: ParcelFileDescriptor? = null
 
+    /** Opening and closing the tunnel take turns, and one that was ended meanwhile no longer opens. */
+    private val turns = Any()
+    private var turn = 0
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Device.isStop(intent)) {
             end()
@@ -70,7 +74,8 @@ class DeviceService : VpnService() {
     }
 
     private suspend fun run() {
-        val (port, error) = withContext(Dispatchers.IO) { open() }
+        val mine = synchronized(turns) { ++turn }
+        val (port, error) = withContext(Dispatchers.IO) { synchronized(turns) { if (mine == turn) open() else null to null } }
         Device.port = port
         Browser.now()?.proxy()
         if (port == null) {
@@ -122,9 +127,12 @@ class DeviceService : VpnService() {
 
     private fun end(keepError: Boolean = false) {
         work?.cancel()
-        Downloads.disconnect()
-        tunnel?.close()
-        tunnel = null
+        synchronized(turns) {
+            turn++
+            Downloads.disconnect()
+            tunnel?.close()
+            tunnel = null
+        }
         Device.port = null
         Browser.now()?.proxy()
         if (!keepError) Device.now = DeviceState()
@@ -136,7 +144,7 @@ class DeviceService : VpnService() {
     override fun onRevoke() = end()
 
     override fun onDestroy() {
-        if (tunnel != null) end()
+        if (tunnel != null || work?.isActive == true) end()
         work?.cancel()
         super.onDestroy()
     }

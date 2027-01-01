@@ -1,5 +1,6 @@
 package io.github.namasteindia.prismrelay
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -62,7 +63,7 @@ data class NewLink(
     val file: String? = null,
 ) {
     val isTorrent get() = file != null || url.startsWith("magnet:", ignoreCase = true) ||
-        url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+        Uri.parse(url.trim()).encodedPath.orEmpty().endsWith(".torrent", ignoreCase = true)
 }
 
 data class Settings(
@@ -181,7 +182,13 @@ object Downloads {
     }
 
     /** Takes server links or a WireGuard configuration. Null when that worked, else why not. */
-    fun addServers(text: String): String? = ask("addServers", "text" to text).let { if (it.has("error")) it.getString("error") else null }
+    fun addServers(text: String): String? {
+        val answer = ask("addServers", "text" to text)
+        if (answer.has("error")) return answer.getString("error")
+        // The first of them is the chosen one now.
+        load()
+        return null
+    }
 
     fun removeServer(n: Int) {
         ask("removeServer", "n" to n)

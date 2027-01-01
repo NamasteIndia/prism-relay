@@ -149,7 +149,13 @@ fn keep_running(
             };
             n.error = Some(why);
         }
-        std::thread::sleep(Duration::from_secs(u64::from(failed.min(10)) * 2));
+        // In small steps, so that the tunnel isn't held open after the connection ended.
+        for _ in 0..failed.min(10) * 8 {
+            if lock(now).run != run {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
     }
 }
 

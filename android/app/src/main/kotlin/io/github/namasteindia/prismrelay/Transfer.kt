@@ -158,6 +158,7 @@ class TransferJob : JobService() {
 class TransferService : Service() {
     private var following: Job? = null
     private var awake: PowerManager.WakeLock? = null
+    private var timeUp = false
 
     override fun onBind(intent: Intent?) = null
 
@@ -200,12 +201,17 @@ class TransferService : Service() {
     /** Android 15 and later allow six hours a day in the background. What is left goes on with the next start. */
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.i(TAG, "the transfer service's time is up")
+        timeUp = true
         stopSelf()
     }
 
     override fun onDestroy() {
         val lock = awake
-        Transfer.hold(following) { lock?.release() }
+        val c = applicationContext
+        Transfer.hold(following) {
+            lock?.release()
+            if (timeUp) Night.armAll(c, later = true)
+        }
         super.onDestroy()
     }
 }

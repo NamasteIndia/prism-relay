@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,6 +106,7 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
         return
     }
     BackHandler(pages.isNotEmpty()) { back() }
+    LaunchedEffect(tab) { if (tab != BROWSER) browser.leaveFull() }
     CompositionLocalProvider(LocalSettings provides { open("settings") }) {
         AnimatedContent(pages.lastOrNull(), label = "page") { now ->
             val item = state.items.find { it.id == now }
@@ -119,7 +121,7 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
                 now == "apps" -> AppsScreen(act, back)
                 item != null -> DetailsScreen(item, speeds[item.id].orEmpty(), back, act)
                 else -> Scaffold(
-                    bottomBar = { if (!browser.full) Tabs(tab, onTab) },
+                    bottomBar = { if (!browser.full || tab != BROWSER) Tabs(tab, onTab) },
                     floatingActionButton = {
                         if (tab == DOWNLOADS) AddButton(R.string.add_link, act)
                         if (tab == TORRENTS) AddButton(R.string.add_magnet, act)

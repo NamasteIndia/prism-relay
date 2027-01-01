@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -28,6 +30,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,7 +66,7 @@ fun HistoryScreen(browser: Browser, onBack: () -> Unit, onOpen: (String) -> Unit
     var change by remember { mutableStateOf(0) }
     LaunchedEffect(words, change) { list = withContext(Dispatchers.IO) { browser.history.find(words, 300) } }
     Browse(R.string.history, list, if (Prefs.keepHistory) R.string.history_empty else R.string.history_off, onBack, {
-        TextButton({ browser.history.clear(); change++ }) { Text(stringResource(R.string.clear)) }
+        TextButton({ browser.clearHistory { change++ } }) { Text(stringResource(R.string.clear)) }
     }, {
         Column {
             Field(words, { words = it }, R.string.search)
@@ -122,6 +125,16 @@ fun AddonsScreen(browser: Browser, onBack: () -> Unit, onOpen: (String) -> Unit)
                         }
                         Toggle(e.metaData.enabled) { addons.enable(e, it) }
                     }
+                    if (e.metaData.enabled) {
+                        val secret = e.metaData.allowedInPrivateBrowsing
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(secret) { addons.allowPrivate(e, it) }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(secret, null, Modifier.padding(end = 10.dp))
+                            Text(stringResource(R.string.in_private_tabs), fontSize = 14.sp)
+                        }
+                    }
                     Row {
                         if (e.metaData.optionsPageUrl != null && e.metaData.enabled) TextButton({ addons.options(e); onOpen("") }) { Text(stringResource(R.string.tab_settings)) }
                         TextButton({ addons.remove(e) }) { Text(stringResource(R.string.remove_addon), color = MaterialTheme.colorScheme.error) }
@@ -174,10 +187,13 @@ fun AddonButtons(browser: Browser, onTap: () -> Unit) {
 fun AddonPopup(browser: Browser) {
     val session = browser.addons.popup ?: return
     ModalBottomSheet({ browser.addons.closePopup() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = card) {
-        AndroidView(
-            { c -> FrameLayout(c).apply { addView(GeckoView(c).apply { setSession(session) }, FrameLayout.LayoutParams(-1, -1)) } },
-            Modifier.fillMaxWidth().height(480.dp),
-            onRelease = { (it.getChildAt(0) as GeckoView).releaseSession() },
-        )
+        // Another add-on's page gets a view of its own.
+        key(session) {
+            AndroidView(
+                { c -> FrameLayout(c).apply { addView(GeckoView(c).apply { setSession(session) }, FrameLayout.LayoutParams(-1, -1)) } },
+                Modifier.fillMaxWidth().height(480.dp),
+                onRelease = { (it.getChildAt(0) as GeckoView).releaseSession() },
+            )
+        }
     }
 }

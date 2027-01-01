@@ -13,7 +13,7 @@ use prism_torrent::{
 use tokio::sync::Notify;
 
 use crate::core::{Inner, State};
-use crate::store::{Item, Settings, Status, Torrent, Wish};
+use crate::store::{Item, Status, Torrent, Wish};
 
 /// Torrents that download at the same time. Shared ones don't count.
 const AT_ONCE: usize = 3;
@@ -53,8 +53,8 @@ pub(crate) struct Run {
     /// Asks it to stop.
     pub stop: Arc<Notify>,
     pub now: Option<TorrentProgress>,
-    /// It was taken off the list: what to delete once the session has let go of it.
-    pub delete: Option<Torrent>,
+    /// It was taken off the list: what it was, and whether its files go too once the session has let go of it.
+    pub gone: Option<(Torrent, bool)>,
 }
 
 /// Whether `url` leads to a torrent instead of a file.
@@ -102,6 +102,18 @@ impl State {
             (_, Some(port)) => Route::Device(port),
             _ => Route::Direct,
         }
+    }
+
+    /// Whether another entry of the list is the same torrent. With `unfinished`, only one that still needs the session.
+    fn has_twin(&self, id: &str, hash: &str, unfinished: bool) -> bool {
+        self.saved.items.iter().any(|i| {
+            i.id != id
+                && (!unfinished || i.status != Status::Done)
+                && i.torrent
+                    .as_ref()
+                    .and_then(|t| t.hash.as_ref())
+                    .is_some_and(|h| h.eq_ignore_ascii_case(hash))
+        })
     }
 
     /// Asks every torrent to stop. They start again once all have, by the new route.
@@ -181,12 +193,22 @@ impl Inner {
         };
         let (hash, goes_on) = {
             let mut st = self.lock();
+            // Taken off the list while it ran: only the run still knows which one it was.
+            let gone = st
+                .torrents
+                .get(&id)
+                .and_then(|r| r.gone.as_ref()?.0.hash.clone());
             let item = st.item(&id);
-            (
-                item.as_ref().and_then(|i| i.torrent.as_ref()?.hash.clone()),
-                // Paused or waiting; else the session has nothing more to do with it.
-                item.is_some_and(|i| i.status != Status::Done) && !matches!(result, Some(Ok(()))),
-            )
+            let hash = item
+                .as_ref()
+                .and_then(|i| i.torrent.as_ref()?.hash.clone())
+                .or(gone);
+            // Paused or waiting; else the session has nothing more to do with it.
+            let goes_on =
+                item.is_some_and(|i| i.status != Status::Done) && !matches!(result, Some(Ok(())));
+            // Another entry goes on with it.
+            let hash = hash.filter(|h| !st.has_twin(&id, h, true));
+            (hash, goes_on)
         };
         let engine = self.session.lock().await.as_ref().map(|s| s.engine.clone());
         if let (Some(engine), Some(hash)) = (engine, hash) {
@@ -197,7 +219,9 @@ impl Inner {
             };
         }
         let mut st = self.lock();
-        if let Some(t) = st.torrents.remove(&id).and_then(|r| r.delete) {
+        if let Some((t, true)) = st.torrents.remove(&id).and_then(|r| r.gone)
+            && !t.hash.as_ref().is_some_and(|h| st.has_twin(&id, h, false))
+        {
             delete_files(&self.downloads, &t);
         }
         if let Some(i) = st.item(&id) {
@@ -216,7 +240,7 @@ impl Inner {
     }
 
     /// Runs a torrent until it is done, with the sharing that follows. Dropped when it has to stop.
-    async fn carry(&self, id: &str) -> Result<(), String> {
+    async fn carry(self: &Arc<Self>, id: &str) -> Result<(), String> {
         let text = |e: anyhow::Error| format!("{e:#}");
         let engine = self.session().await?;
         let (url, known, wish) = {
@@ -269,7 +293,7 @@ impl Inner {
     }
 
     /// Notes how far a torrent is. True when there is nothing left to do.
-    fn progress(&self, id: &str, p: &TorrentProgress, before: u64, save: bool) -> bool {
+    fn progress(self: &Arc<Self>, id: &str, p: &TorrentProgress, before: u64, save: bool) -> bool {
         let mut st = self.lock();
         let (share, percent) = {
             let s = &st.saved.settings;
@@ -291,16 +315,34 @@ impl Inner {
             t.uploaded = uploaded;
         }
         let mut done = false;
+        let mut shares = false;
         let mut changed = save;
         if p.finished && p.state != TorrentState::Initializing {
             done = !share || uploaded * 100 >= p.total * percent;
             if !done && i.status == Status::Running {
                 i.status = Status::Sharing;
+                shares = true;
                 changed = true;
+            }
+        }
+        // Other rules hold for sharing than for downloading.
+        if shares && st.item(id).is_some_and(|i| i.status == Status::Sharing) {
+            let waits = st
+                .saved
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .is_some_and(|i| st.waits_for(i).is_some());
+            if waits {
+                st.stop(id);
             }
         }
         if changed {
             self.save(&mut st);
+        }
+        if shares {
+            // It no longer takes the place of one that waits.
+            self.fill(&mut st);
         }
         done
     }
@@ -386,7 +428,7 @@ impl Inner {
                 .filter(|i| i.status != Status::Done)
                 .filter_map(|i| i.torrent.as_ref()?.hash.clone())
                 .collect();
-            (st.route(), st.saved.settings.speed_limit, keep)
+            (st.route(), (st.rate, st.saved.settings.speed_limit), keep)
         };
         if let Some(s) = session.as_ref().filter(|s| s.route == route) {
             return Ok(s.engine.clone());
@@ -424,7 +466,7 @@ impl Inner {
         )
         .await
         .map_err(|e| format!("{e:#}"))?;
-        engine.set_limits(limit, limit);
+        engine.set_limits(limit.0, limit.1);
         let engine = Arc::new(engine);
         *session = Some(Session {
             engine: engine.clone(),
@@ -441,11 +483,33 @@ impl Inner {
         }
     }
 
-    pub(crate) fn limit_torrents(self: &Arc<Self>, settings: &Settings) {
-        let (me, limit) = (self.clone(), settings.speed_limit);
+    /// Files and torrents have a limiter each: while both download, each gets half of what the user allows.
+    pub(crate) fn share_limit(self: &Arc<Self>, st: &mut State) {
+        let all = st.saved.settings.speed_limit;
+        let torrents = st
+            .saved
+            .items
+            .iter()
+            .any(|i| i.status == Status::Running && st.torrents.contains_key(&i.id));
+        let rate = if torrents && !st.runs.is_empty() {
+            all.div_ceil(2)
+        } else {
+            all
+        };
+        if (st.rate, st.uploads) == (rate, all) {
+            return;
+        }
+        (st.rate, st.uploads) = (rate, all);
+        self.engine.global_limiter().set_rate(rate);
+        let me = self.clone();
         tokio::spawn(async move {
             if let Some(s) = me.session.lock().await.as_ref() {
-                s.engine.set_limits(limit, limit);
+                // Read only now, or an earlier change could come last.
+                let (down, up) = {
+                    let st = me.lock();
+                    (st.rate, st.uploads)
+                };
+                s.engine.set_limits(down, up);
             }
         });
     }
@@ -457,13 +521,20 @@ impl Inner {
             let _ = std::fs::remove_file(file);
         }
         if let Some(run) = st.torrents.get_mut(&item.id) {
-            run.delete = delete.then_some(t);
+            run.gone = Some((t, delete));
             run.stop.notify_one();
             return;
         }
+        // The same torrent can be there twice, when it was added again after it had finished.
+        let twin = |unfinished| {
+            t.hash
+                .as_ref()
+                .is_some_and(|h| st.has_twin(&item.id, h, unfinished))
+        };
+        let (keep, delete) = (twin(true), delete && !twin(false));
         let me = self.clone();
         tokio::spawn(async move {
-            if let (Some(s), Some(hash)) = (me.session.lock().await.as_ref(), &t.hash) {
+            if !keep && let (Some(s), Some(hash)) = (me.session.lock().await.as_ref(), &t.hash) {
                 let _ = s.engine.remove(hash, false).await;
             }
             if delete {

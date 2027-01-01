@@ -138,8 +138,10 @@ fun DeviceScreen(padding: PaddingValues, act: Actions, onApps: () -> Unit) {
     }
     if (adding) {
         AddServer({ adding = false }) {
+            val before = servers.getOrNull(set.server)
             servers = Downloads.servers()
             adding = false
+            if (servers.getOrNull(Downloads.settings.server) != before) again()
         }
     }
 }

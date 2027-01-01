@@ -46,6 +46,10 @@ pub(crate) struct State {
     pub(crate) torrents: HashMap<String, Run>,
     /// Torrents have to stop before they start again by another route.
     pub(crate) rerouting: bool,
+    /// Bytes a second that files may use, and that torrents may, each by itself; 0 is no limit.
+    pub(crate) rate: u64,
+    /// The same for what torrents upload.
+    pub(crate) uploads: u64,
     /// The port of the V2Ray engine while the whole device goes through it. The app's own connections don't get there
     /// by themselves: it is left out of its own tunnel.
     pub(crate) device: Option<u16>,
@@ -117,6 +121,8 @@ impl Core {
                 torrents_dir: data.join("torrents"),
                 session: tokio::sync::Mutex::new(None),
                 state: Mutex::new(State {
+                    rate: saved.settings.speed_limit,
+                    uploads: saved.settings.speed_limit,
                     saved,
                     runs: HashMap::new(),
                     allowed: false,
@@ -301,8 +307,6 @@ impl Core {
         self.inner
             .engine
             .update_config(engine_config(&s, st.device));
-        self.inner.engine.global_limiter().set_rate(s.speed_limit);
-        self.inner.limit_torrents(&s);
         let route = st.route();
         st.saved.settings = s;
         if st.route() != route {
@@ -622,6 +626,7 @@ impl Inner {
     pub(crate) fn fill(self: &Arc<Self>, st: &mut State) {
         self.fill_files(st);
         self.fill_torrents(st);
+        self.share_limit(st);
     }
 
     /// Starts waiting downloads, the oldest first, while there is room.

@@ -38,6 +38,11 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.Autocomplete
 import org.mozilla.geckoview.GeckoResult
@@ -49,6 +54,7 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 class Prompts(private val browser: Browser) {
     /** One after the other; the first is shown. */
     val open = mutableStateListOf<Ask>()
+    private val scope = MainScope()
 
     class Ask(
         val title: String?,
@@ -74,7 +80,9 @@ class Prompts(private val browser: Browser) {
 
     private fun <T : PromptDelegate.BasePrompt> T.show(ask: (done: (PromptResponse) -> Unit) -> Ask): GeckoResult<PromptResponse> {
         val result = GeckoResult<PromptResponse>()
-        val shown = ask { if (!isComplete) result.complete(it) }
+        // Asked once: whoever takes a question off `open` answers it. `isComplete` says nothing here, as it is set
+        // by making the answer.
+        val shown = ask { result.complete(it) }
         setDelegate(object : PromptDelegate.PromptInstanceDelegate {
             // The page took it back.
             override fun onPromptDismiss(prompt: PromptDelegate.BasePrompt) {
@@ -143,7 +151,7 @@ class Prompts(private val browser: Browser) {
                 }
                 p.type == PromptDelegate.DateTimePrompt.Type.TIME -> {
                     val time = runCatching { LocalTime.parse(now) }.getOrDefault(LocalTime.now())
-                    TimePickerDialog(activity, { _, h, m -> done("%02d:%02d".format(h, m)) }, time.hour, time.minute, DateFormat.is24HourFormat(activity)).run {
+                    TimePickerDialog(activity, { _, h, m -> done("%02d:%02d".format(Locale.ROOT, h, m)) }, time.hour, time.minute, DateFormat.is24HourFormat(activity)).run {
                         setOnCancelListener { done(null) }
                         show()
                     }
@@ -191,8 +199,10 @@ class Prompts(private val browser: Browser) {
             if (p.type == PromptDelegate.FilePrompt.Type.MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             val result = GeckoResult<PromptResponse>()
             host.pickFile(intent) { picked ->
-                val files = picked.mapNotNull { copyOf(host.activity, it) }
-                if (!p.isComplete) result.complete(if (files.isEmpty()) p.dismiss() else p.confirm(host.activity, files.toTypedArray()))
+                scope.launch {
+                    val files = withContext(Dispatchers.IO) { picked.mapNotNull { copyOf(app(), it) } }
+                    if (!p.isComplete) result.complete(if (files.isEmpty()) p.dismiss() else p.confirm(app(), files.toTypedArray()))
+                }
             }
             return result
         }

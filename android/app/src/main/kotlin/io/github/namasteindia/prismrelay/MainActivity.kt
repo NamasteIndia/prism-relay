@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity(), Actions, BrowserHost {
     /** A page that fills the screen, such as with a video: without the phone's bars too. */
     @Composable
     private fun Fullscreen() {
-        if (!browser.full) return
+        if (!browser.full || tab != BROWSER) return
         DisposableEffect(Unit) {
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -243,6 +243,8 @@ class MainActivity : ComponentActivity(), Actions, BrowserHost {
     private fun mayWrite() = Build.VERSION.SDK_INT >= 30 || granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
 
     override fun offer(link: NewLink?) {
+        // A .torrent file nobody added isn't needed any more.
+        adding?.file?.takeIf { it != link?.file }?.let { File(it).delete() }
         adding = link
     }
 

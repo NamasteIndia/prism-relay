@@ -83,6 +83,10 @@ def type_into(label, text):
             return
         sh("input keyevent 123 " + " ".join(["67"] * (len(text) + 5)))
         sh("input text " + shlex.quote(text))
+        time.sleep(1.5)
+    fields = read()
+    if any(f == text or f == "•" * len(text) for f in fields):
+        return
     raise SystemExit(f"can't type into {label}: {fields}")
 
 
@@ -464,6 +468,17 @@ def browser():
     time.sleep(2)
     assert not any("advert" == (n.get("text") or "") for n in screen())
     shot("21-garden")
+    address("http://site.localhost:9001/ask")
+    for question, answer, said in [("Is it raining\\?", "OK", "rain: true"), ("And now\\?", "Cancel", "now: false")]:
+        find(question)
+        tap(find(answer))
+        find(said)
+    find("What is your name\\?")
+    type_into("Answer", "Ada")
+    hide_keyboard()
+    tap(find("OK"))
+    find("name: Ada")
+    step("a page gets the answers to its questions")
     address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
     time.sleep(4)  # both pages look the same
     find(r"Download media \(1\)")
@@ -510,13 +525,14 @@ def browser():
     find("Private tabs leave no.*")
     shot("27-private")
     address("http://127.0.0.1:9001/page?private&utm_source=mail")
+    find("Private test page", 60)
     find("scripts stopped", 60)
     find("Blocked: [2-9]")
     step("private tabs are protected too")
     tap(find("More"))
     tap(find("History"))
     find("Test page")
-    assert not any("private" in (n.get("text") or "") for n in screen() if "Private" not in (n.get("text") or ""))
+    assert not any("Private test page" in (n.get("text") or "") or "?private" in (n.get("text") or "") for n in screen())
     shot("28-history")
     sh("input keyevent 4")
     tap(find("More"))
@@ -652,7 +668,8 @@ def device():
         server.kill()
         server.wait()
         time.sleep(2)
-        assert "200 OK" not in through_shell(there) and "200 OK" not in through_shell("1.1.1.1 80")
+        # Any answer at all means a way around: 1.1.1.1 answers with a redirect.
+        assert "HTTP/" not in through_shell(there) and "HTTP/" not in through_shell("1.1.1.1 80")
         step("nothing slips by while the server is gone")
         server = start()
         time.sleep(3)

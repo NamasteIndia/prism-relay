@@ -79,7 +79,9 @@ class Logins(c: Context) {
     fun save(e: LoginEntry) {
         val new = if (e.guid != null) e else LoginEntry.Builder().guid(UUID.randomUUID().toString()).origin(e.origin)
             .formActionOrigin(e.formActionOrigin).httpRealm(e.httpRealm).username(e.username).password(e.password).build()
-        list = list.filter { it.guid != new.guid && !(it.origin == new.origin && it.username == new.username) } + new
+        fun same(a: LoginEntry) = a.origin == new.origin && a.formActionOrigin == new.formActionOrigin &&
+            a.httpRealm == new.httpRealm && a.username == new.username
+        list = list.filter { it.guid != new.guid && !same(it) } + new
         write()
     }
 

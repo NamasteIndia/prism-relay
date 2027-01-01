@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.WeakHashMap
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -37,6 +38,10 @@ class Addons(private val browser: Browser, runtime: GeckoRuntime) {
     /** What an add-on's button does now: its title, its badge, whether it can be tapped. */
     val actions = mutableStateMapOf<String, WebExtension.Action>()
 
+    /** What [actions] is made of: an add-on's button everywhere, and where it differs in one tab. */
+    private val usual = HashMap<String, WebExtension.Action>()
+    private val special = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
+
     /** One is being downloaded. */
     var busy by mutableStateOf(false)
         private set
@@ -54,7 +59,7 @@ class Addons(private val browser: Browser, runtime: GeckoRuntime) {
                 val app = browser.app
                 val may = describe(permissions, sites)
                 browser.prompts.ask(app.getString(R.string.install_addon, e.metaData.name, e.metaData.version) + may) {
-                    result.complete(WebExtension.PermissionPromptResponse(it, it, false))
+                    result.complete(WebExtension.PermissionPromptResponse(it, false, false))
                 }
                 return result
             }
@@ -119,21 +124,29 @@ class Addons(private val browser: Browser, runtime: GeckoRuntime) {
                     return GeckoResult.allow()
                 }
 
-                override fun onUpdateTab(from: WebExtension, s: GeckoSession, what: WebExtension.UpdateTabDetails): GeckoResult<AllowOrDeny> = GeckoResult.allow()
+                override fun onUpdateTab(from: WebExtension, s: GeckoSession, what: WebExtension.UpdateTabDetails): GeckoResult<AllowOrDeny> {
+                    if (what.active == true) browser.tabs.find { it.session === s }?.let(browser::show)
+                    return GeckoResult.allow()
+                }
             })
         }
     }
 
-    private inner class Buttons(val e: WebExtension, val of: GeckoSession?) : WebExtension.ActionDelegate {
-        private var own: WebExtension.Action? = null
+    /** The buttons as they are for the tab on the screen. */
+    fun showActions() {
+        val here = browser.current?.let { special[it.session] }
+        for (e in list) {
+            val all = usual[e.id]
+            val own = here?.get(e.id)
+            val now = if (own != null && all != null) own.withDefault(all) else own ?: all
+            if (now != null) actions[e.id] = now else actions.remove(e.id)
+        }
+    }
 
+    private inner class Buttons(val e: WebExtension, val of: GeckoSession?) : WebExtension.ActionDelegate {
         override fun onBrowserAction(from: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
-            if (of == null) {
-                own = action
-                if (e.id !in actions) actions[e.id] = action
-            } else if (browser.current?.session === of) {
-                actions[e.id] = own?.let { action.withDefault(it) } ?: action
-            }
+            if (of == null) usual[e.id] = action else special.getOrPut(of) { HashMap() }[e.id] = action
+            showActions()
         }
 
         override fun onTogglePopup(from: WebExtension, action: WebExtension.Action) = open()
@@ -147,7 +160,9 @@ class Addons(private val browser: Browser, runtime: GeckoRuntime) {
             }
             session.promptDelegate = browser.prompts.pages
             session.open(browser.shield.runtime)
+            val before = popup
             popup = session
+            before?.close()
             return GeckoResult.fromValue(session)
         }
     }
@@ -190,5 +205,11 @@ class Addons(private val browser: Browser, runtime: GeckoRuntime) {
     fun remove(e: WebExtension) {
         controller.uninstall(e).accept({ read() }, {})
         actions.remove(e.id)
+        usual.remove(e.id)
+        special.values.forEach { it.remove(e.id) }
+    }
+
+    fun allowPrivate(e: WebExtension, on: Boolean) {
+        controller.setAllowedInPrivateBrowsing(e, on).accept({ read() }, {})
     }
 }

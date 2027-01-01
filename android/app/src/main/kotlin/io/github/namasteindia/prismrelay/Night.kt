@@ -10,7 +10,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** The hours for downloads that wait for the night. */
 object Night {
@@ -26,23 +26,35 @@ object Night {
         else at >= s.nightFrom && chosen(s, now) || at < s.nightTo && chosen(s, now.minusDays(1))
     }
 
-    /** When the next one begins; null when no day is chosen. */
-    fun next(s: Settings, now: LocalDateTime): LocalDateTime? =
-        (0L..7).map { now.toLocalDate().plusDays(it).atTime(time(s.nightFrom)) }.firstOrNull { it > now && chosen(s, it) }
+    /** When the next one begins; null when no day is chosen. In the phone's time zone, for the days the clock changes. */
+    private fun next(s: Settings, now: ZonedDateTime): ZonedDateTime? =
+        (0L..7).map { now.toLocalDate().plusDays(it).atTime(time(s.nightFrom)) }.filter { chosen(s, it) }
+            .map { it.atZone(now.zone) }.firstOrNull { it.isAfter(now) }
 
     private fun alarm(c: Context) = PendingIntent.getBroadcast(
         c, 3, Intent(c, NightReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** Has Android wake the app when the night begins, if anything waits for it. */
-    fun arm(c: Context, items: List<Item>) {
+    /** Android 12 lets the user take this away, and then starts nothing by itself. */
+    fun mayWake(c: Context) = Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** Like [arm] for whatever goes by the night, also when another rule holds it back now. Only while nothing may run. */
+    fun armAll(c: Context, later: Boolean = false) {
+        if (Downloads.state().allowed) return
+        Downloads.conditions(wifi = true, charging = true, night = false)
+        arm(c, Downloads.state().items, later)
+        Transfer.look(c)
+    }
+
+    /** Has Android wake the app when the night begins, if anything waits for it. With [later] not in this night any more. */
+    fun arm(c: Context, items: List<Item>, later: Boolean = false) {
         val alarms = c.getSystemService(AlarmManager::class.java)
         if (items.none { it.active && it.waitsFor == "night" }) return alarms.cancel(alarm(c))
-        val now = LocalDateTime.now()
+        val now = ZonedDateTime.now()
         // In the middle of one, such as after a restart of the phone: an alarm may start downloads, other events may not.
-        val at = if (isNow(Downloads.settings, now)) now.plusSeconds(5) else next(Downloads.settings, now) ?: return
-        val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+        val at = if (!later && isNow(Downloads.settings, now.toLocalDateTime())) now.plusSeconds(5) else next(Downloads.settings, now) ?: return
+        val ms = at.toInstant().toEpochMilli()
+        if (mayWake(c)) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, alarm(c))
         } else {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, alarm(c))
@@ -54,11 +66,8 @@ object Night {
 class NightReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != null) {
-            // What waits is known only after the rules were looked at as if it were day.
-            Downloads.conditions(wifi = true, charging = true, night = false)
-            Night.arm(context, Downloads.state().items)
             Transfer.look(context)
-            return
+            return Night.armAll(context)
         }
         Transfer.look(context)
         val state = Downloads.state()

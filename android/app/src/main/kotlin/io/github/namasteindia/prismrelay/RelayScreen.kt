@@ -238,8 +238,8 @@ private fun verdict(c: RelayCheck) = when {
 fun WorkerFields() {
     val scope = rememberCoroutineScope()
     val set = Downloads.settings
-    var url by rememberSaveable { mutableStateOf(set.relayUrl) }
-    // Follows the key made by the guide.
+    // They follow the key made by the guide, and the PC's code.
+    var url by rememberSaveable(set.relayUrl) { mutableStateOf(set.relayUrl) }
     var key by remember(set.relayKey) { mutableStateOf(set.relayKey) }
     var checking by remember { mutableStateOf(false) }
     var check by remember { mutableStateOf<RelayCheck?>(null) }

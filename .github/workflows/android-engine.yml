@@ -14,7 +14,8 @@ on:
 permissions:
   contents: read
 
-concurrency: android-engine
+# Apart from each other: a build must not hold back, or push out, the merge of a published one.
+concurrency: android-engine-${{ github.event_name }}
 
 jobs:
   version:
@@ -83,6 +84,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: prism-relay-android
+      - name: Nothing changed on main meanwhile
+        run: |
+          changed=$(gh api "repos/$GH_REPO/compare/$SHA...main" -q '.files[].filename' | grep -E '^(android/|crates/|Cargo\.lock$)' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::The app changed on main during the build, so this one is out of date: $changed"; exit 1
+          fi
       - run: |
           # Drafts of earlier engines that were never published.
           gh api "repos/$GH_REPO/releases?per_page=50" \

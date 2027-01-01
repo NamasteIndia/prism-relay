@@ -320,6 +320,8 @@
     <string name="error_page">The site doesn\'t answer, or the connection broke off.</string>
     <string name="error_host">There is no site at this address, or your phone is offline.</string>
     <string name="error_security">The connection isn\'t safe: the site couldn\'t prove that it is the one you asked for.</string>
+    <string name="shield_failed">The browser can\'t protect you</string>
+    <string name="shield_failed_text">Its blocking didn\'t start, so no page loads. Try again, or close Prism Relay and open it again.</string>
     <string name="error_proxy">Your V2Ray server doesn\'t answer. Pages never load around it while the whole device is connected.</string>
     <string name="ask_location">%1$s wants to know where you are.</string>
     <string name="ask_drm">%1$s wants to play protected video.</string>
@@ -353,6 +355,9 @@
     <string name="remove_login">Delete this sign-in</string>
     <string name="addons">Add-ons</string>
     <string name="addons_short">Firefox add-ons such as uBlock Origin</string>
+    <string name="in_private_tabs">Also in private tabs</string>
+    <string name="night_alarm">Android doesn\'t let Prism Relay start at a set time, so night downloads only begin while the app is open.</string>
+    <string name="night_alarm_button">Allow it</string>
     <string name="addons_text">Add-ons come from Mozilla and can see the pages you visit. Install only those you trust.</string>
     <string name="addons_all">You have all of our suggestions.</string>
     <string name="more_addons">More at addons.mozilla.org</string>
@@ -395,7 +400,7 @@
     <string name="all_but">All but %1$d</string>
     <string name="apps_text">Apps without a tick connect directly, such as a bank\'s app that refuses VPNs.</string>
     <string name="kill_switch">Kill switch</string>
-    <string name="kill_switch_text">Nothing connects while the server doesn\'t answer</string>
+    <string name="kill_switch_text">Other apps stay offline while the server doesn\'t answer. Your home network still works</string>
     <string name="always_on">Always on</string>
     <string name="always_on_text">Android\'s own setting: connects after a restart too</string>
     <string name="device_note">Every app goes through your server, as an Android VPN. Downloads with the relay switched on still go to your Worker directly.</string>

@@ -2,7 +2,10 @@ package io.github.namasteindia.prismrelay
 
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+import android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
 import android.provider.Settings.EXTRA_APP_PACKAGE
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -23,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -124,6 +128,12 @@ fun RulesScreen(items: List<Item>, onBack: () -> Unit) = Page(stringResource(R.s
             if (waiting.isEmpty()) stringResource(R.string.night_text)
             else pluralStringResource(R.plurals.night_waiting, waiting.size, waiting.size),
         )
+        if (Build.VERSION.SDK_INT >= 31 && !Night.mayWake(c)) {
+            Hint(stringResource(R.string.night_alarm), Modifier.padding(top = 10.dp))
+            TextButton({
+                runCatching { c.startActivity(Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${c.packageName}"))) }
+            }) { Text(stringResource(R.string.night_alarm_button)) }
+        }
     }
     ListPanel {
         Choice(R.drawable.ic_moon, R.string.only_night, R.string.only_night_text, set.nightOnly) { Downloads.save(set.copy(nightOnly = it)) }

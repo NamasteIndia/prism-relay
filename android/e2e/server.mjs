@@ -30,6 +30,15 @@ const GARDEN = `<!doctype html><meta name=viewport content="width=device-width">
 <p>By noon the light had reached the far beds.</p>
 <script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script><script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>`;
 
+const ASK = `<!doctype html><meta name=viewport content="width=device-width"><title>Questions</title><p id=a>-<p id=b>-<p id=c>-
+<script>onload = () => setTimeout(() => {
+  a.textContent = "rain: " + confirm("Is it raining?");
+  setTimeout(() => {
+    b.textContent = "now: " + confirm("And now?");
+    setTimeout(() => { c.textContent = "name: " + prompt("What is your name?", ""); }, 1500);
+  }, 1500);
+}, 500);</script>`;
+
 const block = Buffer.alloc(1 << 20);
 for (let i = 0, x = 1; i < block.length; i++) block[i] = (x = (x * 48271) % 2147483647) & 255;
 const served = {};
@@ -96,8 +105,10 @@ const files = (req, res) => {
   if (name === "garden-film.torrent") return res.writeHead(200, { "content-type": "application/x-bittorrent" }).end(TORRENT);
   if (name.startsWith("page")) {
     console.log("page:", req.url);
-    return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" }).end(PAGE);
+    return res.writeHead(200, { "content-type": "text/html", "set-cookie": "member=7" })
+      .end(name.includes("private") ? PAGE.replace("Test page", "Private test page").replace("Files", "Private test page") : PAGE);
   }
+  if (name === "ask") return res.writeHead(200, { "content-type": "text/html" }).end(ASK);
   if (name === "garden") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(GARDEN);
   if (name === "clip.mp4") return res.writeHead(200, { "content-type": "video/mp4" }).end(block.subarray(0, 1000));
   if (name === "members.zip") console.log("members.zip asked for, cookie:", !!req.headers.cookie);

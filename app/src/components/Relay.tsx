@@ -118,21 +118,29 @@ function Address({ ip, country }: { ip: string; country?: string | null }) {
 export function PairPhone({ proxy }: { proxy: Settings["proxy"] }) {
   const [shown, setShown] = useState(false);
   const link = pairingLink(proxy);
-  const code = useMemo(() => (shown ? encode(link, { border: 3 }) : null), [shown, link]);
+  const code = useMemo(() => {
+    if (!shown) return null;
+    try {
+      return encode(link, { border: 3 });
+    } catch {
+      // Too long for a code, with many addresses of their own.
+      return null;
+    }
+  }, [shown, link]);
   if (!proxy.relayUrl?.trim() || !proxy.relayKey) return null;
   return (
     <>
       <Row title={t("Pair a phone")} hint={t("Copies your relay to Prism Relay for Android: the Worker, its key and your regions.")}>
         <button className="btn" onClick={() => setShown(!shown)}>{shown ? t("Hide code") : t("Show code")}</button>
       </Row>
-      {code && (
+      {shown && (
         <div className="pair">
-          <svg viewBox={`0 0 ${code.size} ${code.size}`} role="img" aria-label={t("Pair a phone")} shapeRendering="crispEdges">
+          {code && <svg viewBox={`0 0 ${code.size} ${code.size}`} role="img" aria-label={t("Pair a phone")} shapeRendering="crispEdges">
             <rect width={code.size} height={code.size} fill="#fff" />
             <path fill="#000" d={code.data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("")} />
-          </svg>
+          </svg>}
           <div>
-            <p>{t("On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.")}</p>
+            {code && <p>{t("On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.")}</p>}
             <button className="btn" onClick={() => void copyText(link)}>{t("Copy as text")}</button>
           </div>
         </div>
