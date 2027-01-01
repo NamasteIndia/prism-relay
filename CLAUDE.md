@@ -16,10 +16,19 @@ keep building for Android. Downloads there run only between `run` and `hold`, ca
 lets work in the background. `android.yml` builds the APK and uses it on emulators through adb (`android/e2e/run.py`);
 never turn that into an instrumented test, which would keep the app alive and hide what is tested.
 
-Its browser (`Browser.kt`) is the WebView with `crates/prism-android/src/shield.rs` in front of every request; the filter lists are
-downloaded, never bundled (their licence). Cookies given to a download stay out of `Core::state` and the log. Keep the line that pages
-don't go through the relay. The APK is signed with the owner's key from the `ANDROID_*` secrets, else with a cached one; keep
-`useLegacyPackaging`, or APKs signed again by hand stop installing.
+Its browser (`Browser.kt`, `Shield.kt`) is GeckoView with an extension of ours (`assets/shield`) that asks `crates/prism-android/src/shield.rs` about every
+request; the filter lists are downloaded, never bundled (their licence). Cookies given to a download stay out of `Core::state` and the log. Keep the line
+that pages don't go through the relay. GeckoView runs pages in processes of their own, where `App.kt` must do nothing. The engine's version
+is in `android/gradle/libs.versions.toml`, alone: Dependabot raises it, `android.yml` tests it, and `android-engine.yml` leaves a draft release (tag
+`android-v…`, always a pre-release, or the Windows app would look for its update there), which the owner publishes. So keep `android/` and the
+crates it uses on `main` fit for release. The app's own version is `number` in `android/app/build.gradle.kts`, apart from the Windows app's; raise it with every
+release that changes the app. It updates itself (`Update.kt`) from the newest `Prism-Relay_<number>_android.apk` in the releases.
+
+The APK is signed with the owner's key from the `ANDROID_*` secrets (test builds without them with a cached one; releases refuse); keep
+`useLegacyPackaging`, or APKs signed again by hand stop installing. Xray's version and checksums for Android are in `android/engine.sh`: raise them with
+`ENGINE_VERSION`. Torrents, night downloads and the whole device: `torrents.rs`, `Night.kt`, `device.rs` and `Device.kt`. "Pair a phone" in the Windows
+app's Settings › Proxy shows `pairingLink` (`app/src/lib/relay.ts`), which `Pairing.kt` reads: change both together; it holds the key, so it is
+never a link that other apps or pages can open.
 
 ## Fork additions
 
@@ -209,8 +218,9 @@ are fine locally.
 1. Bump the version in `Cargo.toml` (workspace), the prism-* entries in `Cargo.lock`,
    `app/package.json`, `app/package-lock.json` (top two entries) and `app/src-tauri/tauri.conf.json`.
 2. Add `## What's new in <version>` at the top of `docs/RELEASE_NOTES.md` and update its `# Prism <version>` title.
-3. The owner publishes a GitHub release with tag `v<version>` on `main` (sessions here cannot
-   create tags). `release.yml` attaches the installers, `latest.json` and the notes.
+3. If the Android app changed, raise its `number` (above).
+4. The owner publishes a GitHub release with tag `v<version>` on `main` (sessions here cannot
+   create tags). `release.yml` attaches the installers, the APK, `latest.json` and the notes.
 
 ## Open items: check these at the next update
 

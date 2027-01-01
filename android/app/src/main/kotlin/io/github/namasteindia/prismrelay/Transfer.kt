@@ -21,6 +21,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -42,12 +43,15 @@ object Transfer {
      */
     fun start(context: Context, items: List<Item>) {
         if (Build.VERSION.SDK_INT >= 34) {
+            // The night is waited for with an alarm.
+            if (items.filter { it.alive }.all { it.waitsFor == "night" }) return Night.arm(context, items)
             val jobs = context.getSystemService(JobScheduler::class.java)
             // When everything waits for Wi-Fi, Android starts the job once it is there.
-            val wifi = items.filter { it.active }.all { it.waitsFor == "wifi" }
+            val wifi = items.filter { it.alive }.all { it.waitsFor == "wifi" }
             val before = jobs.getPendingJob(JOB)
-            // Scheduling it again would stop the one that runs, so only for one that waits for too much.
-            val tooStrict = !wifi && before?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+            // Scheduling it again would stop the one that runs, and Android may then start neither. So only for one that
+            // waits for too much, not for one that Android is about to start because Wi-Fi came back.
+            val tooStrict = !wifi && !unmetered(context) && before?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
             if (before != null && !tooStrict) return
             val job = JobInfo.Builder(JOB, ComponentName(context, TransferJob::class.java))
                 .setUserInitiated(true)
@@ -55,6 +59,7 @@ object Transfer {
                 .build()
             if (jobs.schedule(job) != JobScheduler.RESULT_SUCCESS) Log.w(TAG, "the transfer job was refused")
         } else {
+            if (items.filter { it.alive }.all { it.waitsFor == "night" }) return Night.arm(context, items)
             try {
                 ContextCompat.startForegroundService(context, Intent(context, TransferService::class.java))
             } catch (e: IllegalStateException) {
@@ -63,11 +68,16 @@ object Transfer {
         }
     }
 
+    private fun unmetered(context: Context): Boolean {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        return net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    }
+
     /** Tells the Rust side what the rules go by. */
     fun look(context: Context) {
-        val net = context.getSystemService(ConnectivityManager::class.java)
-        val wifi = net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
-        Downloads.conditions(wifi, context.getSystemService(BatteryManager::class.java).isCharging)
+        val wifi = unmetered(context)
+        val charging = context.getSystemService(BatteryManager::class.java).isCharging
+        Downloads.conditions(wifi, charging, Night.isNow(Downloads.settings, LocalDateTime.now()))
     }
 
     /** The one that runs the downloads now. A job that is stopped late must not stop its successor's. */
@@ -92,21 +102,25 @@ object Transfer {
             val now = Downloads.state()
             val ended = now.items.filter { i -> !i.active && before.items.any { it.id == i.id && it.active } }
             for (i in ended) {
-                if (i.status == "done" && i.path != null) {
+                if ((i.status == "done" || i.status == "sharing") && i.path != null) {
                     // Gallery and file apps show it from now on.
                     MediaScannerConnection.scanFile(context, arrayOf(i.path), null, null)
                 }
                 Notices.ended(context, i)
             }
-            if (now.items.none { it.active }) break
+            // A notification that only says "waiting for the night" all day helps nobody: an alarm goes on with it.
+            if (now.items.filter { it.alive }.all { it.waitsFor == "night" }) break
             show(now)
             Widget.update(context, now)
             before = now
             // Nothing to show while a rule holds everything back.
-            delay(if (now.items.any { it.status == "running" }) 1000 else 4000)
+            delay(if (now.items.any { it.status == "running" || it.status == "sharing" }) 1000 else 4000)
         }
         Downloads.hold()
-        Widget.update(context, Downloads.state())
+        Downloads.state().let {
+            Night.arm(context, it.items)
+            Widget.update(context, it)
+        }
         done()
     }
 
@@ -145,10 +159,11 @@ class TransferJob : JobService() {
     }
 }
 
-/** Before Android 14: a foreground service. */
+/** Before Android 14, and for downloads that start at night: a foreground service. */
 class TransferService : Service() {
     private var following: Job? = null
     private var awake: PowerManager.WakeLock? = null
+    private var timeUp = false
 
     override fun onBind(intent: Intent?) = null
 
@@ -175,7 +190,7 @@ class TransferService : Service() {
             val show: (State) -> Unit = { s ->
                 Notices.update(this, s)
                 // The phone may sleep while a rule holds everything back.
-                val held = s.items.filter { it.active }.all { it.waitsFor != null }
+                val held = s.items.filter { it.alive }.all { it.waitsFor != null }
                 if (held) awake?.release() else hold()
             }
             following = Transfer.follow(applicationContext, show) { stopSelf() }
@@ -188,9 +203,20 @@ class TransferService : Service() {
         if (awake?.isHeld == false) awake?.acquire()
     }
 
+    /** Android 15 and later allow six hours a day in the background. What is left goes on with the next start. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.i(TAG, "the transfer service's time is up")
+        timeUp = true
+        stopSelf()
+    }
+
     override fun onDestroy() {
         val lock = awake
-        Transfer.hold(following) { lock?.release() }
+        val c = applicationContext
+        Transfer.hold(following) {
+            lock?.release()
+            if (timeUp) Night.armAll(c, later = true)
+        }
         super.onDestroy()
     }
 }
@@ -198,6 +224,6 @@ class TransferService : Service() {
 /** "Pause" in the notification. */
 class PauseReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Downloads.state().items.filter { it.active }.forEach { Downloads.pause(it.id) }
+        Downloads.state().items.filter { it.alive }.forEach { Downloads.pause(it.id) }
     }
 }

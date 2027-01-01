@@ -1509,5 +1509,11 @@
   "This registers your computer with Cloudflare as a new WARP device and turns V2Ray on. Prism Relay isn't Cloudflare's app and uses an interface Cloudflare doesn't offer officially: it may stop working or be blocked at any time.": "这会将你的电脑作为新的 WARP 设备注册到 Cloudflare，并开启 V2Ray。Prism Relay 不是 Cloudflare 的应用，它使用的接口并非由 Cloudflare 官方提供，随时可能失效或被封锁。",
   "Read Cloudflare's terms": "阅读 Cloudflare 的条款",
   "Agree and connect": "同意并连接",
-  "Could not get Cloudflare WARP": "无法获取 Cloudflare WARP"
+  "Could not get Cloudflare WARP": "无法获取 Cloudflare WARP",
+  "Pair a phone": "配对手机",
+  "Copies your relay to Prism Relay for Android: the Worker, its key and your regions.": "将您的中继复制到 Android 版 Prism Relay：Worker、其密钥和您的区域。",
+  "Show code": "显示二维码",
+  "Hide code": "隐藏二维码",
+  "On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.": "在手机上打开 Relay，点按 Pair with PC，然后扫描此码。任何看到此码的人都能使用您的 Worker。",
+  "Copy as text": "复制为文本"
 }

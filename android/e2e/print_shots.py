@@ -9,7 +9,7 @@ from PIL import Image
 
 for file in sorted(pathlib.Path(sys.argv[1]).glob("*.png")):
     picture = Image.open(file).convert("RGB")
-    picture.thumbnail((400, 900))
+    picture.thumbnail((540, 1200))
     out = io.BytesIO()
     picture.save(out, "JPEG", quality=72)
     text = base64.b64encode(out.getvalue()).decode()

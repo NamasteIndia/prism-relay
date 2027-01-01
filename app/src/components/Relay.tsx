@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { encode } from "uqr";
 import { Icon } from "../design/icons";
 import { t } from "../lib/i18n";
 import { openUrl, REPO_URL } from "../lib/links";
-import { activeRegion, cloudflareText, pingLevel, REGIONS, regionName, regionUrl, regionUrlExample, relayBusy, relayPlace, relayState, relayTone, relayUse, regionsToAsk, useRegionPings, useRelay, withRegionUrl } from "../lib/relay";
+import { activeRegion, cloudflareText, pairingLink, pingLevel, REGIONS, regionName, regionUrl, regionUrlExample, relayBusy, relayPlace, relayState, relayTone, relayUse, regionsToAsk, useRegionPings, useRelay, withRegionUrl } from "../lib/relay";
 import { patchSettings } from "../lib/actions";
 import { useApp } from "../lib/store";
 import type { DownloadItem, RegionPing, RelayStatus, Settings } from "../lib/types";
+import { copyText } from "../lib/win";
 import { useUi } from "../lib/ui";
 import { Row, TextField } from "./Controls";
 import { countryName, Flag } from "./ServerFlag";
@@ -109,6 +111,41 @@ function Address({ ip, country }: { ip: string; country?: string | null }) {
       )}
       <span className="mono selectable">{ip}</span>
     </span>
+  );
+}
+
+/** Settings › Proxy: this relay as a code for the Android app to scan. Hidden until it is asked for, as it holds the key. */
+export function PairPhone({ proxy }: { proxy: Settings["proxy"] }) {
+  const [shown, setShown] = useState(false);
+  const link = pairingLink(proxy);
+  const code = useMemo(() => {
+    if (!shown) return null;
+    try {
+      return encode(link, { border: 3 });
+    } catch {
+      // Too long for a code, with many addresses of their own.
+      return null;
+    }
+  }, [shown, link]);
+  if (!proxy.relayUrl?.trim() || !proxy.relayKey) return null;
+  return (
+    <>
+      <Row title={t("Pair a phone")} hint={t("Copies your relay to Prism Relay for Android: the Worker, its key and your regions.")}>
+        <button className="btn" onClick={() => setShown(!shown)}>{shown ? t("Hide code") : t("Show code")}</button>
+      </Row>
+      {shown && (
+        <div className="pair">
+          {code && <svg viewBox={`0 0 ${code.size} ${code.size}`} role="img" aria-label={t("Pair a phone")} shapeRendering="crispEdges">
+            <rect width={code.size} height={code.size} fill="#fff" />
+            <path fill="#000" d={code.data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("")} />
+          </svg>}
+          <div>
+            {code && <p>{t("On your phone, open Relay and tap Pair with PC, then scan this. Whoever sees this code can use your Worker.")}</p>}
+            <button className="btn" onClick={() => void copyText(link)}>{t("Copy as text")}</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

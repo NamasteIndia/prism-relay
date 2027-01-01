@@ -8,16 +8,27 @@ val verifierVersion = providers.fileContents(layout.projectDirectory.file("../..
     Regex("name = \"rustls-platform-verifier-android\"\\s+version = \"([^\"]+)\"").find(it)!!.groupValues[1]
 }
 
+/** One APK for each kind of processor: the engines are large. Phones are arm64-v8a, emulators x86_64 (`-Pabi=x86_64`). */
+val abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
+
+/** The app's own version, apart from the Windows app's. `-Pnumber` makes the newer one that the test updates to. */
+val number = providers.gradleProperty("number").orNull ?: "1.1.0"
+
+/** Where the app looks for updates: this repository's releases, or the test's server. */
+val updates = providers.gradleProperty("updates").getOrElse("https://api.github.com/repos/NamasteIndia/prism-relay/releases?per_page=30")
+
 android {
     namespace = "io.github.namasteindia.prismrelay"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "io.github.namasteindia.prismrelay"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 1
-        versionName = "1.0.0"
+        versionCode = number.split('.').map { it.toInt() }.let { (a, b, c) -> a * 1_000_000 + b * 1_000 + c }
+        versionName = number
+        buildConfigField("String", "UPDATES", "\"$updates\"")
+        ndk { abiFilters += abi }
     }
 
     signingConfigs {
@@ -41,7 +52,7 @@ android {
 
     buildFeatures { buildConfig = true }
 
-    // The two libraries come from `cargo ndk` (android/README.md). Packed: unpacked ones must stay aligned in the
+    // The libraries come from `cargo ndk` and android/engine.sh (android/README.md). Packed: unpacked ones must stay aligned in the
     // APK, which many tools that sign it again break, and then it doesn't install.
     packaging { jniLibs.useLegacyPackaging = true }
 
@@ -53,6 +64,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.core:core-ktx:1.17.0")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation(if (abi == "x86_64") libs.geckoview.x86 else libs.geckoview.arm64)
     implementation("org.rustls:rustls-platform-verifier:${verifierVersion.get()}")
 }

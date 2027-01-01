@@ -77,6 +77,23 @@ export function regionsToAsk(p: Settings["proxy"]): { id: string; url: string }[
   return [{ id: "", url: p.relayUrl?.trim() ?? "" }, ...list].filter((r) => r.url);
 }
 
+/** What a phone needs to use this relay (Pairing.kt reads it): the Worker, its key, and the regions. Those with the address
+ *  wrangler gives them only by name, so that the code stays small enough to scan. */
+export function pairingLink(p: Settings["proxy"]): string {
+  const q = new URLSearchParams({ u: p.relayUrl?.trim() ?? "", k: p.relayKey ?? "" });
+  const usual: string[] = [];
+  for (const r of p.relayRegions ?? []) {
+    if (r.url.trim().replace(/\/?$/, "/") === regionUrlExample(p, r.id)) usual.push(r.id);
+    else q.append("x", `${r.id} ${r.url.trim()}`);
+  }
+  if (usual.length) {
+    q.set("a", regionAccount(p) ?? "");
+    q.set("c", usual.join(" "));
+  }
+  if (activeRegion(p)) q.set("r", p.relayRegion ?? "");
+  return `prism-relay://pair?${q}`;
+}
+
 /** The regions' pings while the list is on screen, again every ten seconds. Workers that were only guessed and
  *  don't answer are asked once. */
 export function useRegionPings(p: Settings["proxy"]): Record<string, RegionPing & { at: number }> {

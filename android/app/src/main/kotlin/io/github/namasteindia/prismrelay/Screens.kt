@@ -42,6 +42,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,11 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,67 +68,89 @@ interface Actions {
     fun offer(link: NewLink?)
 
     /** False when it isn't a link. */
-    fun add(link: NewLink, relay: Boolean, connections: Int, wifiOnly: Boolean): Boolean
+    fun add(link: NewLink, relay: Boolean, connections: Int, wifiOnly: Boolean, nightOnly: Boolean): Boolean
     fun toggle(item: Item)
     fun remove(item: Item, file: Boolean)
     fun open(item: Item)
     fun share(item: Item)
     fun limit(item: Item, bytes: Long)
     fun askNotifications()
+
+    /** Asks for a .torrent file. */
+    fun pickTorrent()
+
+    /** Turns the whole phone's connection on, again with changed settings, or off. */
+    fun device(on: Boolean)
 }
 
 private val Tabs = listOf(
     R.drawable.ic_download to R.string.tab_downloads,
+    R.drawable.ic_torrent to R.string.tab_torrents,
     R.drawable.ic_browser to R.string.tab_browser,
     R.drawable.ic_proxy to R.string.tab_relay,
-    R.drawable.ic_settings to R.string.tab_settings,
+    R.drawable.ic_shield to R.string.tab_device,
 )
 const val DOWNLOADS = 0
-const val BROWSER = 1
-const val RELAY = 2
+const val TORRENTS = 1
+const val BROWSER = 2
+const val RELAY = 3
 
 @Composable
 fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, browser: Browser, tab: Int, onTab: (Int) -> Unit, act: Actions) {
-    // A page above the tabs: a download's id, or one of the settings' pages.
-    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    // Pages above the tabs: a download's id, or the settings and theirs. Each leads back to the one before.
+    var pages by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val open = { page: String -> pages = pages + page }
+    val back = { pages = pages.dropLast(1) }
     if (!Prefs.tutorialSeen && adding == null) {
         Tutorial(act) { Prefs.tutorialSeen = true }
         return
     }
-    BackHandler(page != null) { page = null }
-    AnimatedContent(page, label = "page") { now ->
-        val item = state.items.find { it.id == now }
-        when {
-            now == "rules" -> RulesScreen { page = null }
-            now == "browser" -> ShieldScreen(browser) { page = null }
-            now == "about" -> AboutScreen { page = null }
-            item != null -> DetailsScreen(item, speeds[item.id].orEmpty(), { page = null }, act)
-            else -> Scaffold(
-                bottomBar = { Tabs(tab, onTab) },
-                floatingActionButton = {
-                    if (tab == DOWNLOADS) {
-                        ExtendedFloatingActionButton(
-                            text = { Text(stringResource(R.string.add_link), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
-                            icon = { Glyph(R.drawable.ic_plus, stringResource(R.string.add_link)) },
-                            onClick = { act.offer(NewLink("")) },
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            shape = RoundedCornerShape(18.dp),
-                        )
+    BackHandler(pages.isNotEmpty()) { back() }
+    LaunchedEffect(tab) { if (tab != BROWSER) browser.leaveFull() }
+    CompositionLocalProvider(LocalSettings provides { open("settings") }) {
+        AnimatedContent(pages.lastOrNull(), label = "page") { now ->
+            val item = state.items.find { it.id == now }
+            when {
+                now == "settings" -> SettingsScreen(back, open)
+                now == "rules" -> RulesScreen(state.items, back)
+                now == "browser" -> ShieldScreen(browser, back, open)
+                now == "history" -> HistoryScreen(browser, back) { browser.open(it); onTab(BROWSER); pages = listOf() }
+                now == "logins" -> LoginsScreen(browser, back)
+                now == "addons" -> AddonsScreen(browser, back) { if (it.isNotEmpty()) browser.open(it, newTab = true, secret = false); onTab(BROWSER); pages = listOf() }
+                now == "about" -> AboutScreen(back)
+                now == "apps" -> AppsScreen(act, back)
+                item != null -> DetailsScreen(item, speeds[item.id].orEmpty(), back, act)
+                else -> Scaffold(
+                    bottomBar = { if (!browser.full || tab != BROWSER) Tabs(tab, onTab) },
+                    floatingActionButton = {
+                        if (tab == DOWNLOADS) AddButton(R.string.add_link, act)
+                        if (tab == TORRENTS) AddButton(R.string.add_magnet, act)
+                    },
+                ) { padding ->
+                    when (tab) {
+                        DOWNLOADS -> DownloadList(state.items.filter { !it.torrent }, padding, act) { open(it.id) }
+                        TORRENTS -> TorrentsScreen(state.items, padding, act) { open(it.id) }
+                        BROWSER -> BrowserScreen(browser, padding, act, open)
+                        RELAY -> RelayScreen(state, padding)
+                        else -> DeviceScreen(padding, act) { open("apps") }
                     }
-                },
-            ) { padding ->
-                when (tab) {
-                    DOWNLOADS -> DownloadList(state.items, padding, act) { page = it.id }
-                    BROWSER -> BrowserScreen(browser, padding, act) { page = "browser" }
-                    RELAY -> RelayScreen(state, padding)
-                    else -> SettingsScreen(padding) { page = it }
                 }
             }
         }
     }
-    if (adding != null) AddSheet(adding, act) { onTab(DOWNLOADS); page = null }
+    PromptDialog(browser.prompts)
+    if (adding != null) AddSheet(adding, act) { onTab(if (adding.isTorrent) TORRENTS else DOWNLOADS); pages = listOf() }
 }
+
+@Composable
+private fun AddButton(name: Int, act: Actions) = ExtendedFloatingActionButton(
+    text = { Text(stringResource(name), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+    icon = { Glyph(R.drawable.ic_plus, stringResource(name)) },
+    onClick = { act.offer(NewLink("")) },
+    containerColor = MaterialTheme.colorScheme.primaryContainer,
+    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    shape = RoundedCornerShape(18.dp),
+)
 
 @Composable
 private fun Tabs(tab: Int, onTab: (Int) -> Unit) = NavigationBar(containerColor = card, tonalElevation = 0.dp) {
@@ -168,6 +192,7 @@ private fun DownloadList(items: List<Item>, padding: PaddingValues, act: Actions
                 ListMenu(items, act)
             }
         }
+        item { UpdateBanner() }
         if (search != null) {
             item { Field(search.orEmpty(), { search = it }, R.string.search) }
         }
@@ -178,46 +203,38 @@ private fun DownloadList(items: List<Item>, padding: PaddingValues, act: Actions
         }
         if (shown.isEmpty()) {
             item {
-                Column(Modifier.fillMaxWidth().padding(top = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
-                        Glyph(R.drawable.ic_download, size = 32.dp, tint = MaterialTheme.colorScheme.primary)
-                    }
-                    Text(
-                        stringResource(if (items.isEmpty()) R.string.empty_title else R.string.nothing_here),
-                        Modifier.padding(top = 18.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    if (items.isEmpty()) {
-                        Text(stringResource(R.string.empty_text), Modifier.width(270.dp), color = muted, textAlign = TextAlign.Center)
-                    }
-                }
+                if (items.isEmpty()) Empty(R.drawable.ic_download, stringResource(R.string.empty_title), stringResource(R.string.empty_text))
+                else Empty(R.drawable.ic_download, stringResource(R.string.nothing_here), null)
             }
         }
-        items(shown, key = { it.id }) { item ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onShow(item) }.padding(vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FileTile(item.name)
-                Column(Modifier.weight(1f)) {
-                    Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    if (item.status == "running" || item.status == "paused") Bar(item.fraction, Modifier.padding(top = 8.dp))
-                    Text(
-                        statusText(LocalContext.current, item),
-                        Modifier.padding(top = 3.dp),
-                        color = if (item.status == "failed") MaterialTheme.colorScheme.error else muted,
-                        fontSize = 12.5.sp,
-                        lineHeight = 17.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                val (icon, name) = mainAction(item)
-                Box(Modifier.size(40.dp).clip(CircleShape).background(card2).clickable { act.toggle(item) }, Alignment.Center) {
-                    Glyph(icon, stringResource(name), 18.dp)
-                }
-            }
-        }
+        items(shown, key = { it.id }) { ItemRow(it, act, onShow) }
+    }
+}
+
+/** A download or torrent in its list. */
+@Composable
+fun ItemRow(item: Item, act: Actions, onShow: (Item) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onShow(item) }.padding(vertical = 11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    if (item.torrent) Tile(R.drawable.ic_torrent, Color(0xFF2FC489)) else FileTile(item.name)
+    Column(Modifier.weight(1f)) {
+        Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        if (item.status == "running" || item.status == "paused") Bar(item.fraction, Modifier.padding(top = 8.dp))
+        Text(
+            statusText(LocalContext.current, item),
+            Modifier.padding(top = 3.dp),
+            color = if (item.status == "failed") MaterialTheme.colorScheme.error else muted,
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    val (icon, name) = mainAction(item)
+    Box(Modifier.size(40.dp).clip(CircleShape).background(card2).clickable { act.toggle(item) }, Alignment.Center) {
+        Glyph(icon, stringResource(name), 18.dp)
     }
 }
 
@@ -245,6 +262,7 @@ fun mainAction(i: Item) = when (i.status) {
     "done" -> R.drawable.ic_open_file to R.string.open
     "paused" -> R.drawable.ic_resume to R.string.resume
     "failed" -> R.drawable.ic_retry to R.string.retry
+    "sharing" -> R.drawable.ic_pause to R.string.stop_sharing
     else -> R.drawable.ic_pause to R.string.pause
 }
 
@@ -262,6 +280,7 @@ private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
     var wrong by remember { mutableStateOf(false) }
     var relay by rememberSaveable { mutableStateOf(true) }
     var wifi by rememberSaveable { mutableStateOf(false) }
+    var night by rememberSaveable { mutableStateOf(false) }
     var connections by rememberSaveable { mutableIntStateOf(0) }
     var choosing by remember { mutableStateOf(false) }
     ModalBottomSheet(
@@ -276,7 +295,7 @@ private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
             Text(stringResource(R.string.new_download), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             if (link.name.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FileTile(link.name)
+                    if (link.isTorrent) Tile(R.drawable.ic_torrent, Color(0xFF2FC489)) else FileTile(link.name)
                     Column {
                         Text(link.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
                         val from = hostOf(link.url)
@@ -300,7 +319,16 @@ private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
                 )
             }
             SheetRow(R.drawable.ic_folder, R.string.save_to, stringResource(R.string.folder)) {}
-            SheetRow(
+            if (link.isTorrent) SheetRow(
+                R.drawable.ic_proxy, R.string.peers_see,
+                stringResource(
+                    when {
+                        relayReady && set.torrentRelay -> R.string.peers_see_relay
+                        Device.port != null -> R.string.peers_see_server
+                        else -> R.string.peers_see_you
+                    },
+                ),
+            ) {} else SheetRow(
                 R.drawable.ic_proxy, R.string.through_relay,
                 when {
                     !relayReady -> stringResource(R.string.relay_is_off)
@@ -308,7 +336,7 @@ private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
                     else -> Regions.find(set.region)?.name ?: stringResource(R.string.near_you)
                 },
             ) { if (relayReady) Toggle(relay) { relay = it } }
-            SheetRow(R.drawable.ic_bolt, R.string.connections, connectionsText(if (connections == 0) set.connections else connections), { choosing = !choosing }) {
+            if (!link.isTorrent) SheetRow(R.drawable.ic_bolt, R.string.connections, connectionsText(if (connections == 0) set.connections else connections), { choosing = !choosing }) {
                 Glyph(if (choosing) R.drawable.ic_close else R.drawable.ic_chevron_right, size = 18.dp)
             }
             if (choosing) {
@@ -322,8 +350,12 @@ private fun AddSheet(link: NewLink, act: Actions, onAdded: () -> Unit) {
                 Text(stringResource(R.string.only_wifi), Modifier.weight(1f), fontWeight = FontWeight.Medium)
                 Toggle(wifi || set.wifiOnly) { wifi = it }
             }
+            Row(Modifier.fillMaxWidth().clickable { night = !night }.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.at_night, clock(set.nightFrom), clock(set.nightTo)), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                Toggle(night || set.nightOnly) { night = it }
+            }
             MainButton(stringResource(R.string.download), Modifier.fillMaxWidth(), R.drawable.ic_download) {
-                if (act.add(link, relay, connections, wifi)) onAdded() else wrong = true
+                if (act.add(link, relay, connections, wifi, night)) onAdded() else wrong = true
             }
         }
     }

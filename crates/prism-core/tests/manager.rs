@@ -812,7 +812,8 @@ async fn trash_restore_and_permanent_delete() {
 async fn downloads_continue_after_restart_for_update() {
     let server = TestServer::start(ServerConfig::default()).await.unwrap();
     let tmp = tempfile::tempdir().unwrap();
-    let size: u64 = 6 << 20;
+    // More than 16 connections at this speed get before the restart: a finished download has no event left to wait for.
+    let size: u64 = 24 << 20;
     let url = server.url(&format!(
         "/file/upd.bin?size={size}&seed=14&throttle=524288"
     ));

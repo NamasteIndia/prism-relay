@@ -104,7 +104,19 @@ fun DetailsScreen(item: Item, speeds: List<Long>, onBack: () -> Unit, act: Actio
                 }
             }
         }
-        if (item.status != "waiting") {
+        if (item.torrent) {
+            Panel {
+                Row {
+                    for ((name, value) in listOf(R.string.peers to "${item.connections}", R.string.uploaded to formatSize(c, item.uploaded), R.string.ratio_name to "%.2f".format(item.ratio))) {
+                        Column(Modifier.weight(1f)) {
+                            Hint(stringResource(name))
+                            Text(value, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        if (item.status != "waiting" && !item.torrent) {
             val region = Regions.find(item.region)
             Panel {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -124,14 +136,14 @@ fun DetailsScreen(item: Item, speeds: List<Long>, onBack: () -> Unit, act: Actio
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val (icon, name) = mainAction(item)
             MainButton(stringResource(name), Modifier.weight(1f), icon) { act.toggle(item) }
-            if (item.status == "done") {
+            if (item.status == "done" && !item.torrent) {
                 MainButton(stringResource(R.string.share), Modifier.weight(1f), R.drawable.ic_external, quiet = true) { act.share(item) }
-            } else {
+            } else if (!item.torrent) {
                 MainButton(stringResource(R.string.limit_speed), Modifier.weight(1f), R.drawable.ic_speed_limiter, quiet = true) { limiting = true }
             }
         }
         if (item.limit > 0) Hint(stringResource(R.string.limited_to, formatSize(c, item.limit)))
-        Hint(item.url)
+        if (!item.torrent) Hint(item.url)
     }
     if (limiting) LimitDialog(item.limit, { limiting = false }) { act.limit(item, it) }
 }
@@ -143,9 +155,9 @@ private fun Menu(item: Item, onBack: () -> Unit, act: Actions) {
     Box {
         IconButton({ open = true }) { Glyph(R.drawable.ic_more_vertical, stringResource(R.string.more)) }
         DropdownMenu(open, { open = false }, containerColor = card2) {
-            Entry(R.string.copy_link) { open = false; copy(c, item.url) }
+            if (item.url.isNotEmpty()) Entry(R.string.copy_link) { open = false; copy(c, item.url) }
             Entry(R.string.remove) { open = false; onBack(); act.remove(item, false) }
-            if (item.status == "done") Entry(R.string.delete, danger = true) { open = false; onBack(); act.remove(item, true) }
+            if (item.status == "done" || item.status == "sharing") Entry(R.string.delete, danger = true) { open = false; onBack(); act.remove(item, true) }
         }
     }
 }

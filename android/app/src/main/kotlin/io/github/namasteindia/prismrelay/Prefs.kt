@@ -46,10 +46,17 @@ object Prefs {
     var cleanLinks by flag("cleanLinks", true)
     var blockPopups by flag("blockPopups", true)
     var forget by flag("forget", false)
+    var keepHistory by flag("keepHistory", true)
+    var autoUpdate by flag("autoUpdate", true)
+    var updateChecked by Kept({ it.getLong("updateChecked", 0) }, { e, v -> e.putLong("updateChecked", v) })
+    var saveLogins by flag("saveLogins", true)
     var blocked by Kept({ it.getLong("blocked", 0) }, { e, v -> e.putLong("blocked", v) })
 
     /** Hosts on which the user turned blocking off. */
     var unshielded by Kept<Set<String>>({ it.getStringSet("unshielded", null)?.toSet() ?: emptySet() }, { e, v -> e.putStringSet("unshielded", v) })
+
+    /** Apps that stay outside the whole phone's tunnel. */
+    var outside by Kept<Set<String>>({ it.getStringSet("outside", null)?.toSet() ?: emptySet() }, { e, v -> e.putStringSet("outside", v) })
 
     var bookmarks by Kept<List<Bookmark>>(
         { f ->

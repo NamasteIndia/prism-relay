@@ -143,7 +143,10 @@ fn the_key_stays_out_of_the_list() {
     );
     assert!(!state.to_string().contains("s3cret"));
     drop(c);
-    assert_eq!(call(&core(dir.path()), json!({"do": "settings"})), settings);
+    let kept = call(&core(dir.path()), json!({"do": "settings"}));
+    for (name, value) in settings.as_object().unwrap() {
+        assert_eq!(&kept[name], value, "{name}");
+    }
 }
 
 #[test]
@@ -234,4 +237,75 @@ fn a_stream_is_refused_in_strict_mode() {
     let i = item(&c);
     assert_eq!(i["status"], "failed");
     assert!(i["error"].as_str().unwrap().contains("strict"), "{i}");
+}
+
+#[test]
+fn a_night_download_waits_for_the_night() {
+    let (_rt, s) = server();
+    let dir = tempfile::tempdir().unwrap();
+    let c = core(dir.path());
+    call(
+        &c,
+        json!({"do": "conditions", "wifi": true, "charging": true, "night": false}),
+    );
+    let url = s.url("/file/n.bin?size=1M&seed=4");
+    call(&c, json!({"do": "add", "url": url, "itemNightOnly": true}));
+    call(&c, json!({"do": "run"}));
+    std::thread::sleep(Duration::from_millis(300));
+    let i = item(&c);
+    assert_eq!(
+        (&i["status"], &i["waitsFor"]),
+        (&json!("waiting"), &json!("night"))
+    );
+    call(
+        &c,
+        json!({"do": "conditions", "wifi": true, "charging": true, "night": true}),
+    );
+    check_file(
+        &until(&c, "finishes", |i| i["status"] == "done"),
+        4,
+        1 << 20,
+    );
+}
+
+#[test]
+fn servers_are_kept_without_showing_their_links() {
+    let dir = tempfile::tempdir().unwrap();
+    {
+        let c = core(dir.path());
+        assert!(call(&c, json!({"do": "addServers", "text": "hello"}))["error"].is_string());
+        let text = "trojan://secret@a.example:443#Home\nvless://d342d11e-d424-4583-b36e-524ab1f0afa4@b.example:8443#Work";
+        assert_eq!(
+            call(&c, json!({"do": "addServers", "text": text}))["added"],
+            2
+        );
+        // Settings that name only some keep the rest.
+        call(
+            &c,
+            json!({"do": "saveSettings", "settings": {"wifiOnly": true, "server": 1}}),
+        );
+    }
+    let c = core(dir.path());
+    let all = call(&c, json!({"do": "servers"}));
+    assert_eq!(all["chosen"], 1);
+    assert_eq!(all["servers"][0]["name"], "Home");
+    assert_eq!(all["servers"][1]["address"], "b.example:8443");
+    assert!(!all.to_string().contains("secret"));
+    call(&c, json!({"do": "removeServer", "n": 0}));
+    let all = call(&c, json!({"do": "servers"}));
+    assert_eq!(
+        (&all["chosen"], &all["servers"][0]["name"]),
+        (&json!(0), &json!("Work"))
+    );
+}
+
+#[test]
+fn torrents_are_told_from_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let c = core(dir.path());
+    let magnet = "magnet:?xt=urn:btih:c9e15763f722f23e98a29decdfae341b98d53056&dn=Film";
+    assert!(call(&c, json!({"do": "add", "url": magnet}))["id"].is_string());
+    let i = item(&c);
+    assert_eq!((&i["torrent"], &i["name"]), (&json!(true), &json!("Film")));
+    assert!(call(&c, json!({"do": "add", "url": "magnet:?dn=x"}))["error"].is_string());
 }

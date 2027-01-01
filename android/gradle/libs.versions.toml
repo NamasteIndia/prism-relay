@@ -1,0 +1,8 @@
+# GeckoView, the browser's engine. Dependabot raises it (.github/dependabot.yml), and .github/workflows/android-engine.yml
+# makes a release of it once the tests pass.
+[versions]
+geckoview = "162.0.20261218144139"
+
+[libraries]
+geckoview-arm64 = { module = "org.mozilla.geckoview:geckoview-arm64-v8a", version.ref = "geckoview" }
+geckoview-x86 = { module = "org.mozilla.geckoview:geckoview-x86_64", version.ref = "geckoview" }

@@ -1,87 +1,92 @@
 package io.github.namasteindia.prismrelay
 
-import android.annotation.SuppressLint
+import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Message
-import android.view.View
-import android.webkit.CookieManager
-import android.webkit.RenderProcessGoneDetail
-import android.webkit.ServiceWorkerClient
-import android.webkit.ServiceWorkerController
+import android.os.Environment
+import android.util.Base64
+import android.util.Log
 import android.webkit.URLUtil
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebStorage
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.Autocomplete
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
+import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.WebRequestError
+import org.mozilla.geckoview.WebResponse
 
-/** Files a page plays, which can be downloaded: whole ones, and the lists of streams. */
-private val Media = setOf("mp4", "webm", "m4v", "mov", "mkv", "mp3", "m4a", "ogg", "flac", "m3u8", "mpd")
-
-/** Android's WebView has no extensions, so the page's classes and ids are asked for the styles that hide ads. */
-private const val NAMES = """(function(){var c=new Set(),i=new Set();
-document.querySelectorAll('[class],[id]').forEach(function(e){if(c.size<4000)e.classList.forEach(function(n){c.add(n)});if(e.id&&i.size<4000)i.add(e.id)});
-return {c:[...c],i:[...i]}})()"""
-
-/** What came with one page. */
-class Visit {
-    /** What was kept from loading. */
-    var blocked by mutableIntStateOf(0)
-    val media = mutableStateListOf<String>()
-}
-
-class Tab(val web: WebView, /** The page whose link or script opened it. */ val opener: String?) {
+class Tab(val session: GeckoSession, /** The page whose link or script opened it. */ val opener: String?, val private: Boolean) {
     var url by mutableStateOf("")
     var title by mutableStateOf("")
     var progress by mutableIntStateOf(100)
     var canBack by mutableStateOf(false)
     var canForward by mutableStateOf(false)
+    var secure by mutableStateOf(false)
 
     var visit by mutableStateOf(Visit())
     val blocked get() = visit.blocked
     val media get() = visit.media
 
-    /** The visit being loaded: a page's parts can be asked for before Android says that the page started. */
-    @Volatile
-    var coming = visit
+    /** What the site was allowed or refused. */
+    var permissions by mutableStateOf<List<ContentPermission>>(emptyList())
 
-    /** The page for the threads that load its parts; [url] belongs to the main thread. */
-    @Volatile
-    var page = ""
+    /** To go on with it after the app was closed. */
+    var state: GeckoSession.SessionState? = null
+
+    /** From an earlier start of the app, and not opened since. */
+    var asleep = false
 }
 
-/** The built-in browser: Android's own Chromium (WebView), with [Downloads.block] in front of what pages load. */
-class Browser(private val activity: Activity, private val scope: CoroutineScope, private val onDownload: (NewLink) -> Unit) {
+/** What only an activity can do for the browser. */
+interface BrowserHost {
+    val view: GeckoView
+    val activity: Activity
+    fun offer(link: NewLink?)
+
+    /** Shows the system's file picker. */
+    fun pickFile(intent: Intent, then: (List<Uri>) -> Unit)
+    fun permissions(names: Array<String>, then: (Boolean) -> Unit)
+}
+
+/** The built-in browser: Mozilla's GeckoView, with [Shield] in front of what pages load. Lives as long as the app. */
+class Browser private constructor(val app: Context) {
     val tabs = mutableStateListOf<Tab>()
 
     /** Null: the start page. */
     var current by mutableStateOf<Tab?>(null)
+        private set
+
+    /** New tabs leave no trace on the phone. */
+    var private by mutableStateOf(false)
     var desktop by mutableStateOf(false)
         private set
 
-    /** A video that fills the screen, and how to end that. */
-    var fullscreen by mutableStateOf<View?>(null)
-    private var leave: WebChromeClient.CustomViewCallback? = null
+    /** A page, such as with a video, fills the screen. */
+    var full by mutableStateOf(false)
+        private set
 
-    /** A link or picture held down. */
+    /** A link, picture or video held down. */
     var held by mutableStateOf<Held?>(null)
 
     /** A link for another app, which opens only when the user agrees. */
@@ -90,39 +95,48 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
     /** The full lists are there, not only the built-in hosts. */
     var listsReady by mutableStateOf(false)
         private set
-    private var started = false
 
-    /** Set by the activity: shows the system's file picker. */
-    var pickFile: (Intent) -> Boolean = { false }
-    private var picked: ValueCallback<Array<Uri>>? = null
+    /** What was looked for in the page, and how often it is there. */
+    var found by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
 
-    data class Held(val link: String?, val image: String?)
+    /** Set while an activity shows the app. */
+    var host: BrowserHost? = null
 
-    private val phoneAgent by lazy {
-        // Some sites refuse browsers inside apps.
-        WebSettings.getDefaultUserAgent(activity).replace("; wv", "").replace(Regex(" Version/\\S+"), "")
-    }
-    private val desktopAgent by lazy {
-        val chrome = Regex("Chrome/\\S+").find(phoneAgent)?.value ?: "Chrome/140.0.0.0"
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
-    }
+    val prompts = Prompts(this)
+    val history = History(app)
+    val logins by lazy { Logins(app) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** One after the other, so that what was cleared doesn't come back with a visit noted just before. */
+    private val writing = Dispatchers.IO.limitedParallelism(1)
+    private val kept = File(app.noBackupFilesDir, "tabs.json")
 
-    /** With the first page: clears what should be forgotten, and gets the filter lists. */
-    private fun start() {
-        if (started) return
-        started = true
-        if (Prefs.forget) clearData()
-        ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
-            // A worker belongs to a site, not to a tab.
-            override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
-                val page = request.requestHeaders["Referer"] ?: return null
-                return if (refused(request, page) != null) nothing() else null
+    data class Held(val link: String?, val image: String?, val media: String?)
+
+    /** Made with the first page: whoever only downloads doesn't need an engine in memory. */
+    val shield: Shield by lazy { Shield(app).also(::begin) }
+    private var begun = false
+    val addons: Addons by lazy { Addons(this, shield.runtime) }
+
+    private fun begin(s: Shield) {
+        begun = true
+        s.whenReady {
+            tabs.forEach {
+                s.join(it.session)
+                addons.join(it.session)
             }
-        })
+        }
+        s.onVisit = { session, visit -> tabs.find { it.session === session }?.visit = visit }
+        s.runtime.autocompleteStorageDelegate = object : Autocomplete.StorageDelegate {
+            override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> =
+                GeckoResult.fromValue(if (Prefs.saveLogins) logins.of(domain).toTypedArray() else emptyArray())
+
+            override fun onLoginSave(login: Autocomplete.LoginEntry) = logins.save(login)
+        }
+        if (Prefs.forget) s.runtime.storageController.clearData(StorageController.ClearFlags.ALL)
         scope.launch {
             listsReady = withContext(Dispatchers.IO) { Downloads.filters() }
-            // The first page was there before them.
-            for (t in tabs.toList()) hideAds(t.web, t.web.url ?: continue)
+            s.listsCame()
         }
     }
 
@@ -131,260 +145,239 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
         val t = text.trim()
         if (t.isEmpty()) return
         val url = when {
-            Regex("^https?://\\S+$", RegexOption.IGNORE_CASE).matches(t) -> t
+            Regex("^(https?|about|view-source):\\S+$", RegexOption.IGNORE_CASE).matches(t) -> t
             Regex("^(localhost|[\\w-]+(\\.[\\w-]+)+)(:\\d+)?([/?#]\\S*)?$").matches(t) -> "https://$t"
             else -> "https://duckduckgo.com/?q=" + Uri.encode(t)
         }
         open(url)
     }
 
-    fun open(url: String, newTab: Boolean = false) {
-        val tab = current.takeUnless { newTab } ?: add(null)
-        current = tab
-        tab.web.loadUrl(tidy(url))
+    fun open(url: String, newTab: Boolean = false, secret: Boolean = private) {
+        val tab = current.takeUnless { newTab || it?.private != secret } ?: add(null, secret)
+        tab.url = url
+        show(tab)
+        shield.whenReady {
+            // Closed while it waited.
+            if (tab !in tabs) return@whenReady
+            if (!tab.session.isOpen) tab.session.open(shield.runtime)
+            tab.session.loadUri(url)
+        }
     }
 
-    private fun tidy(url: String) = if (Prefs.cleanLinks && shielded(url)) Downloads.clean(url) else url
+    /** Puts a tab on the screen, or the start page. */
+    fun show(tab: Tab?) {
+        val before = current
+        if (before !== tab) {
+            before?.session?.takeIf { it.isOpen }?.let {
+                it.setActive(false)
+                shield.runtime.webExtensionController.setTabActive(it, false)
+            }
+            found = null
+        }
+        current = tab
+        if (begun) addons.showActions()
+        if (tab == null) return
+        private = tab.private
+        if (tab.asleep) {
+            tab.asleep = false
+            shield.whenReady {
+                if (tab !in tabs) return@whenReady
+                if (!tab.session.isOpen) tab.session.open(shield.runtime)
+                val state = tab.state
+                if (state != null) tab.session.restoreState(state) else tab.session.loadUri(tab.url)
+                wake(tab)
+            }
+        } else {
+            wake(tab)
+        }
+    }
 
-    private fun shielded(page: String) = Uri.parse(page).host !in Prefs.unshielded
+    private fun wake(tab: Tab) {
+        if (!tab.session.isOpen) return
+        tab.session.setActive(true)
+        shield.runtime.webExtensionController.setTabActive(tab.session, true)
+    }
+
+    /** The app comes to the screen, or leaves it. */
+    fun active(on: Boolean) {
+        current?.session?.takeIf { it.isOpen }?.setActive(on)
+        if (!on) keep()
+    }
 
     fun close(tab: Tab) {
         val at = tabs.indexOf(tab)
         if (at < 0) return
         tabs.removeAt(at)
-        if (current === tab) current = tabs.getOrNull(at) ?: tabs.lastOrNull()
-        tab.web.destroy()
+        if (current === tab) {
+            current = null
+            full = false
+            show(tabs.filter { it.private == tab.private }.let { it.getOrNull(at.coerceAtMost(it.size - 1)) })
+        }
+        if (begun) shield.closed(tab.session)
+        host?.view?.let { if (it.session === tab.session) it.releaseSession() }
+        tab.session.close()
     }
 
     fun closeAll() = tabs.toList().forEach(::close)
 
+    private fun modes(s: GeckoSessionSettings) {
+        s.userAgentMode = if (desktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        s.viewportMode = if (desktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+    }
+
     fun useDesktop(on: Boolean) {
         desktop = on
         for (t in tabs) {
-            t.web.settings.userAgentString = if (on) desktopAgent else phoneAgent
-            t.web.reload()
+            modes(t.session.settings)
+            if (t.session.isOpen) t.session.reload(GeckoSession.LOAD_FLAGS_BYPASS_CACHE)
         }
     }
 
     /** After a switch of the shield changed. */
     fun applyShield() {
-        for (t in tabs) CookieManager.getInstance().setAcceptThirdPartyCookies(t.web, !Prefs.blockCookies || !shielded(t.url))
-        // Scripts the page already has in memory would run again without being asked for.
-        current?.web?.clearCache(false)
-        current?.web?.reload()
+        if (!begun) return
+        shield.apply()
+        // From memory, scripts would run again without being asked for.
+        current?.session?.takeIf { it.isOpen }?.reload(GeckoSession.LOAD_FLAGS_BYPASS_CACHE)
+    }
+
+    /** Blocking on or off for the site of this tab, in Mozilla's engine as well. */
+    fun protect(tab: Tab, on: Boolean) {
+        val host = Uri.parse(tab.url).host ?: return
+        Prefs.unshielded = if (on) Prefs.unshielded - host else Prefs.unshielded + host
+        tab.permissions.filter { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }.forEach {
+            allow(it, if (on) ContentPermission.VALUE_DENY else ContentPermission.VALUE_ALLOW)
+        }
+        applyShield()
+    }
+
+    fun allow(p: ContentPermission, value: Int) = shield.runtime.storageController.setPermission(p, value)
+
+    /** After the whole phone's tunnel came or went. Open pages start again through it: their connections went directly. */
+    fun proxy() {
+        if (!begun) return
+        val came = Device.port != null && !shield.byDevice
+        shield.proxy()
+        if (came) shield.whenReady { tabs.forEach { if (it.session.isOpen) it.session.reload() } }
     }
 
     fun clear() {
         closeAll()
-        clearData()
+        scope.launch(writing) { kept.delete() }
+        clearHistory()
+        shield.runtime.storageController.clearData(StorageController.ClearFlags.ALL)
     }
 
-    private fun clearData() {
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
-        WebStorage.getInstance().deleteAllData()
-        WebView(activity).run {
-            clearCache(true)
-            destroy()
+    fun clearHistory(then: () -> Unit = {}) {
+        scope.launch {
+            withContext(writing) { history.clear() }
+            then()
         }
     }
 
-    fun leaveFullscreen() {
-        leave?.onCustomViewHidden()
-        leave = null
-        fullscreen = null
+    /** Another part of the app comes to the screen. */
+    fun leaveFull() {
+        if (full) current?.session?.exitFullScreen()
     }
 
-    fun filePicked(result: Int, data: Intent?) {
-        picked?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data))
-        picked = null
+    fun back(tab: Tab) {
+        when {
+            full -> tab.session.exitFullScreen()
+            tab.canBack -> tab.session.goBack()
+            tab.opener != null -> close(tab)
+            else -> {
+                tab.session.setActive(false)
+                current = null
+            }
+        }
     }
 
-    fun download(url: String, tab: Tab?, name: String? = null, size: Long? = null) {
-        if (!URLUtil.isNetworkUrl(url)) {
-            Toast.makeText(activity, R.string.cannot_download, Toast.LENGTH_LONG).show()
+    fun look(words: String, back: Boolean = false) {
+        val finder = current?.session?.takeIf { it.isOpen }?.finder ?: return
+        if (words.isEmpty()) {
+            finder.clear()
+            found = null
             return
         }
-        onDownload(
-            NewLink(
-                url, name ?: URLUtil.guessFileName(url, null, null), size,
-                CookieManager.getInstance().getCookie(url), tab?.page?.takeIf { it.startsWith("http") }, tab?.web?.settings?.userAgentString,
-            ),
-        )
+        finder.displayFlags = GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL
+        finder.find(words, if (back) GeckoSession.FINDER_FIND_BACKWARDS else 0).accept({ r -> if (r != null) found = r.current to r.total }, {})
     }
 
-    private fun nothing() = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
-
-    /** "ads" or "trackers" when the page may not load this. Called on the pages' own threads. */
-    private fun refused(r: WebResourceRequest, page: String, type: String = kind(r)): String? {
-        val url = r.url.toString()
-        if (!url.startsWith("http") || !page.startsWith("http") || !shielded(page)) return null
-        val (ads, trackers) = Prefs.blockAds to Prefs.blockTrackers
-        if (!ads && !trackers) return null
-        return Downloads.block(url, page, type, ads, trackers)
+    /** Writes down which tabs are open. Not the private ones, and none when sites are to be forgotten. */
+    private fun keep() {
+        val list = tabs.filter { !it.private && it.url.startsWith("http") }
+        if (Prefs.forget || list.isEmpty()) {
+            scope.launch(writing) { kept.delete() }
+            return
+        }
+        val json = JSONArray(list.map { JSONObject().put("url", it.url).put("title", it.title).put("state", it.state?.toString()) })
+        val at = list.indexOf(current)
+        scope.launch(writing) { kept.writeText(JSONObject().put("tabs", json).put("current", at).toString()) }
     }
 
-    private fun kind(r: WebResourceRequest): String {
-        val accept = r.requestHeaders["Accept"].orEmpty()
-        val end = r.url.path.orEmpty().substringAfterLast('.', "").lowercase()
-        return when {
-            r.requestHeaders.containsKey("X-Requested-With") -> "xmlhttprequest"
-            accept.startsWith("image/") || end in setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "ico") -> "image"
-            accept.startsWith("text/css") || end == "css" -> "stylesheet"
-            accept.startsWith("text/html") -> "sub_frame"
-            end in setOf("woff", "woff2", "ttf", "otf") -> "font"
-            end in Media -> "media"
-            end == "js" -> "script"
-            else -> ""
-        }
+    /** The tabs of the last time, which load when they are looked at. */
+    private fun restore() {
+        if (Prefs.forget || !kept.exists()) return
+        runCatching {
+            val all = JSONObject(kept.readText()).getJSONArray("tabs")
+            for (n in 0 until all.length()) {
+                val o = all.getJSONObject(n)
+                add(null, false).apply {
+                    url = o.getString("url")
+                    title = o.getString("title")
+                    state = if (o.has("state")) GeckoSession.SessionState.fromString(o.getString("state")) else null
+                    asleep = true
+                }
+            }
+        }.onFailure { Log.w("PrismRelay", "the open tabs weren't kept", it) }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun add(opener: String?): Tab {
-        start()
-        val web = WebView(activity)
-        val tab = Tab(web, opener)
-        web.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            builtInZoomControls = true
-            displayZoomControls = false
-            allowFileAccess = false
-            allowContentAccess = false
-            setGeolocationEnabled(false)
-            setSupportMultipleWindows(true)
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = if (desktop) desktopAgent else phoneAgent
+    /** Offers a file of a page for download, with what the site needs to know who asks. */
+    fun download(url: String, tab: Tab?, name: String? = null, size: Long? = null) {
+        if (!URLUtil.isNetworkUrl(url)) {
+            Toast.makeText(app, R.string.cannot_download, Toast.LENGTH_LONG).show()
+            return
         }
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, !Prefs.blockCookies)
-        web.webViewClient = Pages(tab)
-        web.webChromeClient = Chrome(tab)
-        web.setDownloadListener { url, _, disposition, type, length ->
-            // The link was no page: the one before it is still shown.
-            tab.page = tab.url
-            tab.coming = tab.visit
-            // "Some bytes" says nothing, but would turn a .zip into a .bin.
-            val known = type.takeIf { it != "application/octet-stream" }
-            download(url, tab, URLUtil.guessFileName(url, disposition, known), length.takeIf { it > 0 })
-            // A tab that was only opened for the file.
-            if (tab.opener != null && tab.title.isEmpty()) close(tab)
-        }
-        web.setOnLongClickListener {
-            val hit = web.hitTestResult
-            val extra = hit.extra
-            when (hit.type) {
-                WebView.HitTestResult.SRC_ANCHOR_TYPE -> held = Held(extra, null)
-                WebView.HitTestResult.IMAGE_TYPE -> held = Held(null, extra)
-                WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
-                    // Of a picture that is a link only the picture is given; the link comes in a message.
-                    web.requestFocusNodeHref(
-                        android.os.Handler(android.os.Looper.getMainLooper()) { m ->
-                            held = Held(m.data.getString("url"), extra)
-                            true
-                        }.obtainMessage(),
-                    )
-                }
-                else -> return@setOnLongClickListener false
-            }
-            true
-        }
-        tabs.add(tab)
-        return tab
-    }
-
-    private inner class Pages(val tab: Tab) : WebViewClient() {
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val url = request.url.toString()
-            if (request.isForMainFrame) {
-                // A window that only shows an ad is closed again.
-                if (Prefs.blockPopups && tab.opener != null && tab.page.isEmpty() && refused(request, tab.opener, "sub_frame") != null) {
-                    activity.runOnUiThread { close(tab) }
-                    return nothing()
-                }
-                tab.page = url
-                tab.coming = Visit()
-                return null
-            }
-            val visit = tab.coming
-            if (refused(request, tab.page) != null) {
-                activity.runOnUiThread {
-                    visit.blocked++
-                    Prefs.blocked++
-                }
-                return nothing()
-            }
-            if (request.url.path.orEmpty().substringAfterLast('.', "").lowercase() in Media) {
-                activity.runOnUiThread { if (url !in visit.media && visit.media.size < 20) visit.media.add(url) }
-            }
-            return null
-        }
-
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            val url = request.url.toString()
-            return when (request.url.scheme?.lowercase()) {
-                "http", "https" -> {
-                    val tidy = if (request.isForMainFrame) tidy(url) else url
-                    if (tidy != url) view.loadUrl(tidy)
-                    tidy != url
-                }
-                "about", "blob", "data", "javascript" -> false
-                else -> {
-                    if (request.isForMainFrame && request.hasGesture()) leaveFor(url)
-                    true
-                }
-            }
-        }
-
-        override fun onPageStarted(view: WebView, url: String, icon: Bitmap?) {
-            tab.page = url
-            tab.url = url
-            tab.title = ""
-            if (tab.coming === tab.visit) tab.coming = Visit()
-            tab.visit = tab.coming
-            CookieManager.getInstance().setAcceptThirdPartyCookies(view, !Prefs.blockCookies || !shielded(url))
-        }
-
-        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-            tab.url = url
-            tab.canBack = view.canGoBack()
-            tab.canForward = view.canGoForward()
-        }
-
-        override fun onPageCommitVisible(view: WebView, url: String) = hideAds(view, url)
-
-        override fun onPageFinished(view: WebView, url: String) = hideAds(view, url)
-
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            // Without an answer Android would end the whole app, downloads included.
-            close(tab)
-            return true
+        val agent = if (desktop) desktopAgent() else GeckoSession.getDefaultUserAgent()
+        shield.cookiesFor(url, tab?.private == true) { cookies ->
+            host?.offer(
+                NewLink(
+                    url, name ?: URLUtil.guessFileName(url, null, null), size, cookies.ifEmpty { null },
+                    tab?.url?.takeIf { it.startsWith("http") }, agent,
+                ),
+            )
         }
     }
 
-    private fun hideAds(view: WebView, url: String) {
-        if (!Prefs.blockAds || !url.startsWith("http") || !shielded(url)) return
-        view.evaluateJavascript(NAMES) { answer ->
-            val names = runCatching { JSONObject(answer) }.getOrNull() ?: return@evaluateJavascript
-            scope.launch {
-                val css = withContext(Dispatchers.IO) { Downloads.hide(url, names.getJSONArray("c"), names.getJSONArray("i")) }
-                // Not a <style>: many sites' security rules forbid it.
-                if (css.isNotEmpty() && tabs.any { it.web === view } && view.url == url) {
-                    view.evaluateJavascript(
-                        "try{var s=new CSSStyleSheet();s.replaceSync(${JSONObject.quote(css)});" +
-                            "document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]}catch(e){}",
-                        null,
-                    )
-                }
+    private fun desktopAgent(): String {
+        val version = Regex("rv:([\\d.]+)").find(GeckoSession.getDefaultUserAgent())?.groupValues?.get(1) ?: "140.0"
+        return "Mozilla/5.0 (X11; Linux x86_64; rv:$version) Gecko/20100101 Firefox/$version"
+    }
+
+    /** A file that exists only inside the page, or that can't be asked for twice: written down as it comes. */
+    private fun save(body: InputStream, name: String) {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) {
+                var free: File? = null
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Prism Relay").apply { mkdirs() }
+                    val (stem, end) = name.substringBeforeLast('.') to name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+                    val new = generateSequence(0) { it + 1 }.map { File(folder, if (it == 0) name else "$stem ($it)$end") }.first { it.createNewFile() }
+                    free = new
+                    new.outputStream().use { body.copyTo(it) }
+                    MediaScannerConnection.scanFile(app, arrayOf(new.path), null, null)
+                    new
+                }.onFailure { free?.delete() }.also { runCatching { body.close() } }.getOrNull()
             }
+            Toast.makeText(app, if (file != null) app.getString(R.string.saved_as, file.name) else app.getString(R.string.not_saved), Toast.LENGTH_LONG).show()
         }
     }
 
     /** Another app's link: asks first. A page can't choose the app's part that opens, nor reach private ones. */
     private fun leaveFor(url: String) {
-        if (url.startsWith("magnet:")) {
-            Toast.makeText(activity, R.string.no_torrents, Toast.LENGTH_LONG).show()
+        if (url.startsWith("magnet:", ignoreCase = true)) {
+            host?.offer(NewLink(url))
             return
         }
         val intent = runCatching { Intent.parseUri(url, Intent.URI_INTENT_SCHEME) }.getOrNull() ?: return
@@ -394,44 +387,204 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    private inner class Chrome(val tab: Tab) : WebChromeClient() {
-        override fun onProgressChanged(view: WebView, progress: Int) {
+    /** A tab whose session isn't open yet: whoever asked for it opens it. */
+    fun add(opener: String?, secret: Boolean): Tab {
+        val settings = GeckoSessionSettings.Builder().usePrivateMode(secret).useTrackingProtection(true).suspendMediaWhenInactive(true).build()
+        modes(settings)
+        val tab = Tab(GeckoSession(settings), opener, secret)
+        val on = Pages(tab)
+        tab.session.apply {
+            navigationDelegate = on
+            progressDelegate = on
+            contentDelegate = on
+            historyDelegate = on
+            promptDelegate = prompts.pages
+            permissionDelegate = Permissions(tab)
+        }
+        tabs.add(tab)
+        if (begun) {
+            shield.join(tab.session)
+            addons.join(tab.session)
+        }
+        return tab
+    }
+
+    private inner class Pages(val tab: Tab) :
+        GeckoSession.NavigationDelegate, GeckoSession.ProgressDelegate, GeckoSession.ContentDelegate, GeckoSession.HistoryDelegate {
+        override fun onLocationChange(s: GeckoSession, url: String?, permissions: MutableList<ContentPermission>, byUser: Boolean) {
+            if (url == null || url == "about:blank" && tab.url.isNotEmpty()) return
+            if (url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
+            tab.url = url
+            tab.permissions = permissions
+        }
+
+        override fun onCanGoBack(s: GeckoSession, can: Boolean) {
+            tab.canBack = can
+        }
+
+        override fun onCanGoForward(s: GeckoSession, can: Boolean) {
+            tab.canForward = can
+        }
+
+        override fun onLoadRequest(s: GeckoSession, r: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny> {
+            val scheme = r.uri.substringBefore(':').lowercase()
+            if (scheme in setOf("about", "blob", "data", "javascript", "view-source", "moz-extension", "resource")) return GeckoResult.allow()
+            if (scheme != "http" && scheme != "https") {
+                if (r.hasUserGesture || scheme == "magnet") leaveFor(r.uri)
+                return GeckoResult.deny()
+            }
+            // A window that only shows an ad is closed again.
+            if (tab.opener != null && tab.url.isEmpty() && shield.isAd(r.uri, tab.opener)) {
+                close(tab)
+                return GeckoResult.deny()
+            }
+            if (addons.isPackage(r.uri)) {
+                addons.install(r.uri)
+                return GeckoResult.deny()
+            }
+            return GeckoResult.allow()
+        }
+
+        override fun onNewSession(s: GeckoSession, url: String): GeckoResult<GeckoSession>? {
+            if (shield.isAd(url, tab.url)) return null
+            val new = add(tab.url, tab.private)
+            // GeckoView opens it after this; until then it can't be made the active one.
+            show(new)
+            return GeckoResult.fromValue(new.session)
+        }
+
+        override fun onLoadError(s: GeckoSession, url: String?, e: WebRequestError): GeckoResult<String> {
+            val text = when (e.category) {
+                WebRequestError.ERROR_CATEGORY_SECURITY -> R.string.error_security
+                WebRequestError.ERROR_CATEGORY_PROXY -> R.string.error_proxy
+                else -> if (e.code == WebRequestError.ERROR_UNKNOWN_HOST) R.string.error_host else R.string.error_page
+            }
+            val page = """<!doctype html><meta name=viewport content="width=device-width"><meta name=color-scheme content="light dark">
+                <title>${app.getString(R.string.error_title)}</title>
+                <body style="font:16px/1.5 sans-serif;padding:22vh 28px 0;max-width:32em;margin:auto"><h1 style="font-size:22px">${app.getString(R.string.error_title)}</h1>
+                <p>${app.getString(text)}<p style="opacity:.7;word-break:break-all">${android.text.TextUtils.htmlEncode(url.orEmpty().take(300))}"""
+            return GeckoResult.fromValue("data:text/html;charset=utf-8;base64," + Base64.encodeToString(page.toByteArray(), Base64.NO_WRAP))
+        }
+
+        override fun onPageStart(s: GeckoSession, url: String) {
+            tab.progress = 5
+        }
+
+        override fun onPageStop(s: GeckoSession, success: Boolean) {
+            tab.progress = 100
+        }
+
+        override fun onProgressChange(s: GeckoSession, progress: Int) {
             tab.progress = progress
         }
 
-        override fun onReceivedTitle(view: WebView, title: String?) {
+        override fun onSecurityChange(s: GeckoSession, info: GeckoSession.ProgressDelegate.SecurityInformation) {
+            tab.secure = info.isSecure
+        }
+
+        override fun onSessionStateChange(s: GeckoSession, state: GeckoSession.SessionState) {
+            tab.state = state
+        }
+
+        override fun onTitleChange(s: GeckoSession, title: String?) {
             tab.title = title.orEmpty()
+            if (!tab.private && Prefs.keepHistory && tab.url.startsWith("http") && tab.title.isNotEmpty()) {
+                val (url, name) = tab.url to tab.title
+                scope.launch(writing) { history.add(url, name) }
+            }
         }
 
-        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, result: Message): Boolean {
-            if (Prefs.blockPopups && !isUserGesture) return false
-            val new = add(tab.page)
-            (result.obj as WebView.WebViewTransport).webView = new.web
-            result.sendToTarget()
-            current = new
-            return true
+        override fun onCloseRequest(s: GeckoSession) = close(tab)
+
+        override fun onFullScreen(s: GeckoSession, on: Boolean) {
+            if (tab === current) full = on
         }
 
-        override fun onCloseWindow(window: WebView) {
-            tabs.find { it.web === window }?.let(::close)
+        override fun onContextMenu(s: GeckoSession, x: Int, y: Int, e: GeckoSession.ContentDelegate.ContextElement) {
+            val image = e.srcUri.takeIf { e.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE }
+            val media = e.srcUri.takeIf { image == null && e.type != GeckoSession.ContentDelegate.ContextElement.TYPE_NONE }
+            if (e.linkUri != null || image != null || media != null) held = Held(e.linkUri, image, media)
         }
 
-        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-            leave = callback
-            fullscreen = view
+        /** Something the engine doesn't show: a file. */
+        override fun onExternalResponse(s: GeckoSession, r: WebResponse) {
+            Log.i("PrismRelay", "a page leads to a file")
+            shield.stayed(s)
+            fun header(name: String) = r.headers.entries.find { it.key.equals(name, ignoreCase = true) }?.value
+            // "Some bytes" says nothing, but would turn a .zip into a .bin.
+            val type = header("content-type")?.substringBefore(';')?.trim()?.takeIf { it != "application/octet-stream" }
+            val name = URLUtil.guessFileName(r.uri, header("content-disposition"), type)
+            if (type == "application/x-xpinstall" && addons.isPackage(r.uri)) {
+                r.body?.close()
+                addons.install(r.uri)
+            } else if (URLUtil.isNetworkUrl(r.uri)) {
+                r.body?.close()
+                download(r.uri, tab, name, header("content-length")?.toLongOrNull()?.takeIf { it > 0 })
+            } else {
+                r.body?.let { save(it, name) }
+            }
+            // A tab that was only opened for the file.
+            if (tab.opener != null && tab.title.isEmpty() && tab.url.let { it.isEmpty() || it == r.uri }) close(tab)
         }
 
-        override fun onHideCustomView() {
-            leave = null
-            fullscreen = null
+        /** The page's process ended. Another one shows it again. */
+        override fun onCrash(s: GeckoSession) = again()
+
+        override fun onKill(s: GeckoSession) = again()
+
+        private fun again() {
+            tab.asleep = true
+            if (tab === current) {
+                current = null
+                show(tab)
+            }
+        }
+    }
+
+    private inner class Permissions(val tab: Tab) : GeckoSession.PermissionDelegate {
+        override fun onAndroidPermissionsRequest(s: GeckoSession, names: Array<String>?, answer: GeckoSession.PermissionDelegate.Callback) {
+            val host = host ?: return answer.reject()
+            host.permissions(names.orEmpty().filter { it != Manifest.permission.MODIFY_AUDIO_SETTINGS }.toTypedArray()) { if (it) answer.grant() else answer.reject() }
         }
 
-        override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, what: FileChooserParams): Boolean {
-            picked?.onReceiveValue(null)
-            picked = done
-            if (pickFile(what.createIntent())) return true
-            picked = null
-            return false
+        override fun onContentPermissionRequest(s: GeckoSession, p: ContentPermission): GeckoResult<Int> {
+            val question = when (p.permission) {
+                GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> R.string.ask_location
+                GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> R.string.ask_drm
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS, GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS -> R.string.ask_network
+                GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS -> if (Prefs.blockCookies && shielded(tab.url)) return no() else return yes()
+                GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE, GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> return yes()
+                // Sound that starts by itself, notifications, headsets.
+                else -> return no()
+            }
+            val result = GeckoResult<Int>()
+            prompts.ask(app.getString(question, hostOf(p.uri))) { result.complete(if (it) ContentPermission.VALUE_ALLOW else ContentPermission.VALUE_DENY) }
+            return result
         }
+
+        private fun yes() = GeckoResult.fromValue(ContentPermission.VALUE_ALLOW)
+        private fun no() = GeckoResult.fromValue(ContentPermission.VALUE_DENY)
+
+        override fun onMediaPermissionRequest(
+            s: GeckoSession, url: String, video: Array<GeckoSession.PermissionDelegate.MediaSource>?,
+            audio: Array<GeckoSession.PermissionDelegate.MediaSource>?, answer: GeckoSession.PermissionDelegate.MediaCallback,
+        ) {
+            val question = if (video.isNullOrEmpty()) R.string.ask_microphone else if (audio.isNullOrEmpty()) R.string.ask_camera else R.string.ask_both
+            prompts.ask(app.getString(question, hostOf(url))) { if (it) answer.grant(video?.firstOrNull(), audio?.firstOrNull()) else answer.reject() }
+        }
+    }
+
+    init {
+        restore()
+    }
+
+    companion object {
+        private var one: Browser? = null
+
+        /** Only on the main thread. */
+        fun of(c: Context) = one ?: Browser(c.applicationContext).also { one = it }
+
+        /** When there is one already. */
+        fun now() = one
     }
 }
