@@ -41,6 +41,13 @@ private const val NAMES = """(function(){var c=new Set(),i=new Set();
 document.querySelectorAll('[class],[id]').forEach(function(e){if(c.size<4000)e.classList.forEach(function(n){c.add(n)});if(e.id&&i.size<4000)i.add(e.id)});
 return {c:[...c],i:[...i]}})()"""
 
+/** What came with one page. */
+class Visit {
+    /** What was kept from loading. */
+    var blocked by mutableIntStateOf(0)
+    val media = mutableStateListOf<String>()
+}
+
 class Tab(val web: WebView, /** The page whose link or script opened it. */ val opener: String?) {
     var url by mutableStateOf("")
     var title by mutableStateOf("")
@@ -48,9 +55,13 @@ class Tab(val web: WebView, /** The page whose link or script opened it. */ val 
     var canBack by mutableStateOf(false)
     var canForward by mutableStateOf(false)
 
-    /** What was kept from loading on this page. */
-    var blocked by mutableIntStateOf(0)
-    val media = mutableStateListOf<String>()
+    var visit by mutableStateOf(Visit())
+    val blocked get() = visit.blocked
+    val media get() = visit.media
+
+    /** The visit being loaded: a page's parts can be asked for before Android says that the page started. */
+    @Volatile
+    var coming = visit
 
     /** The page for the threads that load its parts; [url] belongs to the main thread. */
     @Volatile
@@ -158,6 +169,8 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
     /** After a switch of the shield changed. */
     fun applyShield() {
         for (t in tabs) CookieManager.getInstance().setAcceptThirdPartyCookies(t.web, !Prefs.blockCookies || !shielded(t.url))
+        // Scripts the page already has in memory would run again without being asked for.
+        current?.web?.clearCache(false)
         current?.web?.reload()
     }
 
@@ -249,7 +262,12 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
         web.webViewClient = Pages(tab)
         web.webChromeClient = Chrome(tab)
         web.setDownloadListener { url, _, disposition, type, length ->
-            download(url, tab, URLUtil.guessFileName(url, disposition, type), length.takeIf { it > 0 })
+            // The link was no page: the one before it is still shown.
+            tab.page = tab.url
+            tab.coming = tab.visit
+            // "Some bytes" says nothing, but would turn a .zip into a .bin.
+            val known = type.takeIf { it != "application/octet-stream" }
+            download(url, tab, URLUtil.guessFileName(url, disposition, known), length.takeIf { it > 0 })
             // A tab that was only opened for the file.
             if (tab.opener != null && tab.title.isEmpty()) close(tab)
         }
@@ -286,17 +304,19 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
                     return nothing()
                 }
                 tab.page = url
+                tab.coming = Visit()
                 return null
             }
+            val visit = tab.coming
             if (refused(request, tab.page) != null) {
                 activity.runOnUiThread {
-                    tab.blocked++
+                    visit.blocked++
                     Prefs.blocked++
                 }
                 return nothing()
             }
             if (request.url.path.orEmpty().substringAfterLast('.', "").lowercase() in Media) {
-                activity.runOnUiThread { if (url !in tab.media && tab.media.size < 20) tab.media.add(url) }
+                activity.runOnUiThread { if (url !in visit.media && visit.media.size < 20) visit.media.add(url) }
             }
             return null
         }
@@ -321,8 +341,8 @@ class Browser(private val activity: Activity, private val scope: CoroutineScope,
             tab.page = url
             tab.url = url
             tab.title = ""
-            tab.blocked = 0
-            tab.media.clear()
+            if (tab.coming === tab.visit) tab.coming = Visit()
+            tab.visit = tab.coming
             CookieManager.getInstance().setAcceptThirdPartyCookies(view, !Prefs.blockCookies || !shielded(url))
         }
 

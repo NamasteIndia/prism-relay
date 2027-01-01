@@ -375,6 +375,7 @@ def browser():
 
     tap(find("Members file"))
     find("5.* from 127.0.0.1")
+    find("members.zip")
     time.sleep(1)
     shot("22-browser-download")
     tap(find("Download"))
@@ -392,10 +393,15 @@ def browser():
     find("Blocked: 0")
     step("with both switches off the same scripts run")
     tap(find("Blocked: 0"))
+    find("Block trackers")
+    time.sleep(1)  # until the sheet has stopped moving
     tap_switch(1)
     tap_switch(2)
+    shot("24-shield-on")
     sh("input keyevent 4")
     find("scripts stopped", 60)
+    find("Blocked: [2-9]")
+    step("switched on again, they are stopped again")
     tap(find("Downloads"))
 
 
