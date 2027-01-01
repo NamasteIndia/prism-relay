@@ -292,12 +292,33 @@ def run(sums, api):
     assert after < 45 << 20, "it started over after the app was killed"
     step("it goes on where it was after the app was killed")
 
-    browser()
-    pair()
-    night()
-    torrent()
-    device()
+    for each in (browser, pair, night, torrent, device, wifi, system):
+        part(each)
+    part(lambda: update(api))
+    if FAILED:
+        raise SystemExit("failed: " + "; ".join(FAILED))
 
+
+FAILED = []
+
+
+def part(use):
+    """One that fails doesn't hide what the others would show: the run fails at its end."""
+    try:
+        use()
+    except (AssertionError, SystemExit, subprocess.SubprocessError) as e:
+        where = e.__traceback__
+        while where.tb_next and where.tb_next.tb_frame.f_code.co_filename == __file__ and where.tb_next.tb_frame.f_code.co_name not in ("find", "tap", "sh", "adb"):
+            where = where.tb_next
+        name = f"{where.tb_frame.f_code.co_name}, line {where.tb_lineno}"
+        print(f"✗ {name}: {e}", flush=True)
+        FAILED.append(name)
+        shot(f"failed-{where.tb_lineno}")
+        sh(f"svc wifi enable; input keyevent 224; wm dismiss-keyguard; am force-stop {APP}; am start -W -n {MAIN}", check=False)
+        tap(find("Downloads"))
+
+
+def wifi():
     # Android calls a phone's own network metered, as most are.
     sh("svc wifi disable")
     time.sleep(3)
@@ -313,6 +334,8 @@ def run(sums, api):
     saved("small.zip", sums["small.zip"], 120)
     step("a download waits for Wi-Fi")
 
+
+def system():
     # A real server, with Android checking its certificate.
     share("https://raw.githubusercontent.com/NamasteIndia/prism-download-manager/main/README.md")
     find("Through the relay")
@@ -356,7 +379,6 @@ def run(sums, api):
     time.sleep(1)
     shot("36-light")
     step("settings")
-    update(api)
 
 
 def update(api):
@@ -393,7 +415,7 @@ def browser():
     tap(find("Browser"))
     find("Bookmarks")
     shot("20-browser")
-    # By a name: EasyList may leave everything on local IP addresses visible. Chromium finds *.localhost by itself.
+    # By a name: EasyList may leave everything on local IP addresses visible. The browser finds *.localhost by itself.
     address("http://site.localhost:9001/page?a=1&utm_source=mail")
     find("scripts stopped", 60)
     find("Blocked: [2-9]")

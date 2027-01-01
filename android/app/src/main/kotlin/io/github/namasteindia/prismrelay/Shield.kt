@@ -102,6 +102,11 @@ class Shield(app: Context) {
         proxy().accept({ proxied() }, { Log.e(TAG, "the browser's proxy wasn't set", it) })
     }
 
+    /** What a page's own script says reaches only the delegate of its session. */
+    fun join(session: GeckoSession) {
+        extension?.let { session.webExtensionController.setMessageDelegate(it, messages, "browser") }
+    }
+
     private var hasProxy = false
 
     private fun proxied() {

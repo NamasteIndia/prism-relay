@@ -118,7 +118,12 @@ class Browser private constructor(val app: Context) {
 
     private fun begin(s: Shield) {
         begun = true
-        s.whenReady { tabs.forEach { addons.join(it.session) } }
+        s.whenReady {
+            tabs.forEach {
+                s.join(it.session)
+                addons.join(it.session)
+            }
+        }
         s.onVisit = { session, visit -> tabs.find { it.session === session }?.visit = visit }
         s.runtime.autocompleteStorageDelegate = object : Autocomplete.StorageDelegate {
             override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> =
@@ -373,7 +378,10 @@ class Browser private constructor(val app: Context) {
             permissionDelegate = Permissions(tab)
         }
         tabs.add(tab)
-        if (begun) addons.join(tab.session)
+        if (begun) {
+            shield.join(tab.session)
+            addons.join(tab.session)
+        }
         return tab
     }
 
