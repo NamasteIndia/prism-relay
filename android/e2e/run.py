@@ -469,15 +469,16 @@ def browser():
     assert not any("advert" == (n.get("text") or "") for n in screen())
     shot("21-garden")
     address("http://site.localhost:9001/ask")
-    for question, answer, said in [("Is it raining\\?", "OK", "rain: true"), ("And now\\?", "Cancel", "now: false")]:
+    # The page itself can be read only once no question is in front of it.
+    for question, answer in [("Is it raining\\?", "OK"), ("And now\\?", "Cancel")]:
         find(question)
         tap(find(answer))
-        find(said)
     find("What is your name\\?")
     type_into("Answer", "Ada")
     hide_keyboard()
     tap(find("OK"))
-    find("name: Ada")
+    for said in ["rain: true", "now: false", "name: Ada"]:
+        find(said)
     step("a page gets the answers to its questions")
     address("http://127.0.0.1:9001/page")  # the downloads below need an address the engine knows too
     time.sleep(4)  # both pages look the same
