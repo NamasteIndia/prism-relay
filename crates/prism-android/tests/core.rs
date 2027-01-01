@@ -125,10 +125,22 @@ fn links_and_errors() {
 fn the_key_stays_out_of_the_list() {
     let dir = tempfile::tempdir().unwrap();
     let c = core(dir.path());
-    let settings = json!({"relayOn": true, "relayUrl": "https://a.b.workers.dev/", "relayKey": "s3cret", "relayStrict": true});
+    let settings = json!({
+        "relayOn": true, "relayUrl": "https://a.b.workers.dev/", "relayKey": "s3cret", "relayStrict": true,
+        "relayRegions": [{"id": "tokyo", "url": "https://prism-relay-tokyo.b.workers.dev/"}], "relayRegion": "tokyo",
+        "connections": 8, "speedLimit": 0, "wifiOnly": false, "chargingOnly": false,
+    });
     call(&c, json!({"do": "saveSettings", "settings": settings}));
     let state = call(&c, json!({"do": "state"}));
     assert_eq!(state["relayOn"], true);
+    assert_eq!(state["region"], "tokyo");
+    let add = json!({"do": "add", "url": "https://a.test/f.zip", "cookies": "sid=s3cret", "referer": "https://a.test/"});
+    call(&c, add);
+    assert!(
+        !call(&c, json!({"do": "state"}))
+            .to_string()
+            .contains("s3cret")
+    );
     assert!(!state.to_string().contains("s3cret"));
     drop(c);
     assert_eq!(call(&core(dir.path()), json!({"do": "settings"})), settings);
@@ -143,4 +155,83 @@ fn a_server_that_is_no_relay_is_named_as_such() {
     assert_eq!(ask(&s.url("/status/500")), "error");
     assert_eq!(ask("http://127.0.0.1:9/"), "unreachable");
     assert_eq!(ask("not an address"), "address");
+}
+
+#[test]
+fn a_download_waits_for_wifi() {
+    let (_rt, s) = server();
+    let dir = tempfile::tempdir().unwrap();
+    let c = core(dir.path());
+    let wifi = |on: bool| {
+        call(
+            &c,
+            json!({"do": "conditions", "wifi": on, "charging": false}),
+        )
+    };
+    let url = s.url("/file/w.bin?size=6M&seed=4&throttle=400K");
+    wifi(false);
+    call(&c, json!({"do": "add", "url": url, "itemWifiOnly": true}));
+    call(&c, json!({"do": "run"}));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(item(&c)["status"], "waiting");
+    assert_eq!(item(&c)["waitsFor"], "wifi");
+    wifi(true);
+    until(&c, "starts", |i| i["downloaded"].as_u64() > Some(1 << 20));
+    wifi(false);
+    assert_eq!(item(&c)["status"], "waiting");
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(item(&c)["status"], "waiting");
+    wifi(true);
+    let i = until(&c, "finishes", |i| i["status"] == "done");
+    check_file(&i, 4, 6 << 20);
+}
+
+#[test]
+fn what_the_browser_knows_reaches_the_server() {
+    let dir = tempfile::tempdir().unwrap();
+    let c = core(dir.path());
+    let site = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/f.bin", site.local_addr().unwrap());
+    call(
+        &c,
+        json!({
+            "do": "add", "url": url, "name": "shown.bin", "cookies": "sid=7",
+            "referer": "https://a.test/page", "userAgent": "Mobile/1",
+        }),
+    );
+    assert_eq!(item(&c)["name"], "shown.bin");
+    call(&c, json!({"do": "run"}));
+    let (mut from, _) = site.accept().unwrap();
+    from.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let mut head = Vec::new();
+    let mut buf = [0; 1024];
+    while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+        let n = std::io::Read::read(&mut from, &mut buf).unwrap();
+        assert!(n > 0);
+        head.extend_from_slice(&buf[..n]);
+    }
+    let head = String::from_utf8(head).unwrap().to_lowercase();
+    for line in [
+        "cookie: sid=7",
+        "referer: https://a.test/page",
+        "user-agent: mobile/1",
+    ] {
+        assert!(head.contains(line), "{line} in {head}");
+    }
+}
+
+#[test]
+fn a_stream_is_refused_in_strict_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    let c = core(dir.path());
+    let settings = json!({"relayOn": true, "relayUrl": "https://a.b.workers.dev/", "relayKey": "k", "relayStrict": true});
+    call(&c, json!({"do": "saveSettings", "settings": settings}));
+    call(
+        &c,
+        json!({"do": "add", "url": "https://a.test/video/master.m3u8?x=1"}),
+    );
+    call(&c, json!({"do": "run"}));
+    let i = item(&c);
+    assert_eq!(i["status"], "failed");
+    assert!(i["error"].as_str().unwrap().contains("strict"), "{i}");
 }

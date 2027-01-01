@@ -1,5 +1,6 @@
 //! What is kept between starts: the settings and the list, in one JSON file.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -18,13 +19,44 @@ pub struct Settings {
     pub relay_key: String,
     /// Never connect directly when the relay can't carry a download.
     pub relay_strict: bool,
+    /// Copies of the Worker that run in one region each.
+    pub relay_regions: Vec<Region>,
+    /// The one in use; empty = the main Worker, near the user.
+    pub relay_region: String,
+    /// Connections per download; 0 = the engine's default.
+    pub connections: u8,
+    /// Bytes per second for everything together; 0 = no limit.
+    pub speed_limit: u64,
+    /// Downloads wait for a network without a data limit.
+    pub wifi_only: bool,
+    /// Downloads wait for the charger.
+    pub charging_only: bool,
+}
+
+/// A region's copy of the Worker.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Region {
+    /// Its name, as in relay/wrangler.toml.
+    pub id: String,
+    /// Its address.
+    pub url: String,
 }
 
 impl Settings {
+    /// The address of the Worker in use: the chosen region's, else the main one's.
+    pub fn relay_address(&self) -> &str {
+        self.relay_regions
+            .iter()
+            .find(|r| r.id == self.relay_region && !r.url.trim().is_empty())
+            .map_or(self.relay_url.as_str(), |r| r.url.as_str())
+            .trim()
+    }
+
     /// The relay for the engine, `None` while it is off or has no address.
     pub(crate) fn relay(&self) -> Option<RelayConfig> {
-        (self.relay_on && !self.relay_url.trim().is_empty()).then(|| RelayConfig {
-            url: self.relay_url.trim().into(),
+        let url = self.relay_address();
+        (self.relay_on && !url.is_empty()).then(|| RelayConfig {
+            url: url.into(),
             key: self.relay_key.trim().into(),
             exclude: Vec::new(),
             strict: self.relay_strict,
@@ -78,9 +110,44 @@ pub struct Item {
     /// The Cloudflare data centre that fetched it ("FRA").
     #[serde(default)]
     pub colo: Option<String>,
+    /// The relay region of its last run; empty = the main Worker.
+    #[serde(default)]
+    pub region: String,
     /// What the engine needs to go on.
     #[serde(default)]
     pub resume: Option<ResumeState>,
+    /// How the user wants it.
+    #[serde(default, flatten)]
+    pub wish: Wish,
+}
+
+/// What was chosen in the New download sheet, and what the built-in browser knows of the link.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Wish {
+    /// Not through the relay.
+    pub direct: bool,
+    /// Only on a network without a data limit.
+    pub item_wifi_only: bool,
+    /// Connections; 0 = as in the settings.
+    pub item_connections: u8,
+    /// Bytes per second; 0 = no limit of its own.
+    pub limit: u64,
+    /// The site's cookies. Like the next two never part of [`crate::Core::state`].
+    pub cookies: Option<String>,
+    /// The page the link was on.
+    pub referer: Option<String>,
+    /// The browser's name, which some sites compare with the cookies.
+    pub user_agent: Option<String>,
+}
+
+impl Item {
+    /// A video or sound stream of many pieces (HLS, DASH) instead of one file.
+    pub(crate) fn is_stream(&self) -> bool {
+        let path = self.url.split(['?', '#']).next().unwrap_or_default();
+        let path = path.to_ascii_lowercase();
+        path.ends_with(".m3u8") || path.ends_with(".mpd")
+    }
 }
 
 /// The file's content.
@@ -89,6 +156,8 @@ pub struct Item {
 pub(crate) struct Saved {
     pub settings: Settings,
     pub items: Vec<Item>,
+    /// Bytes the relay carried, by hour since 1970.
+    pub carried: BTreeMap<u64, u64>,
 }
 
 impl Saved {

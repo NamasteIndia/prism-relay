@@ -10,8 +10,9 @@ mod core;
 #[cfg(target_os = "android")]
 mod jni_api;
 mod relay;
+mod shield;
 mod store;
 
 pub use core::Core;
 pub use relay::{RelayCheck, RelayState};
-pub use store::{Item, Settings, Status};
+pub use store::{Item, Region, Settings, Status, Wish};

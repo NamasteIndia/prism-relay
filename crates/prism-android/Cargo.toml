@@ -17,6 +17,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
+# Brave's ad blocker, for the built-in browser. Without `single-thread`: pages ask from several threads.
+adblock = { version = "0.14", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The versions the engine's TLS uses, which has to be told about the app before its first connection.

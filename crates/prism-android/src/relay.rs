@@ -82,6 +82,25 @@ pub(crate) async fn check(cfg: &EngineConfig, url: &str, key: &str) -> RelayChec
     }
 }
 
+/// Asks several Workers at once, such as the regions'. The answers are in the same order.
+pub(crate) async fn check_all(cfg: &EngineConfig, urls: Vec<String>, key: &str) -> Vec<RelayCheck> {
+    let running: Vec<_> = urls
+        .into_iter()
+        .map(|url| {
+            let (cfg, key) = (cfg.clone(), key.to_owned());
+            tokio::spawn(async move { check(&cfg, &url, &key).await })
+        })
+        .collect();
+    let mut all = Vec::new();
+    for r in running {
+        all.push(
+            r.await
+                .unwrap_or_else(|e| bad(RelayState::Error, Some(e.to_string()))),
+        );
+    }
+    all
+}
+
 fn verdict(r: &SmallResponse) -> (RelayState, Option<String>) {
     match (r.status, r.header("x-relay-error")) {
         (_, Some("key")) => (RelayState::Key, None),
