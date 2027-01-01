@@ -107,7 +107,7 @@ fun AppScreen(state: State, speeds: Map<String, List<Long>>, adding: NewLink?, b
                     if (tab == DOWNLOADS) {
                         ExtendedFloatingActionButton(
                             text = { Text(stringResource(R.string.add_link), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
-                            icon = { Glyph(R.drawable.ic_plus) },
+                            icon = { Glyph(R.drawable.ic_plus, stringResource(R.string.add_link)) },
                             onClick = { act.offer(NewLink("")) },
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -213,7 +213,7 @@ private fun DownloadList(items: List<Item>, padding: PaddingValues, act: Actions
                     )
                 }
                 val (icon, name) = mainAction(item)
-                IconButton({ act.toggle(item) }, Modifier.size(38.dp).clip(CircleShape).background(card2)) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(card2).clickable { act.toggle(item) }, Alignment.Center) {
                     Glyph(icon, stringResource(name), 18.dp)
                 }
             }

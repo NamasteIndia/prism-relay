@@ -114,7 +114,7 @@ fun DetailsScreen(item: Item, speeds: List<Long>, onBack: () -> Unit, act: Actio
                         Text(stringResource(if (item.relayed) R.string.through_relay else R.string.route_direct), fontWeight = FontWeight.SemiBold)
                         Hint(
                             if (!item.relayed) hostOf(item.url)
-                            else listOfNotNull(region?.name ?: stringResource(R.string.near_you), item.colo).joinToString(", "),
+                            else listOfNotNull(region?.name ?: stringResource(R.string.near_you), item.colo?.takeIf { it.length == 3 }).joinToString(", "),
                         )
                     }
                     if (item.relayed) Dot(MaterialTheme.colorScheme.tertiary)
