@@ -239,6 +239,9 @@ def run(sums, api):
     sh("cmd statusbar collapse")
     sh("input keyevent 3")
     time.sleep(2)
+    if not any(n.get("package") == APP or n.get("text") == video for n in screen()):
+        sh("input swipe 900 1000 150 1000 200")  # the launcher put it on the next page
+        time.sleep(1)
     shot("16-widget")
     sh(f"am start -W -n {MAIN}")
     find("Add link")
