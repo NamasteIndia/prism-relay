@@ -1,7 +1,7 @@
 //! What the built-in browser blocks: ads (EasyList) and trackers (EasyPrivacy), decided by Brave's `adblock`.
 //!
 //! The lists are downloaded when the browser is first opened and again after a few days. Until then, and without a
-//! network, [`FIRST`] covers the most common hosts.
+//! network, a few built-in hosts are blocked.
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -100,16 +100,15 @@ pub(crate) struct Shield {
 }
 
 fn engine(text: Option<String>, first: &[&str]) -> Engine {
+    let text = text.unwrap_or_else(|| {
+        let hosts: Vec<_> = first
+            .iter()
+            .map(|h| format!("||{h}^$third-party"))
+            .collect();
+        hosts.join("\n")
+    });
     let mut set = FilterSet::new(false);
-    match text {
-        Some(t) => {
-            set.add_filter_list(t, ParseOptions::default());
-        }
-        None => set.add_filters(
-            first.iter().map(|h| format!("||{h}^$third-party")),
-            ParseOptions::default(),
-        ),
-    }
+    set.add_filter_list(text, ParseOptions::default());
     Engine::new_with_filter_set(set)
 }
 

@@ -12,6 +12,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.MediaScannerConnection
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -19,6 +22,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -36,14 +40,18 @@ object Transfer {
      * Starts it unless it is there already. Only while the app is on the screen: Android refuses it
      * otherwise, and the downloads then wait until the app is opened.
      */
-    fun start(context: Context) {
+    fun start(context: Context, items: List<Item>) {
         if (Build.VERSION.SDK_INT >= 34) {
             val jobs = context.getSystemService(JobScheduler::class.java)
-            // Scheduling it again would stop the one that runs.
-            if (jobs.getPendingJob(JOB) != null) return
+            // When everything waits for Wi-Fi, Android starts the job once it is there.
+            val wifi = items.filter { it.active }.all { it.waitsFor == "wifi" }
+            val before = jobs.getPendingJob(JOB)
+            // Scheduling it again would stop the one that runs, so only for one that waits for too much.
+            val tooStrict = !wifi && before?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+            if (before != null && !tooStrict) return
             val job = JobInfo.Builder(JOB, ComponentName(context, TransferJob::class.java))
                 .setUserInitiated(true)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiredNetworkType(if (wifi) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY)
                 .build()
             if (jobs.schedule(job) != JobScheduler.RESULT_SUCCESS) Log.w(TAG, "the transfer job was refused")
         } else {
@@ -55,11 +63,32 @@ object Transfer {
         }
     }
 
+    /** Tells the Rust side what the rules go by. */
+    fun look(context: Context) {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        val wifi = net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+        Downloads.conditions(wifi, context.getSystemService(BatteryManager::class.java).isCharging)
+    }
+
+    /** The one that runs the downloads now. A job that is stopped late must not stop its successor's. */
+    private var current: Job? = null
+
     /** Runs the downloads and keeps the notification up to date until none is left. */
-    fun follow(context: Context, show: (State) -> Unit, done: () -> Unit): Job = scope.launch {
+    fun follow(context: Context, show: (State) -> Unit, done: () -> Unit): Job {
+        val job = scope.launch(start = CoroutineStart.LAZY) { carry(context, show, done) }
+        synchronized(this) { current = job }
+        job.start()
+        return job
+    }
+
+    private fun holdOf(job: Job?) = synchronized(this) { if (current === job) Downloads.hold() }
+
+    private suspend fun carry(context: Context, show: (State) -> Unit, done: () -> Unit) {
+        look(context)
         Downloads.run()
         var before = Downloads.state()
         while (true) {
+            look(context)
             val now = Downloads.state()
             val ended = now.items.filter { i -> !i.active && before.items.any { it.id == i.id && it.active } }
             for (i in ended) {
@@ -71,10 +100,13 @@ object Transfer {
             }
             if (now.items.none { it.active }) break
             show(now)
+            Widget.update(context, now)
             before = now
-            delay(1000)
+            // Nothing to show while a rule holds everything back.
+            delay(if (now.items.any { it.status == "running" }) 1000 else 4000)
         }
         Downloads.hold()
+        Widget.update(context, Downloads.state())
         done()
     }
 
@@ -83,7 +115,7 @@ object Transfer {
         following?.cancel()
         scope.launch {
             following?.join()
-            Downloads.hold()
+            holdOf(following)
             then()
         }
     }
@@ -139,11 +171,21 @@ class TransferService : Service() {
             awake = awake ?: getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PrismRelay:downloads")
                 .apply { setReferenceCounted(false) }
-            @SuppressLint("WakelockTimeout") // Released when the last download ends, in onDestroy.
-            awake?.acquire()
-            following = Transfer.follow(applicationContext, { Notices.update(this, it) }) { stopSelf() }
+            hold()
+            val show = { s: State ->
+                Notices.update(this, s)
+                // The phone may sleep while a rule holds everything back.
+                val busy = s.items.any { it.status == "running" }
+                if (!busy) awake?.release() else if (awake?.isHeld == false) hold()
+            }
+            following = Transfer.follow(applicationContext, show) { stopSelf() }
         }
         return START_STICKY
+    }
+
+    @SuppressLint("WakelockTimeout") // Released when the last download ends, in onDestroy.
+    private fun hold() {
+        awake?.acquire()
     }
 
     override fun onDestroy() {

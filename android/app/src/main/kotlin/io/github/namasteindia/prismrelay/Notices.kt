@@ -45,7 +45,7 @@ object Notices {
         val total = known.sumOf { it.total!! }
         val pause = PendingIntent.getBroadcast(c, 0, Intent(c, PauseReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
         return builder(c, "running")
-            .setContentTitle(one?.name ?: c.resources.getQuantityString(R.plurals.downloading, active.size, active.size))
+            .setContentTitle(if (active.isNotEmpty() && active.all { it.waitsFor != null }) statusText(c, active[0]) else one?.name ?: c.resources.getQuantityString(R.plurals.downloading, active.size, active.size))
             .setContentText(one?.let { statusText(c, it) } ?: "${formatSize(c, s.speed)}/s")
             .setProgress(1000, if (total > 0) (known.sumOf { it.downloaded } * 1000 / total).toInt() else 0, total == 0L)
             .setOngoing(true)

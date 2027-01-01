@@ -27,6 +27,9 @@ const CHECKPOINT: Duration = Duration::from_secs(3);
 /// Shown for a video stream while strict mode is on.
 const STREAM_IN_STRICT_MODE: &str = "The relay can't carry video streams, and strict mode allows no direct connection. Turn strict mode off, or turn off the relay for this download.";
 
+/// The relay's Worker, which the tutorial lets the user copy into Cloudflare.
+const WORKER: &str = include_str!("../../../relay/cloudflare-worker.js");
+
 /// Hours of relay traffic that are kept: the app shows a week.
 const HOURS: u64 = 8 * 24;
 
@@ -174,6 +177,7 @@ impl Core {
                     .hide(text("url"), &list("classes"), &list("ids"));
                 return Ok(json!({ "css": css }));
             }
+            "worker" => return Ok(json!({ "code": WORKER })),
             "clean" => return Ok(json!({ "url": crate::shield::clean(text("url")) })),
             "pause" => self.inner.pause(text("id")),
             "resume" => self.inner.resume(text("id")),

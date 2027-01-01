@@ -1,0 +1,7 @@
+<!-- From app/src/design/icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-10a2.5 2.5 0 0 1 2.5 -2.5z" android:strokeColor="#FFFFFF" android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M3 9h18" android:strokeColor="#FFFFFF" android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M5.15 6.75a0.85 0.85 0 1 0 1.7 0a0.85 0.85 0 1 0 -1.7 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M7.65 6.75a0.85 0.85 0 1 0 1.7 0a0.85 0.85 0 1 0 -1.7 0z" android:fillColor="#FFFFFF" />
+</vector>
